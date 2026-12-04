@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-
 import '../../data/models/preference.dart';
 import '../../providers/preferences_provider.dart';
 import '../../theme/elara_theme.dart';
@@ -8,38 +7,16 @@ import '../../widgets/icons.dart';
 import '../../widgets/primitives.dart';
 import '../../widgets/elara_route.dart';
 
-/// Preferences, in the two perspectives the brief asks for.
-///
-/// **(A) What you have noticed** — the holder's own observations. Labelled as
-/// observations throughout; the app never promotes one to a fact about her. An
-/// observation can be marked confirmed, but only after asking her, and the UI
-/// says so rather than implying the app can verify it.
-///
-/// **(B) What she has said** — answers she writes herself. She chooses, per
-/// answer, whether it is shared, and only shared answers reach the suggestions
-/// on Today. The screen states plainly that the answers live in the same
-/// database as everything else, so the person holding the phone can read them:
-/// promising more than that would be a lie, because a single-device app with no
-/// accounts has no way to enforce anything else.
-///
-/// Editing, deleting and sharing are all reachable from each row. Nothing here is
-/// required, and an empty screen is a complete state, not an error.
 class PreferencesScreen extends StatelessWidget {
   const PreferencesScreen({super.key});
 
-  /// The route this screen is pushed with.
-  ///
-  /// It takes a [BuildContext] because the transition depends on the
-  /// platform's animation setting, which is read at push time.
   static Route<void> route(BuildContext context) =>
       elaraRoute<void>(context, const PreferencesScreen(), name: 'preferences');
-
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final type = context.type;
     final prefs = context.watch<PreferencesProvider>();
-
     return Scaffold(
       backgroundColor: tokens.bgPrimary,
       appBar: AppBar(
@@ -47,29 +24,26 @@ class PreferencesScreen extends StatelessWidget {
         backgroundColor: tokens.bgPrimary,
       ),
       body: ListView(
-        // An AppBar already sits below the status bar.
         padding: ElaraSpacing.pageInsets(context, underStatusBar: false),
         children: [
           Text(
-            'Two lists. What she has told you carries more weight than what '
-            'you have noticed, and the suggestions on Today say which one they '
-            'are using.',
+            'Two lists. What she has told you weighs more than what '
+            'you\u2019ve noticed, and the suggestions on Today show which one '
+            'they\u2019re drawing from.',
             style: type.body(tokens.textSecondaryStrong),
           ),
           const SizedBox(height: ElaraSpacing.xl),
 
-          // ---- her answers
           ElaraSection(
             title: 'What she has said',
             icon: ElaraIcons.talk,
             children: [
               Text(
                 'She fills this in herself, and only if she wants to. Each '
-                'answer can be kept private, and unshared answers stay out of '
-                'the suggestions. Everything is stored on this phone, so '
-                'whoever holds the phone can open this screen. Elara keeps it '
-                'out of sight and says so here rather than pretending '
-                'otherwise.',
+                'answer can stay private, and unshared ones stay out of the '
+                'suggestions. It all lives on this phone, so whoever holds it '
+                'can open this screen. Elara keeps it out of sight and says so '
+                'here rather than pretending otherwise.',
                 style: type.caption(tokens.textSecondaryStrong),
               ),
               const SizedBox(height: ElaraSpacing.md),
@@ -98,15 +72,14 @@ class PreferencesScreen extends StatelessWidget {
           ),
           const SizedBox(height: ElaraSpacing.xxl),
 
-          // ---- observations
           ElaraSection(
             title: 'What you have noticed',
             icon: ElaraIcons.observation,
             children: [
               Text(
-                'Your own notes. They are observations you have made, not as '
-                'facts about her. She decides whether they are true, and they '
-                'rank below anything she has said.',
+                'Your own notes. These are observations you\u2019ve made, not '
+                'facts about her. She decides whether they\u2019re true, and '
+                'they rank below anything she has said.',
                 style: type.caption(tokens.textSecondaryStrong),
               ),
               const SizedBox(height: ElaraSpacing.md),
@@ -137,7 +110,6 @@ class PreferencesScreen extends StatelessWidget {
             ],
           ),
           const SizedBox(height: ElaraSpacing.xxl),
-
           Text(
             'Elara uses these only to suggest things to do. Nothing here is '
             'scored, and no answer changes what the calendar shows.',
@@ -164,9 +136,7 @@ class PreferencesScreen extends StatelessWidget {
 
 class _Empty extends StatelessWidget {
   const _Empty({required this.message});
-
   final String message;
-
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
@@ -174,27 +144,21 @@ class _Empty extends StatelessWidget {
   }
 }
 
-/// One stored preference: category, the value, and where it came from.
 class _PreferenceRow extends StatelessWidget {
   const _PreferenceRow({
     required this.preference,
     required this.herPerspective,
   });
-
   final Preference preference;
   final bool herPerspective;
-
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final prefs = context.read<PreferencesProvider>();
 
-    // Her answers are confirmed by definition; an observation is only confirmed
-    // once she has agreed with it.
     final status = preference.isHerOwn
         ? (preference.shared ? 'Shared with you' : 'Kept private')
         : preference.status.label;
-
     return ElaraListRow(
       title: preference.value,
       subtitle:
@@ -268,13 +232,10 @@ class _PreferenceRow extends StatelessWidget {
   }
 }
 
-/// Add or edit one entry.
 class _PreferenceEditor extends StatefulWidget {
   const _PreferenceEditor({required this.source, this.existing});
-
   final PreferenceSource source;
   final Preference? existing;
-
   @override
   State<_PreferenceEditor> createState() => _PreferenceEditorState();
 }
@@ -285,9 +246,7 @@ class _PreferenceEditorState extends State<_PreferenceEditor> {
   late bool _shared;
   late bool _confirmed;
   String? _error;
-
   bool get _isHerAnswer => widget.source == PreferenceSource.herAnswer;
-
   @override
   void initState() {
     super.initState();
@@ -311,7 +270,6 @@ class _PreferenceEditorState extends State<_PreferenceEditor> {
       setState(() => _error = 'Write something first.');
       return;
     }
-
     final existing = widget.existing;
     final ok = existing != null
         ? await prefs.update(
@@ -337,7 +295,6 @@ class _PreferenceEditorState extends State<_PreferenceEditor> {
             value: text,
             confirmedByHer: _confirmed,
           );
-
     if (!mounted) return;
     if (ok) {
       Navigator.of(context).pop();
@@ -359,7 +316,6 @@ class _PreferenceEditorState extends State<_PreferenceEditor> {
     final tokens = context.elara;
     final type = context.type;
     final editing = widget.existing != null;
-
     return SafeArea(
       child: ConstrainedBox(
         constraints: BoxConstraints(
@@ -394,7 +350,6 @@ class _PreferenceEditorState extends State<_PreferenceEditor> {
                 style: type.caption(tokens.textSecondaryStrong),
               ),
               const SizedBox(height: ElaraSpacing.lg),
-
               TextField(
                 controller: _controller,
                 autofocus: !editing,
@@ -407,7 +362,6 @@ class _PreferenceEditorState extends State<_PreferenceEditor> {
                 ),
               ),
               const SizedBox(height: ElaraSpacing.sm),
-
               Text('Kind', style: type.label(tokens.textSecondaryStrong)),
               const SizedBox(height: ElaraSpacing.sm),
               Wrap(
@@ -423,7 +377,6 @@ class _PreferenceEditorState extends State<_PreferenceEditor> {
                 ],
               ),
               const SizedBox(height: ElaraSpacing.lg),
-
               if (_isHerAnswer)
                 SwitchListTile.adaptive(
                   contentPadding: EdgeInsets.zero,
@@ -444,7 +397,6 @@ class _PreferenceEditorState extends State<_PreferenceEditor> {
                     'Only switch this on if she has actually agreed with it.',
                   ),
                 ),
-
               const SizedBox(height: ElaraSpacing.md),
               Row(
                 children: [
