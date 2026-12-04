@@ -1,55 +1,38 @@
 import 'package:flutter/foundation.dart';
-
 import '../data/database_helper.dart';
 import '../data/date_keys.dart';
 import '../data/models/care_reminder.dart';
 
-/// Owns the `care_reminders` table.
-///
-/// The window is the same sixty days the symptom provider keeps in memory: enough
-/// for the calendar's month view and for "what is coming up", small enough that a
-/// long history costs nothing.
 class RemindersProvider extends ChangeNotifier {
   RemindersProvider({DatabaseHelper? database})
-      : _database = database ?? DatabaseHelper.instance;
-
+    : _database = database ?? DatabaseHelper.instance;
   final DatabaseHelper _database;
-
   List<CareReminder> _window = const [];
   bool _isLoading = false;
   bool _isLoaded = false;
   String? _lastError;
   int _revision = 0;
 
-  /// Days of history kept in memory, matching [SymptomsProvider.windowDays].
   static const int windowDays = 60;
 
-  /// How far ahead a reminder can be set. A year is generous for "the scan is in
-  /// March" without pretending this is a calendar app.
   static const int horizonDays = 365;
-
   bool get isLoading => _isLoading;
   bool get isLoaded => _isLoaded;
   String? get lastError => _lastError;
   int get revision => _revision;
   bool get isEmpty => _window.isEmpty;
 
-  /// Everything in the loaded window, earliest first.
   List<CareReminder> get all => List.unmodifiable(_window);
 
-  /// Reminders on a specific day.
   List<CareReminder> on(DateTime date) {
     final day = dateOnly(date);
     return _window.where((r) => dateOnly(r.date) == day).toList();
   }
 
-  /// Days in the window that carry at least one reminder, for calendar markers.
   Set<DateTime> markerDays() => {
-        for (final reminder in _window) dateOnly(reminder.date),
-      };
+    for (final reminder in _window) dateOnly(reminder.date),
+  };
 
-  /// The next few days' reminders, soonest first. Used by Today to say what is
-  /// coming rather than what is happening.
   List<CareReminder> upcoming({DateTime? from, int days = 7}) {
     final start = dateOnly(from ?? DateTime.now());
     final end = start.add(Duration(days: days));
@@ -61,7 +44,6 @@ class RemindersProvider extends ChangeNotifier {
       ..sort((a, b) => a.date.compareTo(b.date));
   }
 
-  /// Unticked reminders for one day and the next, for the Today screen.
   List<CareReminder> get dueNow {
     final today = dateOnly(DateTime.now());
     return _window
@@ -109,7 +91,6 @@ class RemindersProvider extends ChangeNotifier {
       notifyListeners();
       return false;
     }
-
     try {
       await _database.insertReminder(
         CareReminder(
@@ -155,10 +136,8 @@ class RemindersProvider extends ChangeNotifier {
     }
   }
 
-  /// Ticks or unticks a reminder.
   Future<bool> setDone(CareReminder reminder, bool done) =>
       update(reminder.copyWith(done: done));
-
   Future<bool> delete(int id) async {
     try {
       await _database.deleteReminder(id);
@@ -185,7 +164,6 @@ class RemindersProvider extends ChangeNotifier {
     }
   }
 
-  /// One line for the Settings row.
   String get summary {
     final pending = _window.where((r) => !r.done).length;
     if (pending == 0) return 'Nothing planned';
