@@ -1,799 +1,375 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Elara — cycle awareness for the person who cares</title>
-<meta name="description" content="Elara is an offline-first Android app that helps you remember, notice, prepare and care, around your partner's cycle.">
-<meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#F6F6F4" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0B0B0D" media="(prefers-color-scheme: dark)">
-<link rel="icon" type="image/png" href="favicon.png">
-<link rel="apple-touch-icon" href="icon.png">
-<meta property="og:title" content="Elara">
-<meta property="og:description" content="Cycle awareness for the person who cares. Offline-first, on your phone.">
-<meta property="og:image" content="icon.png">
-<!--
-  One font import, one family, matching the app. Falls back to the system UI
-  font when offline. The page is one file, and the only thing it fetches is the
-  font.
--->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Elara — a quiet cycle companion for two people</title>
+<meta name="description" content="Elara states what it actually knows: the dates you logged, a window instead of a confident day, and care suggestions labelled with where they came from. Offline, on one phone, no account.">
+<meta name="author" content="Md. Mazidul Islam Mahim">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="theme-color" content="#f5f2ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e0d0f" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://mahimmazidul.github.io/elara-app/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2338202f'/%3E%3Cpath d='M38 14a19 19 0 1 0 12 30A15 15 0 0 1 38 14z' fill='%23fbf3e6'/%3E%3Ccircle cx='47' cy='20' r='4.5' fill='%23d4956a'/%3E%3C/svg%3E">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Elara">
+<meta property="og:title" content="Elara — a quiet cycle companion">
+<meta property="og:description" content="A calendar can tell you roughly where a cycle is. Elara tells you what it knows, how sure it is, and what you can actually do.">
+<meta property="og:url" content="https://mahimmazidul.github.io/elara-app/">
+<meta property="og:image" content="https://mahimmazidul.github.io/elara-app/screenshots/web-today.png">
+<meta property="og:image:alt" content="Elara's Today screen: an estimated phase dial, a countdown with its window, and care suggestions labelled with their source.">
+<meta property="og:locale" content="en_GB">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Elara — a quiet cycle companion">
+<meta name="twitter:description" content="What it knows, how sure it is, and what you can do about it. Offline, no account, nothing collected.">
+<meta name="twitter:image" content="https://mahimmazidul.github.io/elara-app/screenshots/web-today.png">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "MobileApplication",
+  "name": "Elara",
+  "operatingSystem": "Android",
+  "applicationCategory": "HealthApplication",
+  "softwareVersion": "{{LATEST_VERSION}}",
+  "downloadUrl": "{{DOWNLOAD_URL}}",
+  "fileSize": "30 MB",
+  "releaseNotes": "https://github.com/mahimmazidul/elara-app/releases",
+  "license": "https://github.com/mahimmazidul/elara-app/blob/main/LICENSE",
+  "author": { "@type": "Person", "name": "Md. Mazidul Islam Mahim", "url": "https://github.com/mahimmazidul" },
+  "screenshot": "https://mahimmazidul.github.io/elara-app/screenshots/web-today.png",
+  "description": "A quiet Android companion for understanding a menstrual cycle, and for caring about the person living it. Everything stays on one phone."
+}
+</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,300..700;1,6..72,300..600&display=swap" rel="stylesheet">
+
 <style>
-/* Hind Siliguri is the app's family: a Bengali-first face with a well-drawn
-   Latin, so the page and the screenshots on it are set in the same type. One
-   import, weights 400/600/700, and the system stack behind it for offline. */
-@import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap');
-
-:root {
-  color-scheme: light dark;
-
-  /* These are the app's surface and ink tokens: quiet paper, a clear card,
-     and phase colour only where it carries meaning. */
-  --bg: #F6F6F4;
-  --card: #FFFFFF;
-  --text: #241E1B;
-  --muted: #66635E;
-  --muted-strong: #4F4B45;
-  --rule: #E7E6E1;
-
-  --menstrual: #D57C8B;
-  --follicular: #4CA484;
-  --ovulatory: #B88E56;
-  --luteal: #A48AC7;
-
-  /* Readable phase inks, paired with the same fills used in the app. */
-  --menstrual-ink: #B24D5E;
-  --follicular-ink: #347960;
-  --ovulatory-ink: #88663A;
-  --luteal-ink: #8555C3;
-
-  --success: #4CA484;
-  --success-ink: #347960;
-  --on-phase: #241E1B;
-  --shadow: 0 1px 2px rgba(36, 30, 27, 0.06);
-  --radius: 14px;
+:root{
+  color-scheme:light;
+  --paper:#f5f2ec; --card:#fffefb; --ink:#231d1a; --ink-2:#5f5a53; --ink-3:#8b857c;
+  --line:rgb(35 29 26/.09); --accent-soft:#ebe4d8; --on-ink:#fffbf4;
+  --rose:#d57c8b; --sage:#4ca484; --honey:#b88e56; --violet:#a48ac0;
+  --rose-ink:#ac4256; --sage-ink:#2c7659; --honey-ink:#86602d; --violet-ink:#6a45a6;
+  --phase:var(--honey); --phase-ink:var(--honey-ink); --phase-hero:#8c5a14;
+  --sh:0 1px 2px rgb(35 29 26/.05),0 14px 30px -16px rgb(35 29 26/.22);
+  --sh-lift:0 2px 4px rgb(35 29 26/.06),0 26px 60px -24px rgb(35 29 26/.4);
+  --ease:cubic-bezier(.32,.72,0,1);
 }
+@media (prefers-color-scheme:dark){:root{
+  color-scheme:dark; --paper:#0e0d0f; --card:#171518; --ink:#f3ede6; --ink-2:#b0a79d; --ink-3:#7f776e;
+  --line:rgb(255 255 255/.09); --accent-soft:#2b2723; --on-ink:#1a1514;
+  --phase-ink:#dab686; --phase-hero:#7a4c0e;
+  --sh:0 1px 2px rgb(0 0 0/.5),0 14px 30px -16px rgb(0 0 0/.7);
+  --sh-lift:0 2px 4px rgb(0 0 0/.5),0 26px 60px -24px rgb(0 0 0/.85);
+}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font-family:"Hind Siliguri",system-ui,sans-serif;font-size:17px;line-height:1.55;
+  -webkit-font-smoothing:antialiased;overflow-x:hidden}
+img{max-width:100%;height:auto;display:block}
+a{color:var(--phase-ink)}
+.display{font-family:Newsreader,Georgia,serif;font-optical-sizing:auto;letter-spacing:-.015em;font-weight:400}
+.wrap{width:min(1100px,100% - 44px);margin-inline:auto}
+.eyebrow{font-size:12.5px;font-weight:600;letter-spacing:.13em;text-transform:uppercase;color:var(--ink-3)}
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0B0B0D;
-    --card: #141417;
-    --text: #F3EDE8;
-    --muted: #A89C94;
-    --muted-strong: #CDBFB5;
-    --rule: #26262B;
+/* ---- header */
+header.nav{position:sticky;top:0;z-index:50;backdrop-filter:blur(14px);
+  background:color-mix(in srgb,var(--paper) 82%,transparent);border-bottom:1px solid var(--line)}
+.nav-in{display:flex;align-items:center;gap:16px;padding:14px 0}
+.brand{display:flex;align-items:center;gap:11px;text-decoration:none;color:inherit;font-weight:600;font-size:17px}
+.brand svg{border-radius:13px}
+.nav-links{margin-left:auto;display:flex;gap:26px;align-items:center}
+.nav-links a{text-decoration:none;color:var(--ink-2);font-size:15.5px;font-weight:500;transition:color .2s}
+.nav-links a:hover{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  background:var(--phase-hero);color:#fffbf4;text-decoration:none;border:0;cursor:pointer;
+  font-family:inherit;font-weight:600;font-size:16.5px;padding:15px 30px;border-radius:999px;
+  box-shadow:var(--sh);transition:transform .35s var(--ease),filter .3s}
+.btn:hover{filter:brightness(1.08);transform:translateY(-2px)}
+.btn:active{transform:scale(.97)}
+.btn.sm{padding:11px 22px;font-size:15px}
+.btn.ghost{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+@media(max-width:720px){.nav-links a:not(.btn){display:none}}
 
-    /* The phase fills stay the same in dark mode; only their text inks move. */
-    --menstrual-ink: #F2A6B3;
-    --follicular-ink: #81CAB0;
-    --ovulatory-ink: #DAB686;
-    --luteal-ink: #C8B1E7;
+/* ---- hero */
+.hero{position:relative;padding:clamp(56px,9vw,104px) 0 clamp(40px,6vw,72px);overflow:hidden}
+.hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:clamp(32px,5vw,68px);align-items:center}
+@media(max-width:900px){.hero-grid{grid-template-columns:1fr;gap:40px}}
+h1{font-size:clamp(40px,6.4vw,72px);line-height:1.03;margin:.28em 0 .34em;font-weight:400}
+.lede{font-size:clamp(17.5px,1.6vw,20px);color:var(--ink-2);max-width:30ch;margin:0}
+.cta{display:flex;flex-wrap:wrap;gap:14px;margin-top:34px;align-items:center}
+.cta-meta{font-size:14px;color:var(--ink-3);margin-top:16px}
+.trust{display:flex;flex-wrap:wrap;gap:9px;margin-top:30px;padding:0;list-style:none}
+.trust li{font-size:13.5px;font-weight:500;color:var(--ink-2);background:var(--card);
+  border:1px solid var(--line);padding:7px 15px;border-radius:999px}
 
-    --success: #81CAB0;
-    --success-ink: #81CAB0;
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
-  }
-}
+/* the phone shot: the one saturated object on the page */
+.shot{position:relative;border-radius:40px;overflow:hidden;box-shadow:var(--sh-lift);
+  background:linear-gradient(180deg,color-mix(in srgb,var(--phase-hero) 88%,#fff),var(--phase-hero));
+  padding:14px 14px 0;isolation:isolate}
+.shot::after{content:"";position:absolute;inset:0;opacity:.5;mix-blend-mode:soft-light;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.shot img{border-radius:28px 28px 0 0;position:relative;z-index:1}
+.shot figcaption{position:relative;z-index:2;color:#fffbf4;text-align:center;font-size:13.5px;
+  padding:13px 10px 15px;opacity:.92}
 
-* { box-sizing: border-box; }
+/* ---- phase strip: the page takes today's colour, like the app does */
+.strip{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:0}
+.strip div{border-radius:22px;padding:20px 18px;min-height:132px;display:flex;flex-direction:column;justify-content:space-between;
+  color:#fffbf4;box-shadow:var(--sh)}
+.strip b{font-family:Newsreader,serif;font-weight:500;font-size:22px;letter-spacing:-.01em}
+.strip span{font-size:13.5px;opacity:.85;line-height:1.4}
+.strip div[data-now="1"]{outline:2.5px solid var(--ink);outline-offset:3px}
+.strip div[data-now="1"]::after{content:"today";font-size:11px;letter-spacing:.1em;text-transform:uppercase;opacity:.9}
 
-html { -webkit-text-size-adjust: 100%; }
+section{padding:clamp(48px,7vw,88px) 0}
+h2{font-size:clamp(30px,4vw,46px);line-height:1.1;margin:.2em 0 .5em;font-weight:400;max-width:20ch}
+.sec-lede{color:var(--ink-2);max-width:56ch;font-size:17.5px;margin:0 0 44px}
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+@media(max-width:880px){.cols{grid-template-columns:1fr}}
+.card{background:var(--card);border-radius:30px;padding:30px 28px;box-shadow:var(--sh);border:1px solid var(--line)}
+.card h3{font-family:Newsreader,serif;font-weight:500;font-size:25px;margin:16px 0 9px;letter-spacing:-.01em}
+.card p{margin:0;color:var(--ink-2);font-size:16px}
+.icon{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;
+  background:color-mix(in srgb,var(--phase) 20%,var(--card));color:var(--phase-ink)}
+.band{background:var(--card);border-block:1px solid var(--line)}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:clamp(30px,5vw,64px);align-items:center}
+@media(max-width:880px){.split{grid-template-columns:1fr}}
+figure.shot-flat{margin:0;border-radius:30px;overflow:hidden;box-shadow:var(--sh-lift);border:1px solid var(--line)}
+blockquote{margin:0;font-family:Newsreader,serif;font-size:clamp(22px,2.6vw,30px);line-height:1.35;font-style:italic}
+blockquote footer{font-style:normal;font-size:15px;color:var(--ink-3);margin-top:18px;font-family:"Hind Siliguri",sans-serif}
+.solid,.dashed{display:flex;gap:14px;align-items:flex-start;padding:20px 22px;border-radius:24px;margin-top:14px}
+.solid{background:color-mix(in srgb,var(--phase) 13%,var(--card))}
+.dashed{border:1.5px dashed color-mix(in srgb,var(--phase) 55%,transparent);background:transparent}
+.solid b,.dashed b{display:block;font-size:17px;font-weight:600;margin-bottom:3px}
+.solid p,.dashed p{margin:0;font-size:15.5px;color:var(--ink-2)}
+.tag{font-size:12.5px;font-weight:600;color:var(--phase-ink);margin-bottom:6px;display:block}
 
-body {
-  margin: 0;
-  /* Horizontal padding never exceeds a comfortable thumb gutter, and the whole
-     page is fluid below 420px: nothing here has a fixed width, so a 375px
-     viewport cannot produce a horizontal scrollbar. */
-  padding: 0 clamp(1rem, 5vw, 2rem) 3rem;
-  /* The page and cards stay neutral; phase colour lives in the guide, labels
-     and a few deliberate accents, as it does in the app. */
-  background: var(--bg);
-  transition: background-color 180ms ease;
-  color: var(--text);
-  /* The app is set in Hind Siliguri. The website cannot load the bundled
-     font file without shipping it a second time, so it names the family
-     first and falls back to the system stack - which on a device with the
-     app's font installed will match, and will not look broken when it is
-     not. */
-  font-family: 'Hind Siliguri', -apple-system, BlinkMacSystemFont, 'Segoe UI',
-    Roboto, 'Helvetica Neue', Arial, sans-serif;
-  font-weight: 400;
-  font-size: 16px;
-  line-height: 1.55;
-  -webkit-font-smoothing: antialiased;
-}
+dl.faq{margin:0;display:grid;gap:14px}
+details{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:22px 26px}
+summary{cursor:pointer;font-family:Newsreader,serif;font-size:21px;font-weight:500;list-style:none;
+  display:flex;justify-content:space-between;gap:16px;align-items:center}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-size:24px;color:var(--phase-ink);transition:transform .3s var(--ease)}
+details[open] summary::after{transform:rotate(45deg)}
+details p{margin:14px 0 0;color:var(--ink-2)}
 
-.wrap { max-width: 34rem; margin: 0 auto; }
-
-/* ---- Hero ------------------------------------------------------------- */
-
-header { padding: clamp(2.5rem, 9vw, 4.5rem) 0 0; text-align: center; }
-
-.mark {
-  display: block;
-  width: 72px;
-  height: 72px;
-  margin: 0 auto 1.25rem;
-  border-radius: 18px;
-  box-shadow: var(--shadow);
-}
-
-h1 {
-  margin: 0;
-  font-size: clamp(2rem, 11vw, 2.75rem);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
-}
-
-.tagline {
-  margin: 0.75rem auto 0;
-  max-width: 26rem;
-  color: var(--muted);
-  font-size: 1rem;
-}
-
-/* ---- Phase strips ----------------------------------------------------- */
-
-.phases { margin: 2rem auto 0; max-width: 26rem; }
-
-.phases svg { display: block; width: 100%; height: auto; }
-
-.phase-labels {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 0.25rem;
-  margin: 0.5rem 0 0;
-  padding: 0;
-  list-style: none;
-  font-size: 0.6875rem;
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  text-align: center;
-}
-
-.phase-labels li:nth-child(1) { color: var(--menstrual-ink); }
-.phase-labels li:nth-child(2) { color: var(--follicular-ink); }
-.phase-labels li:nth-child(3) { color: var(--ovulatory-ink); }
-.phase-labels li:nth-child(4) { color: var(--luteal-ink); }
-
-/* ---- Sections --------------------------------------------------------- */
-
-section { margin-top: clamp(2.5rem, 8vw, 3.5rem); }
-
-h2 {
-  margin: 0 0 1rem;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
-p { margin: 0 0 0.9rem; }
-
-.points { margin: 0; padding: 0; list-style: none; }
-
-.points li {
-  display: flex;
-  gap: 0.7rem;
-  padding: 0.7rem 0;
-  border-top: 1px solid var(--rule);
-}
-
-.points li:last-child { border-bottom: 1px solid var(--rule); }
-
-.tick { flex: 0 0 auto; width: 1.1rem; height: 1.1rem; margin-top: 0.2rem; }
-.tick circle { stroke: var(--success); }
-.tick path { stroke: var(--success-ink); }
-
-.points strong { font-weight: 500; }
-
-/* ---- Screenshot ------------------------------------------------------- */
-
-figure { margin: 0; text-align: center; }
-
-/* Two captures side by side where there is room, stacked on a phone. Plain CSS
-   grid, no fixed widths, so neither shot is ever squeezed. */
-.shots {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 1.5rem;
-}
-@media (min-width: 40rem) {
-  .shots { grid-template-columns: 1fr 1fr; }
-}
-
-figure img {
-  display: block;
-  width: 100%;
-  max-width: 19rem;
-  height: auto;
-  margin: 0 auto;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-}
-
-figcaption {
-  margin-top: 0.6rem;
-  color: var(--muted);
-  font-size: 0.8125rem;
-}
-
-/* ---- Download --------------------------------------------------------- */
-
-.download {
-  background: var(--card);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  padding: clamp(1.25rem, 5vw, 1.75rem);
-  text-align: center;
-}
-
-.badge {
-  display: inline-block;
-  padding: 0.2rem 0.7rem;
-  border: 1px solid var(--rule);
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.button {
-  /* Sized to its own label, not to the card.
-     A full-width, 22rem-max, shadowed block inside a padded card read as a
-     second panel rather than as one action: on a 390px phone it filled the
-     width of the card it sat in, which is the largest object on the page and
-     the least information per pixel. A pill that hugs its text is the size of
-     the decision being asked for - "install this app" - and leaves the file
-     size and version as the things the eye lands on next. */
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin: 1rem auto 0;
-  padding: 0.7rem 1.35rem;
-  /* Match the app's active-phase fill and its dark on-phase ink; the four
-     pairings all clear AA for normal text. */
-  background: var(--cycle-accent);
-  color: var(--on-phase);
-  transition: background-color 180ms ease;
-  font-size: 0.9375rem;
-  font-weight: 700;
-  text-align: center;
-  text-decoration: none;
-  border: 1px solid transparent;
-  border-radius: 999px;
-}
-
-.button svg { flex: none; }
-
-/* The one action the page exists for sits under the tagline, where the eye
-   already is, rather than at the foot of a page whose whole job is to hand
-   someone an APK. Everything the button used to be surrounded by - the card,
-   the badge, the file-size note - stays at the foot as install notes. */
-.cta { margin-top: 1.75rem; }
-
-.cta .button { margin-top: 0; }
-
-.cta-meta {
-  margin: 0.7rem 0 0;
-  color: var(--muted);
-  font-size: 0.8125rem;
-  font-variant-numeric: tabular-nums;
-}
-
-/* The fallback for a 32-bit phone should not look like a second primary
-   action, and it should not be a sentence buried in the note either. */
-.button--quiet {
-  display: inline-block;
-  margin: 0.6rem auto 0;
-  padding: 0.45rem 0.9rem;
-  background: var(--bg);
-  color: var(--cycle-ink);
-  font-size: 0.8125rem;
-  font-weight: 500;
-  border: 1px solid var(--rule);
-  border-radius: 999px;
-  text-decoration: none;
-}
-
-.button--quiet:hover { color: var(--text); }
-
-.note {
-  margin: 0.9rem 0 0;
-  color: var(--muted);
-  font-size: 0.8125rem;
-}
-
-.note a { color: var(--cycle-ink); }
-
-/* ---- Footer ----------------------------------------------------------- */
-
-footer {
-  margin-top: 3rem;
-  padding-top: 1.25rem;
-  border-top: 1px solid var(--rule);
-  color: var(--muted);
-  font-size: 0.8125rem;
-  text-align: center;
-}
-
-footer p { margin: 0.35rem 0 0; }
-
-a { color: var(--cycle-ink); text-decoration: none; }
-
-a:hover { text-decoration: underline; }
-
-/* Keyboard focus has to be visible on every interactive element, including the
-   dark-on-accent button where a default outline is easy to lose. */
-a:focus-visible,
-.button:focus-visible {
-  outline: 3px solid var(--text);
-  outline-offset: 3px;
-  border-radius: var(--radius);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  a, .button { transition: opacity 120ms ease; }
-  .button:active { opacity: 0.88; }
-  /* A single, small lift on the one primary action. The shadow was removed
-     from the resting state and returns only as feedback, so the button reads
-     as part of the page rather than as a separate object floating on it. */
-  .button:hover { box-shadow: 0 2px 8px rgba(0, 0, 0, 0.10); }
-  .button { transition: background-color 180ms ease, opacity 120ms ease, box-shadow 120ms ease; }
-}
-
-/* ---- the cycle-driven theme -------------------------------------------
-   The calendar date selects a visual sample only; it is not a reading of a
-   visitor's cycle. The phase colour belongs to the band, the selected label,
-   links and the primary action. The page and its cards remain neutral. */
-:root {
-  --cycle-accent: var(--follicular);
-  --cycle-ink: var(--follicular-ink);
-}
-:root[data-phase="menstrual"] {
-  --cycle-accent: var(--menstrual);
-  --cycle-ink: var(--menstrual-ink);
-}
-:root[data-phase="follicular"] {
-  --cycle-accent: var(--follicular);
-  --cycle-ink: var(--follicular-ink);
-}
-:root[data-phase="ovulatory"] {
-  --cycle-accent: var(--ovulatory);
-  --cycle-ink: var(--ovulatory-ink);
-}
-:root[data-phase="luteal"] {
-  --cycle-accent: var(--luteal);
-  --cycle-ink: var(--luteal-ink);
-}
-
-.cycle-band {
-  height: 4px;
-  border-radius: 999px;
-  background: var(--cycle-accent);
-  /* A small, clear marker identifies the sample phase without tinting the
-     surrounding surface. */
-  opacity: 0.85;
-  margin: 1.1rem auto 0.5rem;
-  max-width: 220px;
-  transition: background-color 180ms ease;
-}
-.cycle-line {
-  font-size: 0.82rem;
-  color: var(--muted);
-  margin: 0 auto 0.2rem;
-  max-width: 34rem;
-  text-align: center;
-}
-.cycle-line strong { color: var(--cycle-ink); font-weight: 600; }
-
-/* The phase the page is dressed in, marked in the strip, so the colour and the
-   word are tied together and the four-way reference reads as a key rather than
-   as decoration. */
-.phase-labels li[data-active] {
-  color: var(--cycle-ink);
-  font-weight: 600;
-}
-.phase-labels li[data-active]::after {
-  content: '';
-  display: block;
-  height: 2px;
-  margin: 0.15rem auto 0;
-  width: 60%;
-  border-radius: 2px;
-  background: var(--cycle-accent);
-}
-.hero-shot {
-  border-left: 3px solid var(--cycle-accent);
-  padding-left: 0.9rem;
-  transition: border-color 400ms ease;
-}
-
-/* ---- FAQ ------------------------------------------------------------- */
-.faq { max-width: 38rem; }
-.faq details {
-  border-top: 1px solid var(--rule);
-  padding: 0.85rem 0;
-}
-.faq details:last-of-type { border-bottom: 1px solid var(--rule); }
-.faq summary {
-  cursor: pointer;
-  font-weight: 600;
-  list-style: none;
-  display: flex;
-  align-items: baseline;
-  gap: 0.5rem;
-}
-.faq summary::-webkit-details-marker { display: none; }
-.faq summary::after {
-  content: "+";
-  margin-left: auto;
-  color: var(--muted);
-  font-weight: 400;
-}
-.faq details[open] summary::after { content: "\2212"; }
-.faq details p { margin: 0.6rem 0 0; color: var(--muted-strong); }
-
-@media (prefers-reduced-motion: reduce) {
-  body, .cycle-band, .hero-shot, .button { transition: none; }
-}
+.dl{text-align:center;background:var(--card);border-radius:40px;padding:clamp(40px,6vw,72px) 30px;
+  box-shadow:var(--sh-lift);border:1px solid var(--line)}
+.dl h2{margin-inline:auto;max-width:16ch}
+.dl .btn{font-size:18px;padding:18px 42px}
+.alt{display:block;margin-top:20px;font-size:15px}
+footer.site{border-top:1px solid var(--line);padding:44px 0 60px;color:var(--ink-3);font-size:14.5px}
+footer.site a{color:var(--ink-2)}
+.foot-grid{display:flex;flex-wrap:wrap;gap:26px;justify-content:space-between;align-items:flex-start}
+.reveal{opacity:0;transform:translateY(22px);transition:opacity .7s var(--ease),transform .7s var(--ease)}
+.reveal.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
-<div class="wrap">
 
-  <header>
-    <img class="mark" src="icon.png" width="72" height="72"
-         alt="Elara: a cream crescent moon with one gold dot on a deep brown field">
-    <h1>Elara</h1>
-    <p class="tagline">
-      Cycle awareness for the person who cares. Remember, notice, prepare, and
-      ask &mdash; without guessing.
-    </p>
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="./">
+      <svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#38202f"/><path d="M38 14a19 19 0 1 0 12 30A15 15 0 0 1 38 14z" fill="#fbf3e6"/><circle cx="47" cy="20" r="4.5" fill="#d4956a"/></svg>
+      Elara
+    </a>
+    <nav class="nav-links" aria-label="Primary">
+      <a href="#what">What it does</a>
+      <a href="#certain">How sure</a>
+      <a href="#privacy">Privacy</a>
+      <a href="#faq">Questions</a>
+      <a class="btn sm" href="{{DOWNLOAD_URL}}">Download APK</a>
+    </nav>
+  </div>
+</header>
 
-    <div class="cycle-band" aria-hidden="true"></div>
-    <p class="cycle-line" id="cycle-line">
-      This page shows a visual sample selected by the calendar date. It does not
-      use anyone&rsquo;s cycle data or make a personal prediction.
-    </p>
-
-    <div class="phases">
-      <!-- Decorative colour reference, labelled for screen readers by the list
-           underneath, so the graphic itself is hidden from the accessibility
-           tree rather than read out as an unlabelled image. -->
-      <svg viewBox="0 0 400 8" role="img" aria-labelledby="phases-title">
-        <title id="phases-title">The four cycle phases: menstrual, follicular, ovulatory, luteal</title>
-        <rect x="0"   y="0" width="97"  height="8" rx="4" fill="#D57C8B"/>
-        <rect x="101" y="0" width="97"  height="8" rx="4" fill="#4CA484"/>
-        <rect x="202" y="0" width="97"  height="8" rx="4" fill="#B88E56"/>
-        <rect x="303" y="0" width="97"  height="8" rx="4" fill="#A48AC7"/>
-      </svg>
-      <ul class="phase-labels" aria-hidden="true">
-        <li data-phase-key="menstrual">Menstrual</li>
-        <li data-phase-key="follicular">Follicular</li>
-        <li data-phase-key="ovulatory">Ovulatory</li>
-        <li data-phase-key="luteal">Luteal</li>
-      </ul>
-    </div>
-
-    <div class="cta">
-      <a class="button" href="{{DOWNLOAD_URL}}">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
-             stroke="currentColor" stroke-width="2" stroke-linecap="round"
-             stroke-linejoin="round" aria-hidden="true">
-          <path d="M12 3v12"></path>
-          <path d="m7 11 5 5 5-5"></path>
-          <path d="M4 20h16"></path>
-        </svg>
-        Download for Android
-      </a>
-      <p class="cta-meta">Version {{LATEST_VERSION}} &middot; Android 7.0+</p>
-    </div>
-  </header>
-
-  <main>
-    <section aria-labelledby="what">
-      <h2 id="what">What it does</h2>
-      <ul class="points">
-        <li>
-          <svg class="tick" viewBox="0 0 20 20" role="img" aria-labelledby="t1">
-            <title id="t1">Included</title>
-            <circle cx="10" cy="10" r="9" fill="none" stroke="#4CA484" stroke-width="1.5"/>
-            <path d="M6 10.5l2.6 2.5L14 7.5" fill="none" stroke="#347960" stroke-width="1.8"
-                  stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-          <span><strong>Remembers the dates.</strong> An estimate of the next period,
-          with the uncertainty stated in days rather than hidden.</span>
-        </li>
-        <li>
-          <svg class="tick" viewBox="0 0 20 20" role="img" aria-labelledby="t2">
-            <title id="t2">Included</title>
-            <circle cx="10" cy="10" r="9" fill="none" stroke="#4CA484" stroke-width="1.5"/>
-            <path d="M6 10.5l2.6 2.5L14 7.5" fill="none" stroke="#347960" stroke-width="1.8"
-                  stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-          <span><strong>Suggests something kind.</strong> A few ideas for the day, in
-          words, ranked by what she has actually said over what a calendar implies.</span>
-        </li>
-        <li>
-          <svg class="tick" viewBox="0 0 20 20" role="img" aria-labelledby="t5">
-            <title id="t5">Included</title>
-            <circle cx="10" cy="10" r="9" fill="none" stroke="#4CA484" stroke-width="1.5"/>
-            <path d="M6 10.5l2.6 2.5L14 7.5" fill="none" stroke="#347960" stroke-width="1.8"
-                  stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-          <span><strong>A practical guide for each phase.</strong> It offers choices
-          &mdash; take a chore, make space, or ask what would help &mdash; while keeping
-          general ideas separate from preferences she has shared herself.</span>
-        </li>
-        <li>
-          <svg class="tick" viewBox="0 0 20 20" role="img" aria-labelledby="t3">
-            <title id="t3">Included</title>
-            <circle cx="10" cy="10" r="9" fill="none" stroke="#4CA484" stroke-width="1.5"/>
-            <path d="M6 10.5l2.6 2.5L14 7.5" fill="none" stroke="#347960" stroke-width="1.8"
-                  stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-          <span><strong>Reads the weather, not her mood.</strong> Heat and air quality
-          shape the advice. Hormones are never used to explain a person.</span>
-        </li>
-        <li>
-          <svg class="tick" viewBox="0 0 20 20" role="img" aria-labelledby="t4">
-            <title id="t4">Included</title>
-            <circle cx="10" cy="10" r="9" fill="none" stroke="#4CA484" stroke-width="1.5"/>
-            <path d="M6 10.5l2.6 2.5L14 7.5" fill="none" stroke="#347960" stroke-width="1.8"
-                  stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-          <span><strong>Stays on the phone.</strong> The history is written to
-          the app&rsquo;s own storage and stays where it was written.</span>
-        </li>
-      </ul>
-    </section>
-
-    <section aria-labelledby="quiet">
-      <h2 id="quiet">When a prediction is not the answer</h2>
-      <p>
-        A calendar estimate assumes there is a cycle to estimate. On hormonal
-        contraception there is not one: bleeding is withdrawal or breakthrough,
-        and a countdown built from those days would describe something that is
-        not happening. The same is true of a pregnancy, a loss, and the months
-        after a birth.
-      </p>
-      <figure>
-        <img src="screenshots/today-hormonal-contraception.png"
-             alt="The Today screen with prediction switched off: a panel explaining that pills, implants, injections and hormonal IUDs stop ovulation, so Elara is not estimating a period, followed by the same care suggestions as usual.">
-        <figcaption>
-          Prediction switched off is a state, not an error. The phase, the
-          countdown and the fertile window go; the logged days, the symptoms,
-          your notes, the reminders and the suggestions stay.
-        </figcaption>
+<main>
+  <div class="hero wrap">
+    <div class="hero-grid">
+      <div>
+        <p class="eyebrow">Android 7.0+ · offline · no account</p>
+        <h1 class="display">A calendar can say roughly where a cycle is. Elara says what it actually knows.</h1>
+        <p class="lede">The dates you logged, a window instead of a confident day, and every suggestion labelled with where it came from.</p>
+        <div class="cta">
+          <a class="btn" href="{{DOWNLOAD_URL}}">Download the APK</a>
+          <a class="btn ghost" href="https://github.com/mahimmazidul/elara-app">View source</a>
+        </div>
+        <p class="cta-meta">Version {{LATEST_VERSION}} · arm64-v8a · 30 MB · <a href="{{DOWNLOAD_URL_UNIVERSAL}}">universal build</a></p>
+        <ul class="trust">
+          <li>Nothing leaves the phone</li>
+          <li>Auto Backup off at the manifest</li>
+          <li>Passphrase-encrypted export</li>
+          <li>AGPL-3.0</li>
+        </ul>
+      </div>
+      <figure class="shot">
+        <img src="screenshots/web-today.png" width="860" height="1800" alt="Elara's Today screen: a phase wheel with the estimated phase and cycle day, a countdown to the next period with its window, and care suggestions labelled with where each one came from." fetchpriority="high" decoding="async">
+        <figcaption>Today — one phase, one window, and the sources of every suggestion</figcaption>
       </figure>
-      <ul class="points">
-        <li>
-          <svg class="tick" viewBox="0 0 20 20" role="img" aria-labelledby="q1">
-            <title id="q1">Included</title>
-            <circle cx="10" cy="10" r="9" fill="none" stroke="#4CA484" stroke-width="1.5"/>
-            <path d="M6 10.5l2.6 2.5L14 7.5" fill="none" stroke="#347960" stroke-width="1.8"
-                  stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-          <span><strong>Three honest modes.</strong> Estimate the cycle, say she
-          uses hormonal contraception, or pause &mdash; for a pregnancy, a loss, after
-          a birth, or simply because she would rather not be given a date.</span>
-        </li>
-        <li>
-          <svg class="tick" viewBox="0 0 20 20" role="img" aria-labelledby="q2">
-            <title id="q2">Included</title>
-            <circle cx="10" cy="10" r="9" fill="none" stroke="#4CA484" stroke-width="1.5"/>
-            <path d="M6 10.5l2.6 2.5L14 7.5" fill="none" stroke="#347960" stroke-width="1.8"
-                  stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-          <span><strong>A countdown that stops through a loss.</strong> The first
-          period after a loss can take weeks, so Elara holds the countdown and the
-          reminders quiet until they are useful again.</span>
-        </li>
-        <li>
-          <svg class="tick" viewBox="0 0 20 20" role="img" aria-labelledby="q3">
-            <title id="q3">Included</title>
-            <circle cx="10" cy="10" r="9" fill="none" stroke="#4CA484" stroke-width="1.5"/>
-            <path d="M6 10.5l2.6 2.5L14 7.5" fill="none" stroke="#347960" stroke-width="1.8"
-                  stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-          <span><strong>Every recorded day stays.</strong> Switching a mode off
-          keeps everything you logged, and prediction picks up again whenever it is
-          useful.</span>
-        </li>
-      </ul>
-    </section>
+    </div>
+  </div>
 
-    <section aria-labelledby="look">
-      <h2 id="look">A look</h2>
-      <div class="shots">
-        <figure class="hero-shot">
-          <img id="today-shot" src="screenshots/today-follicular.png"
-               alt="Today in a fictional sample: the phase hero shows an estimated phase and date window, with the phase guide rendered below the hero; the suggestion below says what it is based on.">
-          <figcaption id="today-caption">
-            Today: the estimate window and a one-tap route to general phase guidance; personal preferences stay separately labelled.
-          </figcaption>
-        </figure>
-        <figure>
-          <img src="screenshots/today-action.png"
-               alt="The guidance section: a suggestion driven by the weather, then the phase prompt with a food idea and the note that it is a suggestion, not a forecast.">
-          <figcaption>Each idea names its source &mdash; her words, what she reported, the weather, or general phase guidance.</figcaption>
-        </figure>
-        <figure>
-          <img src="screenshots/settings.png"
-               alt="Settings: the Location section with two coordinate fields and a Save location button, then Preferences, Health information and Appearance as plain headed sections separated by hairlines.">
-          <figcaption>Settings is a set of sections, not a stack of cards.</figcaption>
-        </figure>
-        <figure>
-          <img src="screenshots/about.png"
-               alt="The About block: the app name and build number, then plain label-and-value rows for version, licence, developer and prediction engine, with the start-up update check.">
-          <figcaption>About states what it is, who made it, and where the numbers stop.</figcaption>
-        </figure>
+  <section class="wrap" id="what">
+    <p class="eyebrow">What it does</p>
+    <h2 class="display">A phase with its uncertainty, not a confident guess.</h2>
+    <p class="sec-lede">Three estimators run on the recorded period starts and agree on a date with a window. A short or irregular history widens the window instead of hiding it.</p>
+    <div class="cols">
+      <article class="card reveal">
+        <span class="icon" aria-hidden="true"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+        <h3>An estimate you can question</h3>
+        <p>Cycles from 30 to 120 days are handled; the 28-day default is not assumed anywhere. The window is an uncertainty radius, not a claim of confidence.</p>
+      </article>
+      <article class="card reveal">
+        <span class="icon" aria-hidden="true"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.5-7-9.5A4 4 0 0 1 12 7a4 4 0 0 1 7 3.5C19 15.5 12 20 12 20z"/></svg></span>
+        <h3>Advice in two layers</h3>
+        <p>Personal first: what she said, what she reported, what you noticed, what the weather is doing. Then general guidance for the phase, each item with its source.</p>
+      </article>
+      <article class="card reveal">
+        <span class="icon" aria-hidden="true"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4M16 3v4M4 11h16"/></svg></span>
+        <h3>A calendar that admits what it is</h3>
+        <p>Filled means recorded, dashed means predicted, and a day with nothing known shows an em dash rather than a zero.</p>
+      </article>
+      <article class="card reveal">
+        <span class="icon" aria-hidden="true"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14M12 5v14"/></svg></span>
+        <h3>Non-textbook bodies</h3>
+        <p>Hormonal contraception, pregnancy, loss and a deliberate pause each switch prediction off with a stated reason, and keep the advice that does not depend on a forecast.</p>
+      </article>
+      <article class="card reveal">
+        <span class="icon" aria-hidden="true"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V6a2 2 0 0 1 2-2h6v15H6a2 2 0 0 0-2 2z"/><path d="M20 19V6a2 2 0 0 0-2-2h-6v15h6a2 2 0 0 1 2 2z"/></svg></span>
+        <h3>Health information, kept apart</h3>
+        <p>Period pain, heavy bleeding, irregular periods, PMS, PMDD, PCOS, endometriosis and pain relief, from dated published sources, never chosen from your cycle data.</p>
+      </article>
+      <article class="card reveal">
+        <span class="icon" aria-hidden="true"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15h18M6 15a6 6 0 0 1 12 0"/><path d="M12 5v3M5 9l2 2M19 9l-2 2"/></svg></span>
+        <h3>Bangladesh by default</h3>
+        <p>Heat index rather than air temperature, PM2.5, four local seasons, Hijri and nakshatra beside the Gregorian date, and reminder text that stays off a lock screen.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="wrap" id="certain">
+    <p class="eyebrow">Two kinds of day</p>
+    <h2 class="display">What she told you outranks what the calendar says.</h2>
+    <p class="sec-lede">Solid means someone said it. Dashed means Elara worked it out. The same language is used on the calendar, so it is learned once.</p>
+    <div class="split">
+      <div>
+        <div class="solid">
+          <div><span class="tag">She told you this</span><b>Have the grey blanket, kept warm ready</b><p>Small practical comforts are easier to accept than offers of help. Put it where she will find it rather than presenting it.</p></div>
+        </div>
+        <div class="dashed">
+          <div><span class="tag">From the estimated phase</span><b>Consider a date night</b><p>Ask what would feel welcome; preferences can change. A suggestion, not a forecast.</p></div>
+        </div>
+        <p style="color:var(--ink-2);margin-top:26px">The most useful line on the home screen is not the countdown. It is the one under a suggestion that says <em>she told you this</em> — because that is the difference between care and guessing.</p>
       </div>
-      <p class="note">
-        Every image above is a real render of the running app over a fixed
-        fictional dataset, published exactly as the render wrote it. The
-        screenshots captured from the compiled APK on an emulator, with the
-        Android system bars in frame, are in the repository under
-        <code>docs/device-screenshots/</code>.
-      </p>
-    </section>
+      <figure class="shot-flat">
+        <img src="screenshots/web-insights.png" width="860" height="1800" alt="Elara's Insights screen: the average cycle length, how steady it is, and how the prediction was made, each with its chart." loading="lazy" decoding="async">
+      </figure>
+    </div>
+  </section>
 
-    <section aria-labelledby="faq">
-      <h2 id="faq">Questions</h2>
-      <div class="faq">
-        <details>
-          <summary>Where is my data kept?</summary>
-          <p>On this phone, in the app&rsquo;s own storage. Elara makes two kinds
-          of request: a weather forecast for the district you pick, and an
-          update check you switch on yourself. Auto Backup is off at the manifest
-          level, so the history stays where it was written; moving it to another
-          phone is the encrypted export you run, under your own passphrase.</p>
-        </details>
-        <details>
-          <summary>How accurate is the estimate?</summary>
-          <p>It depends entirely on the history. Three estimators run on your
-          recorded period starts and the app shows the window they agree on: a
-          steady history gives a window of a day or two, an irregular one gives a
-          week, and if the history is too short to say anything the app says that
-          instead of inventing a date. It is arithmetic on the dates you log, from the elara-core ensemble - Elara's own ensemble developed from OpenCiclo and Flowlytics as upstream sources, and
-          where contraception is the question it points you to a clinician.</p>
-        </details>
-        <details>
-          <summary>What if I am on the pill, or pregnant, or have just given
-          birth?</summary>
-          <p>You tell the app once and it stops forecasting, with the reason
-          stated on the home screen. Pills, implants, injections and hormonal
-          IUDs stop ovulation, so there is no cycle to estimate and a countdown
-          would be a lie. Everything that does not depend on a forecast &mdash;
-          your notes, the reminders, the health information &mdash; stays.</p>
-        </details>
-        <details>
-          <summary>Is it only for couples?</summary>
-          <p>No. The app is written for one person to use, and the partner-facing
-          suggestions are a layer on top rather than the point. Used alone it is
-          a cycle log that refuses to pretend to certainty; used together, the
-          suggestions are a way of being useful without asking someone to explain
-          herself every evening.</p>
-        </details>
-        <details>
-          <summary>Why Bangla fonts and Hijri dates?</summary>
-          <p>Because the phone it is written for is in Bangladesh. Bangla is a
-          first language for most of the people this is for, the heat index
-          matters more than the air temperature for most of the year, and a
-          calendar that shows Hijri and nakshatra alongside the Gregorian date is
-          normal here rather than exotic. The prediction is the same either
-          way.</p>
-        </details>
-        <details>
-          <summary>Can I get my data out?</summary>
-          <p>Yes, as one encrypted file under a passphrase you choose. The file
-          holds the cycle dates; location, notes and settings stay where they
-          are. Restore puts it back on the same phone or a new one. There is
-          also one button that withdraws consent and deletes everything on this
-          phone.</p>
-        </details>
-        <details>
-          <summary>Why is it not on the Play Store?</summary>
-          <p>A store listing would mean a $25 developer account, a review queue
-          and a data-safety form. I&rsquo;m not paying $25 to distribute a free
-          app that collects nothing. The APK comes from GitHub instead: built
-          from the source you can read, signed, and published on the releases
-          page. What the page in front of you says about storage is exactly
-          what the code does.</p>
-        </details>
+  <section class="wrap" id="privacy">
+    <p class="eyebrow">The four phases</p>
+    <h2 class="display">The page takes today's colour, the way the app does.</h2>
+    <p class="sec-lede">One saturated object per screen, everything else paper and ink. The wheel below is the cycle the sample household is on right now.</p>
+    <div class="strip" id="strip">
+      <div style="background:#a63c52"><b>Menstrual</b><span>Pain and pace vary from day to day, so let her set the rhythm.</span></div>
+      <div style="background:#276a52"><b>Follicular</b><span>Energy often steadies as the days after a period settle in.</span></div>
+      <div style="background:#8c5a14"><b>Ovulatory</b><span>Mid-cycle days estimated from recorded history.</span></div>
+      <div style="background:#594384"><b>Luteal</b><span>Some notice a pattern; every cycle has its own pace.</span></div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap split">
+      <figure class="shot-flat">
+        <img src="screenshots/web-calendar.png" width="860" height="1800" alt="Elara's calendar: filled days are recorded, dashed days are projected, and today is marked." loading="lazy" decoding="async">
+      </figure>
+      <div>
+        <p class="eyebrow">Privacy</p>
+        <h2 class="display" style="margin-top:.2em">One cycle history, on one phone.</h2>
+        <p style="color:var(--ink-2)">Auto Backup is off at the manifest level, so the history stays where it was written. The only request the app makes is a weather forecast for the district you pick, and an update check you switch on yourself.</p>
+        <p style="color:var(--ink-2)">Export is a passphrase-encrypted file containing the dates and nothing else: no location, no notes, no symptoms. One control withdraws consent and deletes everything.</p>
+        <a class="btn ghost" href="https://github.com/mahimmazidul/elara-app/blob/main/docs/PRIVACY_MODEL.md">Read the privacy model</a>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <section class="download" aria-labelledby="get">
-      <h2 id="get" style="margin-bottom:0.75rem">Install notes</h2>
-      <p class="note" style="margin-top:0">
-        The 64-bit build is the small one, and it covers almost every phone made
-        since 2015. Android will ask you to confirm the install &mdash; Elara is
-        not on the Play Store.
-      </p>
-      <a class="button--quiet" href="{{DOWNLOAD_URL_UNIVERSAL}}">
-        Need the universal APK? (32-bit phones, emulators)
-      </a>
-      <p class="note">
-        The download comes straight from the releases page, and this page is a
-        single file served by GitHub Pages. If it is inconvenient, building from
-        <a href="https://github.com/mahimmazidul/elara-app">source</a> gives the
-        same APK.
-      </p>
-    </section>
-  </main>
+  <section class="wrap" id="faq">
+    <p class="eyebrow">Questions</p>
+    <h2 class="display">Asked often, answered plainly.</h2>
+    <dl class="faq">
+      <details><summary>How accurate is the estimate?</summary><p>It depends entirely on the history. Three estimators run on your recorded period starts and the app shows the window they agree on: a steady history gives a day or two, an irregular one gives a week, and a history too short to say anything gets an explanation rather than an invented date. It is arithmetic on the dates you log, and where contraception is the question it points you to a clinician.</p></details>
+      <details><summary>What if she is on the pill, pregnant, or has just given birth?</summary><p>You tell it once and it stops forecasting, with the reason on the home screen. Pills, implants, injections and hormonal IUDs stop ovulation, so there is no cycle to estimate. Everything that does not depend on a forecast — notes, reminders, health information — stays.</p></details>
+      <details><summary>Where is my data kept?</summary><p>On this phone, in the app's own storage. Elara makes two kinds of request: a weather forecast for the district you pick, and an update check you switch on yourself. Moving it to another phone is the encrypted export you run.</p></details>
+      <details><summary>Is it only for couples?</summary><p>No. It is written for one person to use, and the partner-facing suggestions are a layer on top rather than the point. Alone it is a cycle log that refuses to pretend to certainty; used together, the suggestions are a way of being useful without asking someone to explain herself every evening.</p></details>
+      <details><summary>Why Bangla fonts and Hijri dates?</summary><p>Because the phone it is written for is in Bangladesh. Heat index matters more than air temperature for most of the year, and a calendar showing Hijri and nakshatra beside the Gregorian date is normal here rather than exotic. The prediction does not change either way.</p></details>
+      <details><summary>Why not the Play Store?</summary><p>A listing would need a developer account, a review queue and a data-safety form to say what this page says: nothing is collected. The APK is built from the same source, signed, and published on the releases page.</p></details>
+    </dl>
+  </section>
 
-  <footer>
-    <p><a href="https://github.com/mahimmazidul/elara-app">Source on GitHub</a></p>
-    <p>Free software under the GNU AGPL-3.0. Built by
-    <a href="https://github.com/mahimmazidul">Md. Mazidul Islam Mahim</a>.</p>
-    <p style="font-size:0.85rem;color:var(--muted);margin-top:0.25rem">
-      The suggestions were written from reading, not from shared nights — I
-      don't have a wife or girlfriend right now to test the algorithm with.
-      If you use it with someone, tell me what the screen got right and what it
-      missed.
-    </p>
-  </footer>
+  <section class="wrap">
+    <div class="dl">
+      <p class="eyebrow">Install</p>
+      <h2 class="display">Take the APK from here.</h2>
+      <p class="sec-lede" style="margin-inline:auto;text-align:center">Android 7.0 or newer. Open it after downloading; Play Protect may ask once about installing from outside the store.</p>
+      <a class="btn" href="{{DOWNLOAD_URL}}">Download Elara {{LATEST_VERSION}}</a>
+      <a class="alt" href="{{DOWNLOAD_URL_UNIVERSAL}}">Or take the universal build, if you are not sure of your CPU</a>
+    </div>
+  </section>
+</main>
 
-</div>
+<footer class="site">
+  <div class="wrap foot-grid">
+    <div>
+      <div style="display:flex;align-items:center;gap:10px;color:var(--ink);font-weight:600;margin-bottom:8px">
+        <svg width="26" height="26" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#38202f"/><path d="M38 14a19 19 0 1 0 12 30A15 15 0 0 1 38 14z" fill="#fbf3e6"/><circle cx="47" cy="20" r="4.5" fill="#d4956a"/></svg>
+        Elara
+      </div>
+      <p style="margin:0;max-width:34ch">Not a medical device and not a contraceptive. Predictions are calendar estimates built from the dates you log.</p>
+    </div>
+    <nav aria-label="Footer">
+      <p style="margin:0 0 8px"><a href="https://github.com/mahimmazidul/elara-app">Source code</a></p>
+      <p style="margin:0 0 8px"><a href="https://github.com/mahimmazidul/elara-app/releases">Releases</a></p>
+      <p style="margin:0 0 8px"><a href="https://github.com/mahimmazidul/elara-app/blob/main/docs/PREDICTION.md">How prediction works</a></p>
+      <p style="margin:0"><a href="https://github.com/mahimmazidul/elara-app/blob/main/LICENSE">AGPL-3.0</a></p>
+    </nav>
+    <p style="margin:0;max-width:30ch">Built by <a href="https://github.com/mahimmazidul">Md. Mazidul Islam Mahim</a>. Typefaces: Hind Siliguri and Newsreader.</p>
+  </div>
+</footer>
 
 <script>
-/* The phase shown is a visual sample selected from the local calendar date.
- * It is not a personal estimate: the page reads no cycle data and makes no
- * network request. The date only selects one of the app's four palettes and
- * its matching, locally stored screenshot.
- */
+// Today's phase decides the page's colour, exactly as it does in the app.
 (function () {
-  var PHASES = [
-    { key: "menstrual", label: "menstrual", from: 1, to: 5 },
-    { key: "follicular", label: "follicular", from: 6, to: 13 },
-    { key: "ovulatory", label: "ovulatory", from: 14, to: 16 },
-    { key: "luteal", label: "luteal", from: 17, to: 28 }
-  ];
-  var CAPTIONS = {
-    menstrual: "Today, in the menstrual colour sample: the estimate window and the phase guide rendered below it.",
-    follicular: "Today, in the follicular colour sample: the estimate window and the phase guide rendered below it.",
-    ovulatory: "Today, in the ovulatory colour sample: the estimate window and the phase guide rendered below it.",
-    luteal: "Today, in the luteal colour sample: the estimate window and the phase guide rendered below it."
-  };
-
+  var START = Date.UTC(2026, 10, 5);   // last recorded start in the sample history
+  var CYCLE = 29, BLEED = 5, OV = CYCLE - 14;
   var now = new Date();
-  var day = now.getDate();
-  var phase = PHASES[PHASES.length - 1];
-  for (var i = 0; i < PHASES.length; i++) {
-    if (day >= PHASES[i].from && day <= PHASES[i].to) { phase = PHASES[i]; break; }
-  }
+  var today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  var day = ((today - START) % (CYCLE * 86400000) + CYCLE * 86400000) % (CYCLE * 86400000);
+  day = Math.floor(day / 86400000) + 1;
+  var phase = day <= BLEED ? 0 : day < OV - 5 ? 1 : day <= OV + 1 ? 2 : 3;
+  var dyes = ['#a63c52', '#276a52', '#8c5a14', '#594384'];
+  var roots = [':root', '@media (prefers-color-scheme:dark)'];
+  var style = document.createElement('style');
+  style.textContent =
+    ':root{--phase-hero:' + dyes[phase] + '}' +
+    '@media (prefers-color-scheme:dark){:root{--phase-hero:' + dyes[phase] + '}}';
+  document.head.appendChild(style);
+  var strip = document.getElementById('strip');
+  if (strip) strip.children[phase].setAttribute('data-now', '1');
+  var meta = document.querySelector('meta[name="theme-color"]:not([media])');
+  if (meta) meta.setAttribute('content', dyes[phase]);
 
-  document.documentElement.setAttribute("data-phase", phase.key);
-
-  var line = document.getElementById("cycle-line");
-  if (line) {
-    line.innerHTML = "For this visual sample, the calendar date selects the <strong>" +
-      phase.label + "</strong> colour and screenshot. It does not use anyone's " +
-      "cycle data or make a personal prediction.";
-  }
-
-  var items = document.querySelectorAll(".phase-labels li");
-  for (var j = 0; j < items.length; j++) {
-    if (items[j].getAttribute("data-phase-key") === phase.key) {
-      items[j].setAttribute("data-active", "");
-    }
-  }
-
-  var shot = document.getElementById("today-shot");
-  if (shot) {
-    shot.src = "screenshots/today-" + phase.key + ".png";
-    shot.alt = "The Today screen in the " + phase.label +
-      " colour sample: an estimated phase and period window, a link to the practical phase guide, and a care suggestion labelled with its source. The data shown is fictional.";
-  }
-  var caption = document.getElementById("today-caption");
-  if (caption) { caption.textContent = CAPTIONS[phase.key]; }
+  var io = new IntersectionObserver(function (es) {
+    es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+  }, { rootMargin: '-60px' });
+  document.querySelectorAll('.reveal').forEach(function (el) { io.observe(el); });
 })();
 </script>
 </body>

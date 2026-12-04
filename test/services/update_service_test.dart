@@ -232,8 +232,12 @@ void main() {
       expect(captured.url.toString(), UpdateService.latestReleaseUrl);
       expect(captured.url.query, isEmpty);
       expect(captured.url.pathSegments.last, 'latest');
-      // Accept is the only header: no user agent naming a device, no token.
-      expect(captured.headers.keys, ['Accept']);
+      // GitHub rejects any request without a User-Agent with 403, which the
+      // app was misreading as rate limiting: the check never worked. The
+      // header names the app version and nothing about the device; there is
+      // still no token, no install id and no device name.
+      expect(captured.headers.keys, ['User-Agent', 'Accept']);
+      expect(captured.headers['User-Agent'], startsWith('Elara/'));
       expect(captured.body, isEmpty);
     });
   });

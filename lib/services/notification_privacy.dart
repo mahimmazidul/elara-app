@@ -25,7 +25,7 @@ class NotificationPrivacy {
   /// It has to be useful without being informative: the point of the reminder
   /// is still to bring someone back to the app, so it invites an unlock rather
   /// than summarising the day.
-  static const String redactedBody = 'Open Elara for today\u2019s note.';
+  static const String redactedBody = 'Open Elara for today’s note.';
 
   /// Applies the rule. Returns the title and body to actually post.
   ({String title, String body}) apply({

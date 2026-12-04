@@ -69,28 +69,21 @@ class MainActivity : FlutterActivity() {
             window.isNavigationBarContrastEnforced = false
         }
 
-        // Keep this window out of the recents thumbnail and out of any screen
-        // recording. The app's whole surface is a health record: a phase, a
-        // countdown, a list of symptoms, and a partner's notes about her. On
-        // Android, a task left in recents is captured as a screenshot that
-        // anyone holding the phone can see by pressing one square button, and
-        // that screenshot was being taken with no protection at all.
+        // Screenshot protection is OFF as of 2.4.6, at the owner's request:
+        // the README and the landing page need real captures of these screens,
+        // and FLAG_SECURE made every capture come out black. The recents
+        // thumbnail is no longer blanked either.
         //
-        // FLAG_SECURE blanks the thumbnail and blocks capture by other apps and
-        // by adb screencap. It is not DRM and it does not stop a photograph of
-        // the screen; it does stop the accidental, everyday exposure, which is
-        // the one that happens.
+        // To turn it back on, restore the guarded block below. It set
+        // FLAG_SECURE unless -PelaraScreenshots=true was passed, which is what
+        // made the screenshot pipeline work:
         //
-        // The one exception is the screenshot pipeline, which captures these
-        // screens with `adb screencap` to produce the images in docs/. A
-        // secured window captures as black, so that build opts out explicitly
-        // with -PelaraScreenshots=true. Nothing else does.
-        if (!BuildConfig.ALLOW_SCREEN_CAPTURE) {
-            window.setFlags(
-                WindowManager.LayoutParams.FLAG_SECURE,
-                WindowManager.LayoutParams.FLAG_SECURE,
-            )
-        }
+        //   if (!BuildConfig.ALLOW_SCREEN_CAPTURE) {
+        //       window.setFlags(
+        //           WindowManager.LayoutParams.FLAG_SECURE,
+        //           WindowManager.LayoutParams.FLAG_SECURE,
+        //       )
+        //   }
 
         // The verification intent, if there is one, is handled after the
         // engine is configured - the channel does not exist until then. See
