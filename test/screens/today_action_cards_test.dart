@@ -255,7 +255,9 @@ void main() {
       // Today shows only the guidance suited to the estimated phase, inline.
       // The multi-phase guide is not a required tap to reach the useful advice.
       expect(find.text('ESTIMATED FOR TODAY'), findsOneWidget);
-      expect(tester.widget<PhaseDial>(find.byType(PhaseDial)).onHero, isFalse);
+      // Today puts the phase and the wheel on one saturated panel, so the
+      // dial is painted in the panel's ink rather than the page's.
+      expect(tester.widget<PhaseDial>(find.byType(PhaseDial)).onHero, isTrue);
       expect(
         find.textContaining('Take dinner, dishes, or the shopping off her list'),
         findsOneWidget,

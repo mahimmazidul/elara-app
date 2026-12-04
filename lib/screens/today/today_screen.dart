@@ -149,9 +149,8 @@ class _NeedsMoreHistory extends StatelessWidget {
         ],
         const SizedBox(height: ElaraSpacing.md),
         TextButton.icon(
-          onPressed: () => Navigator.of(context).push(
-            PartnerGuideScreen.route(context),
-          ),
+          onPressed: () =>
+              Navigator.of(context).push(PartnerGuideScreen.route(context)),
           icon: const Icon(ElaraIcons.care),
           label: const Text('Read the phase guide'),
         ),
@@ -231,30 +230,54 @@ class _TodayContent extends StatelessWidget {
           ),
         ),
 
-        // ---- phase and estimate, kept on the page rather than inside a
-        // saturated panel. The dial still uses the phase accent, while the
-        // estimate and guidance share the same readable paper surface.
+        // ---- phase and estimate: one saturated panel, then paper.
+        //
+        // The eye lands on the panel, then reads the estimate below it on
+        // paper, where a wide window is easier to take in than it is on
+        // colour. The dial is painted in the panel's own ink rather than the
+        // phase accent, because a phase-coloured sweep on the phase's own
+        // deep dye is invisible.
         const SizedBox(height: ElaraSpacing.lg),
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            ElaraOverline('Estimated phase'),
-            const SizedBox(height: ElaraSpacing.xxs),
-            Text(
-              'From the dates you have recorded',
-              style: type.caption(tokens.textSecondaryStrong, size: 12),
-            ),
-            const SizedBox(height: ElaraSpacing.md),
-            // Where today sits in the cycle, as a ring of one tick per day:
-            // the elapsed ticks carry the ink, the dot is today, and the moon
-            // inside is the cycle's moon rather than the sky's.
-            Center(
-              child: PhaseDial(
-                label: phaseLabel,
-                phaseKey: phaseKey,
-                cycleDay: result.phase?.cycleDay,
-                cycleLength: result.cycleLength,
-                fill: tokens.phaseFill(phaseKey),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(20, 22, 20, 26),
+              decoration: BoxDecoration(
+                color: tokens.heroFill(phaseKey),
+                borderRadius: BorderRadius.circular(28),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ElaraOverline(
+                    'Estimated phase',
+                    color: tokens.onHero.withValues(alpha: 0.82),
+                  ),
+                  const SizedBox(height: ElaraSpacing.xxs),
+                  Text(
+                    'From the dates you have recorded',
+                    style: type.caption(
+                      tokens.onHero.withValues(alpha: 0.74),
+                      size: 12,
+                    ),
+                  ),
+                  const SizedBox(height: ElaraSpacing.md),
+                  // Where today sits in the cycle, as a ring of one tick per
+                  // day: the elapsed ticks carry the ink, the dot is today,
+                  // and the moon inside is the cycle's moon, not the sky's.
+                  Center(
+                    child: PhaseDial(
+                      label: phaseLabel,
+                      phaseKey: phaseKey,
+                      cycleDay: result.phase?.cycleDay,
+                      cycleLength: result.cycleLength,
+                      fill: tokens.onHero,
+                      onHero: true,
+                    ),
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: ElaraSpacing.lg),
@@ -273,10 +296,7 @@ class _TodayContent extends StatelessWidget {
         ),
         if (activePhaseGuide != null) ...[
           const SizedBox(height: ElaraSpacing.lg),
-          PhaseGuideCard(
-            phase: activePhaseGuide,
-            isCurrent: true,
-          ),
+          PhaseGuideCard(phase: activePhaseGuide, isCurrent: true),
         ],
 
         // ---- care: the point of the screen, given the most room.
@@ -381,8 +401,9 @@ class _Countdown extends StatelessWidget {
     final tokens = context.elara;
     final type = context.type;
     final muted = tokens.textSecondaryStrong;
-    final numberColour =
-        isLate ? tokens.warningText : tokens.phaseText(phaseKey);
+    final numberColour = isLate
+        ? tokens.warningText
+        : tokens.phaseText(phaseKey);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -437,11 +458,7 @@ class _Countdown extends StatelessWidget {
         // they read as a remark about the estimate rather than as part of it.
         if (historyNotes.isNotEmpty) ...[
           const SizedBox(height: ElaraSpacing.sm),
-          Container(
-            height: 1,
-            width: 40,
-            color: tokens.divider,
-          ),
+          Container(height: 1, width: 40, color: tokens.divider),
           const SizedBox(height: ElaraSpacing.sm),
           for (final note in historyNotes) ...[
             Text(note.message, style: type.caption(muted)),
