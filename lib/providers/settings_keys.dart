@@ -57,6 +57,13 @@ class SettingsKeys {
   static const String updatesAutoCheck = 'updates_auto_check';
   static const bool defaultUpdatesAutoCheck = false;
 
+  /// When the last automatic update check ran, as an ISO-8601 string.
+  ///
+  /// Kept beside the switch so the automatic check can be throttled: GitHub
+  /// answers unauthenticated release lookups from a per-IP allowance, and
+  /// checking on every launch burns it. The timestamp is what stops that.
+  static const String lastUpdateCheck = 'last_update_check';
+
   /// Defaults for the per-type switches.
   static const bool defaultNotifyDailyBriefing = true;
   static const bool defaultNotifyPmsWarning = true;

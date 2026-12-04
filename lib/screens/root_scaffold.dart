@@ -114,6 +114,11 @@ class _RootScaffoldState extends State<RootScaffold>
       if (!mounted) return;
       final settings = context.read<SettingsProvider?>();
       if (settings?.updatesAutoCheck != true) return;
+      // Throttle the automatic check: GitHub serves the release lookup from a
+      // per-IP allowance, and firing it on every launch is what surfaced
+      // "too many requests". The interval is enforced by the stored
+      // last-check time, and a manual check from About is not gated here.
+      if (settings?.updateCheckDue != true) return;
       context.read<UpdateProvider?>()?.check();
     });
   }
@@ -456,7 +461,9 @@ class ElaraNavBar extends StatelessWidget {
             top: -addButtonRise,
             left: 0,
             right: 0,
-            child: Center(child: _CentreAction(tokens: tokens, onTap: onLog)),
+            child: Center(
+              child: _CentreAction(tokens: tokens, onTap: onLog),
+            ),
           ),
         ],
       ),
@@ -569,7 +576,9 @@ class _NavSlot extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: type.caption(
-                    isSelected ? tokens.textPrimary : tokens.textSecondaryStrong,
+                    isSelected
+                        ? tokens.textPrimary
+                        : tokens.textSecondaryStrong,
                   ),
                 ),
               ),

@@ -31,12 +31,20 @@ class UpdateProvider extends ChangeNotifier {
     UpdateService? service,
     String? installedVersion,
     DateTime Function()? clock,
-  })  : _service = service ?? UpdateService(),
-        installedVersion = installedVersion ?? AppInfo.version,
-        _clock = clock ?? DateTime.now;
+
+    /// Called with the time a check finished, so the caller can remember it and
+    /// throttle the next automatic one. The provider itself knows when it
+    /// checked; persisting that moment is the caller's job (the settings
+    /// store), which keeps this class free of the database.
+    void Function(DateTime checkedAt)? onChecked,
+  }) : _service = service ?? UpdateService(),
+       installedVersion = installedVersion ?? AppInfo.version,
+       _clock = clock ?? DateTime.now,
+       _onChecked = onChecked;
 
   final UpdateService _service;
   final DateTime Function() _clock;
+  final void Function(DateTime checkedAt)? _onChecked;
 
   /// The version this build reports, with its build number, e.g. `1.2.0+6`.
   /// Read from the app's own metadata rather than typed into a screen.
@@ -100,6 +108,9 @@ class UpdateProvider extends ChangeNotifier {
         _message = reason;
         _isOffline = isOffline;
     }
+    // Remember the moment regardless of the outcome, so the next automatic
+    // check is throttled even when this one failed or was rate-limited.
+    _onChecked?.call(_lastCheckedAt!);
     notifyListeners();
   }
 
@@ -114,7 +125,9 @@ class UpdateProvider extends ChangeNotifier {
         return 'Up to date';
       case UpdateStatus.available:
         final version = _release?.version.toString();
-        return version == null ? 'A newer release is out' : 'Version $version is out';
+        return version == null
+            ? 'A newer release is out'
+            : 'Version $version is out';
       case UpdateStatus.failed:
         return _isOffline ? 'Could not check — offline' : 'Check failed';
     }

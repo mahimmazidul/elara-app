@@ -58,28 +58,26 @@ void main() {
       bool prerelease = false,
       String body = 'Notes for 1.3.0',
       List<Map<String, Object>> assets = const [],
-    }) =>
-        {
-          'tag_name': tag,
-          'name': 'Elara $tag',
-          'body': body,
-          'html_url': 'https://github.com/mahimmazidul/elara-app/releases/tag/$tag',
-          'prerelease': prerelease,
-          'published_at': '2026-11-01T10:00:00Z',
-          'assets': assets,
-        };
+    }) => {
+      'tag_name': tag,
+      'name': 'Elara $tag',
+      'body': body,
+      'html_url': 'https://github.com/mahimmazidul/elara-app/releases/tag/$tag',
+      'prerelease': prerelease,
+      'published_at': '2026-11-01T10:00:00Z',
+      'assets': assets,
+    };
 
     UpdateService withResponse(
       String body, {
       int status = 200,
       Duration delay = Duration.zero,
-    }) =>
-        UpdateService(
-          httpClient: MockClient((_) async {
-            if (delay > Duration.zero) await Future<void>.delayed(delay);
-            return http.Response(body, status);
-          }),
-        );
+    }) => UpdateService(
+      httpClient: MockClient((_) async {
+        if (delay > Duration.zero) await Future<void>.delayed(delay);
+        return http.Response(body, status);
+      }),
+    );
 
     test('reports a newer release', () async {
       final service = withResponse(jsonEncode(payload()));
@@ -142,13 +140,13 @@ void main() {
         ),
       );
 
-      final result = await service.check(installedVersion: '1.2.0') as UpdateAvailable;
+      final result =
+          await service.check(installedVersion: '1.2.0') as UpdateAvailable;
       final apks = result.release.assets.where((a) => a.isApk).toList();
 
       expect(apks, hasLength(2));
       expect(result.release.arm64Apk?.name, 'elara-1.3.0-arm64-v8a.apk');
-      expect(result.release.universalApk?.name,
-          'elara-1.3.0-universal.apk');
+      expect(result.release.universalApk?.name, 'elara-1.3.0-universal.apk');
       // arm must not pick up the arm64 build and call it 32-bit.
       expect(result.release.armApk, isNull);
       expect(apks.first.sizeLabel, '22.6 MB');
@@ -182,14 +180,16 @@ void main() {
       service.dispose();
     });
 
-    test('rate limiting says so rather than pretending to be current',
-        () async {
-      final service = withResponse('{}', status: 403);
-      final result = await service.check(installedVersion: '1.2.0');
+    test(
+      'rate limiting says so rather than pretending to be current',
+      () async {
+        final service = withResponse('{}', status: 403);
+        final result = await service.check(installedVersion: '1.2.0');
 
-      expect(result, isA<UpdateFailed>());
-      expect((result as UpdateFailed).reason, contains('rate-limiting'));
-    });
+        expect(result, isA<UpdateFailed>());
+        expect((result as UpdateFailed).reason, contains('rate-limiting'));
+      },
+    );
 
     test('a missing release is explained', () async {
       final service = withResponse('{}', status: 404);
@@ -205,8 +205,9 @@ void main() {
         isA<UpdateFailed>(),
       );
       expect(
-        await withResponse(jsonEncode(payload(tag: 'nightly')))
-            .check(installedVersion: '1.2.0'),
+        await withResponse(
+          jsonEncode(payload(tag: 'nightly')),
+        ).check(installedVersion: '1.2.0'),
         isA<UpdateFailed>(),
       );
     });
@@ -265,24 +266,26 @@ void main() {
       provider.dispose();
     });
 
-    test('a failure keeps the previous "current" answer out of the summary',
-        () async {
-      final provider = UpdateProvider(
-        service: UpdateService(
-          httpClient: MockClient((_) async => throw Exception('offline')),
-        ),
-        installedVersion: '1.2.0+6',
-        clock: () => DateTime(2026, 11, 8, 9, 30),
-      );
+    test(
+      'a failure keeps the previous "current" answer out of the summary',
+      () async {
+        final provider = UpdateProvider(
+          service: UpdateService(
+            httpClient: MockClient((_) async => throw Exception('offline')),
+          ),
+          installedVersion: '1.2.0+6',
+          clock: () => DateTime(2026, 11, 8, 9, 30),
+        );
 
-      await provider.check();
+        await provider.check();
 
-      expect(provider.status, UpdateStatus.failed);
-      expect(provider.isOffline, isTrue);
-      expect(provider.summary, 'Could not check — offline');
-      expect(provider.lastCheckedAt, DateTime(2026, 11, 8, 9, 30));
-      provider.dispose();
-    });
+        expect(provider.status, UpdateStatus.failed);
+        expect(provider.isOffline, isTrue);
+        expect(provider.summary, 'Could not check — offline');
+        expect(provider.lastCheckedAt, DateTime(2026, 11, 8, 9, 30));
+        provider.dispose();
+      },
+    );
 
     test('an available release is exposed with its notes', () async {
       final provider = UpdateProvider(
@@ -310,6 +313,27 @@ void main() {
       expect(provider.status, UpdateStatus.available);
       expect(provider.summary, 'Version 1.3.0 is out');
       expect(provider.release?.notes, 'What changed');
+      provider.dispose();
+    });
+
+    test('records the check time through onChecked', () async {
+      final checkedAt = DateTime(2026, 11, 8, 9, 30);
+      DateTime? recorded;
+      final provider = UpdateProvider(
+        service: UpdateService(
+          httpClient: MockClient((_) async => http.Response('{}', 500)),
+        ),
+        installedVersion: '1.2.0+6',
+        clock: () => checkedAt,
+        onChecked: (t) => recorded = t,
+      );
+
+      await provider.check();
+
+      // The moment is handed to the caller whether the check succeeded or
+      // failed, so the automatic check can be throttled in either case.
+      expect(recorded, checkedAt);
+      expect(provider.lastCheckedAt, checkedAt);
       provider.dispose();
     });
   });

@@ -85,10 +85,7 @@ void main() {
       expect(await db.getSetting(SettingsKeys.latitude), '22.35');
 
       // Out of range: refused, and the stored value is untouched.
-      expect(
-        await provider.setLocation(latitude: 120, longitude: 0),
-        isFalse,
-      );
+      expect(await provider.setLocation(latitude: 120, longitude: 0), isFalse);
       expect(provider.lastError, isNotNull);
       expect(provider.latitude, 22.35);
 
@@ -114,6 +111,34 @@ void main() {
       await provider.setThemeMode(ThemeMode.light);
       expect(notifications, greaterThan(0));
     });
+
+    test(
+      'throttles the automatic update check by the last check time',
+      () async {
+        final provider = SettingsProvider(database: db);
+        await provider.load();
+
+        // Never checked: the automatic check is due.
+        expect(provider.lastUpdateCheck, isNull);
+        expect(provider.updateCheckDue, isTrue);
+
+        // Checked just now: not due, so a launch will not re-request GitHub.
+        await provider.setLastUpdateCheck(DateTime.now());
+        expect(provider.lastUpdateCheck, isNotNull);
+        expect(provider.updateCheckDue, isFalse);
+
+        // Checked longer ago than the interval: due again.
+        await provider.setLastUpdateCheck(
+          DateTime.now().subtract(
+            SettingsProvider.updateCheckInterval + const Duration(minutes: 1),
+          ),
+        );
+        expect(provider.updateCheckDue, isTrue);
+
+        // The timestamp is persisted, so the throttle survives a restart.
+        expect(await db.getSetting(SettingsKeys.lastUpdateCheck), isNotNull);
+      },
+    );
   });
 
   group('CycleProvider', () {

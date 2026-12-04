@@ -133,15 +133,24 @@ class ElaraApp extends StatelessWidget {
           create: (_) => RemindersProvider()..load(),
         ),
         ChangeNotifierProvider<UpdateProvider>(
-          create: (_) => UpdateProvider(),
+          create: (context) => UpdateProvider(
+            // Remember when each check finished, so the automatic start-up
+            // check can be throttled and stop exhausting GitHub's per-IP
+            // request allowance.
+            onChecked: (checkedAt) =>
+                context.read<SettingsProvider>().setLastUpdateCheck(checkedAt),
+          ),
         ),
         ChangeNotifierProvider<ClimateProvider>(
           create: (_) => ClimateProvider()..load(),
         ),
         // Depends on both, so proxy it: when either is written the prediction is
         // recomputed (deferred to after the frame; see syncDependencies).
-        ChangeNotifierProxyProvider2<CycleProvider, SettingsProvider,
-            PredictionProvider>(
+        ChangeNotifierProxyProvider2<
+          CycleProvider,
+          SettingsProvider,
+          PredictionProvider
+        >(
           create: (_) => PredictionProvider(),
           update: (_, cycles, settings, prediction) {
             prediction!.syncDependencies(
