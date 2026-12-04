@@ -24,10 +24,7 @@ import 'prediction_service.dart';
 enum ElaraNotificationType {
   dailyBriefing(idBase: 1000, settingKey: SettingsKeys.notifyDailyBriefing),
   pmsWarning(idBase: 2000, settingKey: SettingsKeys.notifyPmsWarning),
-  ovulationWindow(
-    idBase: 3000,
-    settingKey: SettingsKeys.notifyOvulationWindow,
-  ),
+  ovulationWindow(idBase: 3000, settingKey: SettingsKeys.notifyOvulationWindow),
   periodStart(idBase: 4000, settingKey: SettingsKeys.notifyPeriodStart),
   climateSpike(idBase: 5000, settingKey: SettingsKeys.notifyClimateSpike);
 
@@ -99,10 +96,10 @@ class NotificationService implements NotificationRescheduler {
     PredictionService? predictionService,
     FlutterLocalNotificationsPlugin? plugin,
     DateTime Function()? clock,
-  })  : _database = database ?? DatabaseHelper.instance,
-        _predictionService = predictionService ?? PredictionService(),
-        _plugin = plugin ?? FlutterLocalNotificationsPlugin(),
-        _clock = clock ?? DateTime.now;
+  }) : _database = database ?? DatabaseHelper.instance,
+       _predictionService = predictionService ?? PredictionService(),
+       _plugin = plugin ?? FlutterLocalNotificationsPlugin(),
+       _clock = clock ?? DateTime.now;
 
   final DatabaseHelper _database;
   final PredictionService _predictionService;
@@ -196,8 +193,10 @@ class NotificationService implements NotificationRescheduler {
   /// One channel per notification type. Android fixes a channel's settings at
   /// creation, which is why each type gets its own rather than one shared.
   Future<void> _createChannels() async {
-    final android = _plugin.resolvePlatformSpecificImplementation<
-        AndroidFlutterLocalNotificationsPlugin>();
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
     if (android == null) return;
 
     for (final type in ElaraNotificationType.values) {
@@ -214,8 +213,10 @@ class NotificationService implements NotificationRescheduler {
 
   /// Asks for the OS notification permission (Android 13+).
   Future<bool> requestPermission() async {
-    final android = _plugin.resolvePlatformSpecificImplementation<
-        AndroidFlutterLocalNotificationsPlugin>();
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
     if (android == null) return false;
     try {
       return await android.requestNotificationsPermission() ?? false;
@@ -226,8 +227,10 @@ class NotificationService implements NotificationRescheduler {
 
   /// Whether the OS will accept notifications from Elara at all.
   Future<bool> areNotificationsEnabled() async {
-    final android = _plugin.resolvePlatformSpecificImplementation<
-        AndroidFlutterLocalNotificationsPlugin>();
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
     if (android == null) return false;
     try {
       return await android.areNotificationsEnabled() ?? false;
@@ -239,8 +242,10 @@ class NotificationService implements NotificationRescheduler {
   /// True when exact alarms may be used; false means reminders fall back to
   /// inexact scheduling and can drift by a few minutes.
   Future<bool> canScheduleExact() async {
-    final android = _plugin.resolvePlatformSpecificImplementation<
-        AndroidFlutterLocalNotificationsPlugin>();
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
     if (android == null) return false;
     try {
       return await android.canScheduleExactNotifications() ?? false;
@@ -252,8 +257,10 @@ class NotificationService implements NotificationRescheduler {
   /// Asks the OS for exact-alarm permission. Only needed for to-the-minute
   /// delivery; declining keeps reminders, just less punctually.
   Future<void> requestExactAlarmPermission() async {
-    final android = _plugin.resolvePlatformSpecificImplementation<
-        AndroidFlutterLocalNotificationsPlugin>();
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
     try {
       await android?.requestExactAlarmsPermission();
     } catch (_) {
@@ -391,6 +398,30 @@ class NotificationService implements NotificationRescheduler {
 
   // -------------------------------------------------------------- scheduling --
 
+  /// The text of one daily briefing, from the action computed for that day.
+  ///
+  /// Pure, so the punctuation can be tested without an Android plugin: this
+  /// text lands on a lock screen, and a missing full stop between the action
+  /// title and the food line ran the two sentences together into one diformed
+  /// sentence ("… ready Chai could be a kind idea."). No scores are included:
+  /// a number out of ten reads as a verdict on a person.
+  static String briefingBody(core.ActionResult? action) {
+    if (action == null) {
+      return 'No guidance for today \u2014 the phase could not be '
+          'classified.';
+    }
+    final body = StringBuffer();
+    body.write(
+      action.cards.isNotEmpty
+          ? '${action.cards.first.title}.'
+          : 'A quiet check-in might be welcome today.',
+    );
+    if (action.foodSuggestions.isNotEmpty) {
+      body.write(' ${action.foodSuggestions.first} could be a kind idea.');
+    }
+    return body.toString();
+  }
+
   /// One briefing per day at 08:00 for the next [horizonDays] days, each with
   /// that day's own phase, conversation score and first food suggestion.
   Future<void> _scheduleDailyBriefings(
@@ -409,32 +440,18 @@ class NotificationService implements NotificationRescheduler {
       final phaseDay = timeline.dayFor(day);
       final action = _actionFor(phaseDay.phaseResult, severity);
 
-      final phaseLabel =
-          phaseDay.phaseResult == null ? 'Elara' : phaseLabelOf(phaseDay.phase);
+      final phaseLabel = phaseDay.phaseResult == null
+          ? 'Elara'
+          : phaseLabelOf(phaseDay.phase);
       final cycleDay = phaseDay.phaseResult?.cycleDay;
-
-      final body = StringBuffer();
-      if (action != null) {
-        // No scores in a notification: this text can land on a lock screen, and
-        // a number out of ten reads as a verdict on a person.
-        body.write(
-          action.cards.isNotEmpty
-              ? action.cards.first.title
-              : 'A quiet check-in might be welcome today.',
-        );
-        if (action.foodSuggestions.isNotEmpty) {
-          body.write(' ${action.foodSuggestions.first} could be a kind idea.');
-        }
-      } else {
-        body.write('No guidance for today \u2014 the phase could not be '
-            'classified.');
-      }
 
       await _schedule(
         id: ElaraNotificationType.dailyBriefing.idBase + offset,
         type: ElaraNotificationType.dailyBriefing,
-        title: cycleDay == null ? phaseLabel : '$phaseLabel \u00b7 day $cycleDay',
-        body: body.toString(),
+        title: cycleDay == null
+            ? phaseLabel
+            : '$phaseLabel \u00b7 day $cycleDay',
+        body: briefingBody(action),
         when: fireAt,
         mode: mode,
         payload: 'briefing:${dateKey(day)}',
@@ -462,7 +479,8 @@ class NotificationService implements NotificationRescheduler {
         id: ElaraNotificationType.pmsWarning.idBase,
         type: ElaraNotificationType.pmsWarning,
         title: 'The late luteal phase is starting',
-        body: 'The days before a period can be harder. Offer support without '
+        body:
+            'The days before a period can be harder. Offer support without '
             'assuming what is needed.',
         when: fireAt,
         mode: mode,
@@ -489,7 +507,8 @@ class NotificationService implements NotificationRescheduler {
         id: ElaraNotificationType.ovulationWindow.idBase,
         type: ElaraNotificationType.ovulationWindow,
         title: 'Ovulatory phase begins',
-        body: 'The estimated fertile window opens today. This is a calendar '
+        body:
+            'The estimated fertile window opens today. This is a calendar '
             'estimate, not confirmation of ovulation.',
         when: fireAt,
         mode: mode,
@@ -544,14 +563,17 @@ class NotificationService implements NotificationRescheduler {
       final heatIndex = prediction.environment.heatIndex;
       if (heatIndex <= climateSpikeThreshold) continue;
 
-      final qualifier =
-          prediction.environment.isFallback ? ' (seasonal estimate)' : '';
+      final qualifier = prediction.environment.isFallback
+          ? ' (seasonal estimate)'
+          : '';
       await _schedule(
         id: ElaraNotificationType.climateSpike.idBase + offset,
         type: ElaraNotificationType.climateSpike,
-        title: 'Heat index above ${climateSpikeThreshold.toInt()}\u00b0C'
+        title:
+            'Heat index above ${climateSpikeThreshold.toInt()}\u00b0C'
             '$qualifier',
-        body: 'Feels like ${heatIndex.toStringAsFixed(0)}\u00b0C today. '
+        body:
+            'Feels like ${heatIndex.toStringAsFixed(0)}\u00b0C today. '
             'Water and a cooler room may help.',
         when: fireAt,
         mode: mode,
@@ -571,8 +593,9 @@ class NotificationService implements NotificationRescheduler {
   }) async {
     // The one place every reminder passes through, which is why redaction lives
     // here rather than at each of the five call sites.
-    final shown = NotificationPrivacy(previewDetails: _previewDetails)
-        .apply(title: title, body: body);
+    final shown = NotificationPrivacy(
+      previewDetails: _previewDetails,
+    ).apply(title: title, body: body);
 
     try {
       await _plugin.zonedSchedule(
@@ -751,13 +774,8 @@ class NotificationService implements NotificationRescheduler {
   }
 
   /// The given local calendar day at [hour]:00, in the resolved zone.
-  static tz.TZDateTime _atHour(DateTime day, int hour) => tz.TZDateTime(
-        tz.local,
-        day.year,
-        day.month,
-        day.day,
-        hour,
-      );
+  static tz.TZDateTime _atHour(DateTime day, int hour) =>
+      tz.TZDateTime(tz.local, day.year, day.month, day.day, hour);
 
   /// Releases the HTTP client held by the prediction service.
   void dispose() => _predictionService.dispose();
