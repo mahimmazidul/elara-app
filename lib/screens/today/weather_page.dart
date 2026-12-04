@@ -25,8 +25,8 @@ class WeatherPage extends StatelessWidget {
     return ElaraSubPage(
       title: 'Weather and air',
       subtitle:
-          'Read from the forecast for the coordinates typed into settings, and '
-          'cached on this phone so the screen works offline.',
+          'Read from the forecast for the coordinates in settings, and cached '
+          'on this phone so the screen works offline.',
       children: [
         if (snapshot == null)
           ElaraGlass(
@@ -41,9 +41,9 @@ class WeatherPage extends StatelessWidget {
                 const SizedBox(width: ElaraSpacing.sm),
                 Expanded(
                   child: Text(
-                    'No weather has been recorded for today. Elara uses a '
-                    'seasonal table for the area when it cannot reach a '
-                    'forecast, and says so on the card when it does that.',
+                    'No weather recorded for today. When Elara can\u2019t reach a '
+                    'forecast, it falls back to a seasonal table for the area '
+                    'and says so on the card.',
                     style: type.body(tokens.textSecondaryStrong),
                   ),
                 ),
@@ -65,17 +65,17 @@ class WeatherPage extends StatelessWidget {
               ),
               const SizedBox(height: ElaraSpacing.xs),
               Text(
-                'The heat index combines temperature and humidity into what the '
-                'body actually experiences, and in Dhaka it sits well above the '
-                'air temperature for most of the year. On the days it is high, '
-                'suggestions on Today change: rest and fluids rather than a '
+                'Heat index combines temperature and humidity into what the '
+                'body actually feels. In Dhaka it sits well above the air '
+                'temperature for most of the year. On the days it climbs, the '
+                'suggestions on Today shift: rest and fluids instead of a '
                 'walk, and no assumption that a bad day is only hormonal.',
                 style: type.body(tokens.textSecondaryStrong),
               ),
               const SizedBox(height: ElaraSpacing.sm),
               Text(
                 'Air quality is shown for the same reason. On a high PM2.5 '
-                'day, the suggestions stay indoors.',
+                'day, the suggestions keep her indoors.',
                 style: type.caption(tokens.textSecondaryStrong),
               ),
             ],

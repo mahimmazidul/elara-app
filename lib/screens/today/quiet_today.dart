@@ -54,7 +54,7 @@ class QuietToday extends StatelessWidget {
             CareSuggestions(suggestions: suggestions, phaseKey: 'unknown'),
             const SizedBox(height: ElaraSpacing.lg),
             Text(
-              'These come from what she has told you, what she has reported, '
+              'These come from what she\u2019s told you, what she\u2019s reported, '
               'and the weather. Where a phase would normally decide what to '
               'say, the app skips that part here.',
               style: type.caption(tokens.textSecondaryStrong),
@@ -78,8 +78,8 @@ class QuietToday extends StatelessWidget {
         LunarStrip(date: DateTime.now()),
         const SizedBox(height: ElaraSpacing.md),
         Text(
-          'Bleeding you log here is kept either way, and it is still there '
-          'when a prediction resumes.',
+          'Bleeding you log here is kept either way, and it\u2019s still there '
+          'when prediction starts again.',
           style: type.caption(tokens.textSecondaryStrong),
           textAlign: TextAlign.center,
         ),
@@ -174,9 +174,9 @@ class _ModePanel extends StatelessWidget {
         title: 'The forecast is paused while she is on hormonal contraception',
         paragraphs: const [
           'Pills, implants, injections and most hormonal IUDs stop ovulation. '
-              'The bleeding they cause is not the end of a cycle, so a date worked '
-              'out from those days would be a guess about something that is not '
-              'happening.',
+              'The bleeding they cause isn\u2019t the end of a cycle, so a date '
+              'worked out from those days would be a guess about something that '
+              'isn\u2019t happening.',
           'Everything else still works. Log the days she bleeds, log how she '
               'feels, keep your notes, keep the reminders.',
         ],
@@ -187,29 +187,29 @@ class _ModePanel extends StatelessWidget {
           return (
             title: 'Prediction paused',
             paragraphs: const [
-              'A pregnancy is not a cycle, and counting days through one would '
-                  'be nonsense dressed as arithmetic.',
-              'Her history is still here. Anything you log now is kept, and '
-                  'prediction can start again whenever it is useful.',
+              'A pregnancy isn\u2019t a cycle, and counting days through one would '
+                  'be nonsense dressed up as arithmetic.',
+              'Her history is still here. Whatever you log now is kept, and '
+                  'prediction can start again whenever it\u2019s useful.',
             ],
           );
         case PauseReason.loss:
           return (
             title: 'Prediction paused',
             paragraphs: const [
-              'Nothing here is counting days. Bleeding after a loss does not '
-                  'follow the pattern of a cycle, and a countdown would be both '
+              'Nothing here is counting days. Bleeding after a loss doesn\u2019t '
+                  'follow a cycle\u2019s pattern, and a countdown would be both '
                   'wrong and unkind.',
-              'The first period after a loss can take weeks to arrive. That is '
-                  'not a late period, so Elara will not call it one.',
+              'The first period after a loss can take weeks to come. That '
+                  'isn\u2019t a late period, so Elara won\u2019t call it one.',
             ],
           );
         case PauseReason.postpartum:
           return (
             title: 'Prediction paused',
             paragraphs: const [
-              'After a birth, cycles take time to return. Often months, and '
-                  'later still while breastfeeding. There is no schedule to '
+              'After a birth, cycles take time to come back. Often months, and '
+                  'longer still while breastfeeding. There\u2019s no schedule to '
                   'estimate from until one exists again.',
               'Her history is kept. Log bleeding whenever it comes back, and '
                   'turn prediction on when it does.',
@@ -220,8 +220,8 @@ class _ModePanel extends StatelessWidget {
           return (
             title: 'Prediction paused',
             paragraphs: const [
-              'Elara is not estimating a next period. You chose this, and it '
-                  'can be undone at any time.',
+              'Elara isn\u2019t estimating a next period. You chose this, and you '
+                  'can undo it anytime.',
               'Her history is kept, and logging still works.',
             ],
           );
