@@ -79,7 +79,6 @@ class CareCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = context.elara;
     final known = suggestion.basis.isKnown;
 
     // The inner content is built once and framed differently, so the two card
@@ -110,7 +109,7 @@ class CareCard extends StatelessWidget {
 /// rounded rectangle. The dash pattern is short and even, so the outline reads
 /// as "this is an estimate" at a glance rather than as a broken solid line.
 class DashedCard extends StatelessWidget {
-  const DashedCard({required this.child});
+  const DashedCard({super.key, required this.child});
 
   final Widget child;
 
