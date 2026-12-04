@@ -80,7 +80,7 @@ void main() {
       ),
     );
 
-    expect(find.text('She told you this'), findsOneWidget);
-    expect(find.text('From the estimated phase'), findsOneWidget);
+    expect(find.text('She said this'), findsOneWidget);
+    expect(find.text('From the phase estimate'), findsOneWidget);
   });
 }

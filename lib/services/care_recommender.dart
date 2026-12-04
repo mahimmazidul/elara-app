@@ -4,17 +4,17 @@ import '../data/models/preference.dart';
 import '../data/models/symptom.dart';
 
 enum CareBasis {
-  herPreference('She told you this'),
+  herPreference('She said this'),
 
-  reportedSymptom('She reported this recently'),
+  reportedSymptom('She logged this recently'),
 
   yourObservation('From your notes'),
 
-  environment('Because of today\u2019s weather'),
+  environment('Today\u2019s weather'),
 
-  phase('From the estimated phase'),
+  phase('From the phase estimate'),
 
-  general('A general idea');
+  general('Just a general idea');
 
   const CareBasis(this.label);
 
@@ -149,11 +149,11 @@ class CareRecommender {
               ? 'Offer ${_lower(preference.value)} without being asked'
               : 'Something she likes: ${_lower(preference.value)}',
           body: asking
-              ? 'She is having a hard day and this is something she has said '
-                    'she likes. Making it available is a gesture; whether she '
-                    'wants it now is still hers to decide.'
-              : 'A concrete thing you can prepare or pick up. It costs little '
-                    'and it shows you were paying attention.',
+              ? 'She\u2019s having a rough day, and this is something she\u2019s said '
+                    'she likes. Just have it ready \u2014 whether she wants it '
+                    'right now is her call.'
+              : 'Something you can pick up or make. Small, and it shows you '
+                    'were listening.',
           basis: preference.isHerOwn
               ? CareBasis.herPreference
               : CareBasis.yourObservation,
@@ -163,8 +163,8 @@ class CareRecommender {
         return CareSuggestion(
           title: 'Have ${_lower(preference.value)} ready',
           body:
-              'Small practical comforts are easier to accept than offers of '
-              'help. Put it where she will find it rather than presenting it.',
+              'Small comforts are easier to take than an offer of help. Set it '
+              'where she\u2019ll find it rather than handing it over.',
           basis: preference.isHerOwn
               ? CareBasis.herPreference
               : CareBasis.yourObservation,
@@ -174,8 +174,8 @@ class CareRecommender {
         return CareSuggestion(
           title: _sentenceCase(preference.value),
           body:
-              'A thoughtful gesture she has appreciated before and may '
-              'welcome again today.',
+              'Something she\u2019s liked before. It might be welcome again '
+              'today.',
           basis: preference.isHerOwn
               ? CareBasis.herPreference
               : CareBasis.yourObservation,
@@ -186,8 +186,8 @@ class CareRecommender {
         return CareSuggestion(
           title: 'Plan something close to home',
           body:
-              'She enjoys ${_lower(preference.value)}. A short version that '
-              'can be abandoned midway is safer than a big evening.',
+              'She likes ${_lower(preference.value)}. Keep it short \u2014 '
+              'something you can drop midway beats a big evening out.',
           basis: preference.isHerOwn
               ? CareBasis.herPreference
               : CareBasis.yourObservation,
@@ -197,8 +197,8 @@ class CareRecommender {
         return CareSuggestion(
           title: 'Give ${_lower(preference.value)} a miss today',
           body:
-              'She has asked for this to be left alone. Knowing what not to '
-              'do is as useful as knowing what to offer.',
+              'She\u2019s asked to leave this alone. Knowing what to skip can '
+              'matter as much as what to offer.',
           basis: preference.isHerOwn
               ? CareBasis.herPreference
               : CareBasis.yourObservation,
@@ -224,8 +224,8 @@ class CareRecommender {
       return CareSuggestion(
         title: 'Put supplies where she will find them',
         body:
-            'She recorded bleeding today. Restocking without comment tends '
-            'to land better than asking whether she needs anything.',
+            'She logged bleeding today. Restock quietly \u2014 asking what she '
+            'needs just puts the decision back on her.',
         basis: CareBasis.reportedSymptom,
         kind: CareKind.prepare,
         detail: '${worst.kind.label}: ${worst.severityLabel.toLowerCase()}',
@@ -235,9 +235,8 @@ class CareRecommender {
       return CareSuggestion(
         title: 'Take something off her plate',
         body:
-            'She noted feeling low or irritable. Doing a chore quietly '
-            'removes a decision from her day without asking her to explain '
-            'anything.',
+            'She\u2019s feeling low or irritable. Do a chore quietly and take a '
+            'decision off her day \u2014 no need for her to explain anything.',
         basis: CareBasis.reportedSymptom,
         kind: CareKind.gesture,
         detail: '${worst.kind.label}: ${worst.severityLabel.toLowerCase()}',
@@ -247,9 +246,8 @@ class CareRecommender {
       return CareSuggestion(
         title: 'Make rest the easy option',
         body:
-            'She reported fatigue. Cancel or postpone something rather than '
-            'asking whether she wants to \u2014 the offer still leaves her the '
-            'work of deciding.',
+            'She\u2019s tired. Cancel or push something back instead of asking \u2014 '
+            'an offer still leaves her to make the call.',
         basis: CareBasis.reportedSymptom,
         kind: CareKind.rest,
         detail: '${worst.kind.label}: ${worst.severityLabel.toLowerCase()}',
@@ -260,11 +258,11 @@ class CareRecommender {
           ? 'Ask what would actually help with the $name'
           : 'A quiet check-in about the $name',
       body: severe
-          ? 'She reported this as severe. Ask directly and be ready to do '
-                'nothing if that is the answer. Elara cannot tell what is wrong '
-                'and is not a substitute for seeing someone about it.'
-          : 'She mentioned it recently. A short question in passing is usually '
-                'more welcome than a plan built around it.',
+          ? 'She marked this as severe. Ask straight, and be okay with '
+                '\u201cnothing\u201d as the answer. Elara can\u2019t tell what\u2019s '
+                'wrong \u2014 this isn\u2019t a replacement for seeing someone.'
+          : 'She mentioned it recently. A quick question in passing usually '
+                'lands better than a plan built around it.',
       basis: CareBasis.reportedSymptom,
       kind: CareKind.ask,
       detail: '${worst.kind.label}: ${worst.severityLabel.toLowerCase()}',
@@ -277,9 +275,9 @@ class CareRecommender {
       return CareSuggestion(
         title: 'Keep the day indoors and cool',
         body:
-            'The heat index is ${climate.heatIndex.toStringAsFixed(0)}\u00b0C. '
-            'Suggesting something at home is practical rather than cautious, '
-            'and it saves her from having to say no to going out.',
+            'It\u2019s ${climate.heatIndex.toStringAsFixed(0)}\u00b0C out. A day '
+            'at home is practical, not just cautious \u2014 and it spares her '
+            'having to say no to going out.',
         basis: CareBasis.environment,
         kind: CareKind.activity,
       );
@@ -288,9 +286,9 @@ class CareRecommender {
       return CareSuggestion(
         title: 'Close the windows and stay in',
         body:
-            'Air quality is poor today at ${climate.pm25.toStringAsFixed(0)} '
-            '\u00b5g/m\u00b3. A reason to keep plans indoors that has nothing to '
-            'do with her.',
+            'Air quality is poor today (${climate.pm25.toStringAsFixed(0)} '
+            '\u00b5g/m\u00b3). A real reason to stay in that isn\u2019t about her '
+            'at all.',
         basis: CareBasis.environment,
         kind: CareKind.activity,
       );
@@ -299,8 +297,8 @@ class CareRecommender {
       return CareSuggestion(
         title: 'Have cold water and something light ready',
         body:
-            'It is warm enough to be draining. Small preparations are more '
-            'useful than asking whether she is too hot.',
+            'It\u2019s warm enough to be draining. Have cold water and something '
+            'light to hand \u2014 better than asking if she\u2019s too hot.',
         basis: CareBasis.environment,
         kind: CareKind.comfort,
       );
@@ -312,10 +310,10 @@ class CareRecommender {
     return const CareSuggestion(
       title: 'Ask one specific question',
       body:
-          'Elara has nothing recorded about what she finds helpful. A '
-          'question like "what would make this evening easier" tells you more '
-          'than any suggestion here, and you can add the answer to her '
-          'preferences so tomorrow is better.',
+          'There\u2019s nothing on record about what helps her. A question like '
+          '\u201cwhat would make this evening easier\u201d will tell you more than '
+          'any suggestion here \u2014 and you can save the answer to her '
+          'preferences for tomorrow.',
       basis: CareBasis.general,
       kind: CareKind.ask,
     );
