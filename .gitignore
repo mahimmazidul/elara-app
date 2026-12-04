@@ -53,9 +53,3 @@ app.*.map.json
 /android/key.properties
 *.jks
 *.keystore
-
-# web prototype
-node_modules/
-dist/
-publish/
-.shots/

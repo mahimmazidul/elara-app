@@ -417,25 +417,23 @@ class NotificationService implements NotificationRescheduler {
       if (action != null) {
         // No scores in a notification: this text can land on a lock screen, and
         // a number out of ten reads as a verdict on a person.
-        final lead = action.cards.isNotEmpty
-            ? action.cards.first.title
-            : 'A quiet check-in might be welcome today';
-        // Two sentences, not one run-on. Without the stop the title and the
-        // food suggestion were posted together as
-        // "...kept warm ready Complex carbohydrates could be a kind idea.".
-        body.write(lead.endsWith(RegExp(r'[.!?]')) ? lead : '$lead.');
+        body.write(
+          action.cards.isNotEmpty
+              ? action.cards.first.title
+              : 'A quiet check-in might be welcome today.',
+        );
         if (action.foodSuggestions.isNotEmpty) {
           body.write(' ${action.foodSuggestions.first} could be a kind idea.');
         }
       } else {
-        body.write('No guidance for today — the phase could not be '
+        body.write('No guidance for today \u2014 the phase could not be '
             'classified.');
       }
 
       await _schedule(
         id: ElaraNotificationType.dailyBriefing.idBase + offset,
         type: ElaraNotificationType.dailyBriefing,
-        title: cycleDay == null ? phaseLabel : '$phaseLabel · day $cycleDay',
+        title: cycleDay == null ? phaseLabel : '$phaseLabel \u00b7 day $cycleDay',
         body: body.toString(),
         when: fireAt,
         mode: mode,
@@ -516,7 +514,7 @@ class NotificationService implements NotificationRescheduler {
       type: ElaraNotificationType.periodStart,
       title: 'Period expected today',
       body: window > 0
-          ? 'Elara estimated this date with a ±$window day window.'
+          ? 'Elara estimated this date with a \u00b1$window day window.'
           : 'Estimated from the recorded cycles.',
       when: fireAt,
       mode: mode,
@@ -551,9 +549,9 @@ class NotificationService implements NotificationRescheduler {
       await _schedule(
         id: ElaraNotificationType.climateSpike.idBase + offset,
         type: ElaraNotificationType.climateSpike,
-        title: 'Heat index above ${climateSpikeThreshold.toInt()}°C'
+        title: 'Heat index above ${climateSpikeThreshold.toInt()}\u00b0C'
             '$qualifier',
-        body: 'Feels like ${heatIndex.toStringAsFixed(0)}°C today. '
+        body: 'Feels like ${heatIndex.toStringAsFixed(0)}\u00b0C today. '
             'Water and a cooler room may help.',
         when: fireAt,
         mode: mode,

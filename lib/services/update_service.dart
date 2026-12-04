@@ -3,8 +3,6 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
-import '../app_info.dart';
-
 /// A semantic version, as published in a release tag.
 ///
 /// Only what Elara's own tags use is supported: `1.2.3` or `v1.2.3`, with an
@@ -242,12 +240,9 @@ class UpdateService {
     try {
       final response = await _http.get(
         Uri.parse(latestReleaseUrl),
-        headers: {
-          // GitHub answers any request without a User-Agent with 403, and this
-          // app used to send only Accept: every check failed and the message
-          // below blamed rate limiting for it. The header names the app and
-          // its version and nothing about the device or the install.
-          'User-Agent': 'Elara/${AppInfo.version}',
+        headers: const {
+          // Only what the API requires to return JSON. No user agent string
+          // carrying a device name or an app install id.
           'Accept': 'application/vnd.github+json',
         },
       ).timeout(_timeout);
