@@ -1,37 +1,21 @@
 import 'package:material_ui/material_ui.dart';
-
 import '../data/food_notes.dart';
 import '../theme/elara_theme.dart';
 
-/// Suggested foods for the current phase, with what is actually in them.
-///
-/// These were outlined chips carrying a bare category — "Iron-rich foods" — which
-/// is a nutrient, not a meal, and left the reader to work out the rest. Each one
-/// is now a line with the category, what it supplies, and the things sold in a
-/// Bangladeshi market that carry it. The name of the widget is older than the
-/// change and is kept so the two call sites and the responsive test do not have
-/// to churn for a rename.
-///
-/// A label this file has no note for renders as the label alone. A made-up
-/// nutrient would be worse than a missing one.
 class FoodChipRow extends StatelessWidget {
   const FoodChipRow({super.key, required this.foods, required this.phaseKey});
-
   final List<String> foods;
   final String phaseKey;
-
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final type = context.type;
-
     if (foods.isEmpty) {
       return Text(
         'No food suggestions for this phase.',
         style: type.caption(tokens.textSecondaryStrong),
       );
     }
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -54,22 +38,16 @@ class _FoodLine extends StatelessWidget {
     required this.note,
     required this.phaseKey,
   });
-
   final String label;
   final FoodNote? note;
   final String phaseKey;
-
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final type = context.type;
-
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // A dot in the phase colour rather than an icon: the food list is not a
-        // list of warnings, and the glyph vocabulary has no food mark that is
-        // not a fork.
         Padding(
           padding: const EdgeInsets.only(top: 7),
           child: Container(
