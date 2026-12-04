@@ -149,7 +149,7 @@ class _SymptomEditorState extends State<SymptomEditor> {
               const SizedBox(height: ElaraSpacing.xs),
               Text(
                 'Optional. A note of what she reported, kept as what was '
-                'said rather than as an assessment; Elara will not guess at a '
+                'said \u2014 not as an assessment. Elara won\u2019t guess at a '
                 'cause.',
                 style: type.caption(tokens.textSecondaryStrong),
               ),

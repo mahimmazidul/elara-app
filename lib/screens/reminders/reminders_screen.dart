@@ -44,9 +44,9 @@ class RemindersScreen extends StatelessWidget {
               ).copyWith(bottom: ElaraSpacing.xxl),
               children: [
                 Text(
-                  'Small, practical things: supplies before they run out, an '
-                  'errand, an evening she would enjoy. These are notes for a '
-                  'day, kept apart from anything the app estimates.',
+                  'Small, useful things: supplies before they run out, an '
+                  'errand, an evening she\u2019d enjoy. Just notes for a day, '
+                  'kept apart from anything the app estimates.',
                   style: type.caption(tokens.textSecondaryStrong),
                 ),
                 const SizedBox(height: ElaraSpacing.lg),
@@ -62,7 +62,7 @@ class RemindersScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: ElaraSpacing.xs),
                         Text(
-                          'Adding something is optional. If you would rather '
+                          'Adding something is up to you. If you\u2019d rather '
                           'not plan ahead, Elara works the same without it.',
                           style: type.body(tokens.textSecondaryStrong),
                         ),

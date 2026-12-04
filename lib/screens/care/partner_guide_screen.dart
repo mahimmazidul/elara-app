@@ -27,11 +27,10 @@ class PartnerGuideScreen extends StatelessWidget {
       children: [
         Text(
           hasCurrentPhase
-              ? 'The phase Elara estimated for today comes first. Dates can help '
-                    'you plan ahead, while her own words always tell you how '
-                    'she actually feels.'
-              : 'Dates can suggest a phase of the cycle, while her own words '
-                    'tell you how she feels. Use these notes for practical '
+              ? 'Today\u2019s estimated phase comes first. Dates help you plan '
+                    'ahead, but her own words tell you how she actually feels.'
+              : 'Dates can suggest a phase of the cycle, but her own words tell '
+                    'you how she feels. These notes are for practical '
                     'household and kitchen ideas.',
           style: type.body(tokens.textSecondaryStrong),
         ),
@@ -44,8 +43,8 @@ class PartnerGuideScreen extends StatelessWidget {
           const SizedBox(height: ElaraSpacing.lg),
         ],
         Text(
-          'Body notes draw on general NHS and ACOG guidance alongside '
-          'everyday household and Bangladeshi kitchen ideas. Every person '
+          'The body notes draw on general NHS and ACOG guidance, alongside '
+          'everyday household and Bangladeshi kitchen ideas. Everyone '
           'experiences her cycle differently, so her answer always comes first.',
           style: type.caption(tokens.textSecondaryStrong),
         ),

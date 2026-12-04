@@ -35,14 +35,14 @@ class SymptomsScreen extends StatelessWidget {
         padding: ElaraSpacing.pageInsets(context, underStatusBar: false),
         children: [
           Text(
-            'Anything she has mentioned, written down so it is not forgotten. '
-            'Recording is optional and a blank day is normal.',
+            'Anything she\u2019s mentioned, written down so it doesn\u2019t get '
+            'lost. Recording is optional, and a blank day is normal.',
             style: type.body(tokens.textSecondaryStrong),
           ),
           const SizedBox(height: ElaraSpacing.sm),
           Text(
-            'Elara does not diagnose anything from these notes, and does not '
-            'infer a symptom from the estimated phase.',
+            'Elara does not diagnose anything from these notes, and never '
+            'guesses at a symptom from the estimated phase.',
             style: type.caption(tokens.textSecondaryStrong),
           ),
           const SizedBox(height: ElaraSpacing.lg),
@@ -57,8 +57,8 @@ class SymptomsScreen extends StatelessWidget {
           const SizedBox(height: ElaraSpacing.xl),
           if (days.isEmpty)
             Text(
-              'Nothing recorded. That is a perfectly ordinary state for this '
-              'screen to be in.',
+              'Nothing recorded yet. That\u2019s a perfectly ordinary state '
+              'for this screen.',
               style: type.body(tokens.textSecondaryStrong),
             )
           else
@@ -80,8 +80,8 @@ class SymptomsScreen extends StatelessWidget {
           const SizedBox(height: ElaraSpacing.md),
           Text(
             'Severe or unusual pain, heavy bleeding, or a symptom that keeps '
-            'returning is worth a clinician\u2019s opinion rather than a note '
-            'in an app.',
+            'coming back is worth a clinician\u2019s opinion \u2014 not a note in '
+            'an app.',
             style: type.caption(tokens.textSecondaryStrong),
           ),
         ],

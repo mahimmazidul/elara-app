@@ -72,6 +72,9 @@ void main() {
   };
 
   /// Words that turn a forbidden phrase into a refusal to make it.
+  ///
+  /// Contractions count as denials too: a refusal said as "doesn't" is still a
+  /// refusal, and the copy is written in that voice.
   const denials = <String>[
     'does not ',
     'do not ',
@@ -81,6 +84,12 @@ void main() {
     'not a ',
     'no ',
     'without ',
+    "doesn't ",
+    "don't ",
+    "isn't ",
+    "aren't ",
+    "can't ",
+    "won't ",
   ];
 
   test('no user-facing string promises what the engine cannot deliver', () {
