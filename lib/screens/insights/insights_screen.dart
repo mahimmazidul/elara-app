@@ -122,9 +122,9 @@ class _InsightsScreenState extends State<InsightsScreen> {
           ),
           const SizedBox(height: ElaraSpacing.xl),
           Text(
-            'Everything here is computed on this phone from the dates she has '
+            'All of this is worked out on this phone from the dates she\u2019s '
             'recorded. The charts show what the history did; the estimate below '
-            'them says how much to trust a forecast made from it.',
+            'them shows how much to trust a forecast built from it.',
             style: type.caption(tokens.textSecondaryStrong),
           ),
         ],

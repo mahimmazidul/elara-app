@@ -61,8 +61,8 @@ class _HeatCyclePageState extends State<HeatCyclePage> {
     return ElaraSubPage(
       title: 'Heat and the cycle',
       subtitle:
-          'Recorded on this phone each time the app checked the forecast, '
-          'with phase bands estimated from your recorded cycle history.',
+          'Saved on this phone each time the app checks the forecast, with '
+          'phase bands worked out from your recorded cycle history.',
       children: [
         if (_loading)
           const ElaraGlass(
@@ -81,27 +81,27 @@ class _HeatCyclePageState extends State<HeatCyclePage> {
                 ),
                 const SizedBox(height: ElaraSpacing.xs),
                 Text(
-                  'The line is the heat index, which combines temperature '
-                  'with humidity to describe what the body actually deals '
-                  'with. For much of the year it runs far above the air '
-                  'temperature in Dhaka. A hot, humid week makes exertion '
-                  'harder for anybody, and cramps are exertion too.',
+                  'The line is the heat index \u2014 temperature combined with '
+                  'humidity to describe what the body actually deals with. For '
+                  'much of the year it sits far above the air temperature in '
+                  'Dhaka. A hot, humid week makes exertion harder for anyone, '
+                  'and cramps are exertion too.',
                   style: type.body(tokens.textSecondaryStrong),
                 ),
                 if (points.isEmpty) ...[
                   const SizedBox(height: ElaraSpacing.sm),
                   Text(
                     'No snapshots yet. The chart fills in as the app is opened '
-                    'with location set and a connection available.',
+                    'with location set and a connection to hand.',
                     style: type.caption(tokens.textSecondaryStrong),
                   ),
                 ],
                 if (bands.isEmpty && points.isNotEmpty) ...[
                   const SizedBox(height: ElaraSpacing.sm),
                   Text(
-                    'No phase bands are drawn: there is no current estimate to '
-                    'place them from, and a guessed band would look the same as '
-                    'a measured one.',
+                    'No phase bands are drawn. There\u2019s no current estimate '
+                    'to place them from, and a guessed band would look the same '
+                    'as a measured one.',
                     style: type.caption(tokens.textSecondaryStrong),
                   ),
                 ],

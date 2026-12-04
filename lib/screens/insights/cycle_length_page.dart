@@ -38,8 +38,8 @@ class CycleLengthPage extends StatelessWidget {
     return ElaraSubPage(
       title: 'Cycle length',
       subtitle:
-          'Taken from the gap between one recorded period start and the next. '
-          'A cycle is only counted once both ends are recorded.',
+          'Worked out from the gap between one recorded period start and the '
+          'next. A cycle only counts once both ends are in.',
       children: [
         CycleLengthChart(lengths: lengths),
         const SizedBox(height: ElaraSpacing.lg),
@@ -62,14 +62,13 @@ class CycleLengthPage extends StatelessWidget {
               const SizedBox(height: ElaraSpacing.xs),
               Text(
                 lengths.length < 2
-                    ? 'With one cycle or none there is nothing to compare, so '
+                    ? 'With one cycle or none, there\u2019s nothing to compare, so '
                           'the estimate falls back to a typical length and says '
-                          'so. The window widens as cycles are recorded.'
+                          'so. The window widens as cycles get recorded.'
                     : 'The wider the spread, the wider the window around the '
-                          'estimated date. Elara widens it rather than quoting a '
-                          'date it cannot hold to, which is why a steady history '
-                          'gives a window of a day or two and an irregular one '
-                          'gives a week.',
+                          'estimated date. Elara widens it instead of quoting a '
+                          'date it can\u2019t hold to \u2014 a steady history gives '
+                          'a window of a day or two, an irregular one a week.',
                 style: type.body(tokens.textSecondaryStrong),
               ),
             ],
