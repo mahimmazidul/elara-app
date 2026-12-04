@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-
 import '../../data/date_keys.dart';
 import '../../providers/cycle_provider.dart';
 import '../care/partner_guide_screen.dart';
@@ -8,14 +7,8 @@ import '../../theme/elara_theme.dart';
 import '../../widgets/primitives.dart';
 import '../../widgets/icons.dart';
 
-/// Shown full-screen when no cycle has ever been logged.
-///
-/// One job: ask for the date the last period started, then confirm. Saving the
-/// cycle is enough to leave this state — the provider graph reloads history,
-/// recomputes the prediction, and the Today screen renders its normal content.
 class OnboardingCard extends StatefulWidget {
   const OnboardingCard({super.key});
-
   @override
   State<OnboardingCard> createState() => _OnboardingCardState();
 }
@@ -23,14 +16,13 @@ class OnboardingCard extends StatefulWidget {
 class _OnboardingCardState extends State<OnboardingCard> {
   DateTime? _selectedDate;
   bool _saving = false;
-
   Future<void> _pickDate() async {
     final tokens = context.elara;
     final now = dateOnly(DateTime.now());
     final picked = await showDatePicker(
       context: context,
       initialDate: _selectedDate ?? now,
-      // A period start cannot be in the future; open ended in the past.
+
       firstDate: DateTime(now.year - 3),
       lastDate: now,
       helpText: 'Last period start',
@@ -67,20 +59,17 @@ class _OnboardingCardState extends State<OnboardingCard> {
   Future<void> _confirm() async {
     final date = _selectedDate;
     if (date == null || _saving) return;
-
     setState(() => _saving = true);
     final provider = context.read<CycleProvider>();
     final stored = await provider.addCycle(startDate: date);
     if (!mounted) return;
     setState(() => _saving = false);
-
     if (stored == null) {
       final message = provider.lastError ?? 'Could not save that date.';
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(message)));
     }
-    // On success the Today tab rebuilds with real content; nothing to navigate.
   }
 
   @override
@@ -88,7 +77,6 @@ class _OnboardingCardState extends State<OnboardingCard> {
     final tokens = context.elara;
     final type = context.type;
     final canConfirm = _selectedDate != null && !_saving;
-
     return SafeArea(
       child: Center(
         child: SingleChildScrollView(
@@ -111,7 +99,6 @@ class _OnboardingCardState extends State<OnboardingCard> {
                     style: type.body(tokens.textSecondaryStrong),
                   ),
                   const SizedBox(height: ElaraSpacing.xl),
-
                   Text(
                     "When did your wife's last period start?",
                     style: type.subtitle(tokens.textPrimary, size: 17),
@@ -123,7 +110,6 @@ class _OnboardingCardState extends State<OnboardingCard> {
                     style: type.body(tokens.textSecondaryStrong),
                   ),
                   const SizedBox(height: ElaraSpacing.lg),
-
                   InkWell(
                     onTap: _saving ? null : _pickDate,
                     borderRadius: BorderRadius.circular(ElaraRadii.chip),
@@ -163,7 +149,6 @@ class _OnboardingCardState extends State<OnboardingCard> {
                     ),
                   ),
                   const SizedBox(height: ElaraSpacing.xl),
-
                   SizedBox(
                     width: double.infinity,
                     child: FilledButton(
@@ -182,16 +167,16 @@ class _OnboardingCardState extends State<OnboardingCard> {
                   ),
                   const SizedBox(height: ElaraSpacing.md),
                   Text(
-                    'Elara estimates from the dates you record: a fertile '
-                    'window is a window, and every estimate carries its margin. '
-                    'For contraception, talk to a clinician.',
+                    'Elara estimates from the dates you record. A fertile '
+                    'window is only a window, and every estimate has a margin '
+                    'of error. For contraception, talk to a clinician.',
                     style: type.caption(tokens.textSecondaryStrong),
                   ),
                   const SizedBox(height: ElaraSpacing.md),
                   TextButton.icon(
-                    onPressed: () => Navigator.of(context).push(
-                      PartnerGuideScreen.route(context),
-                    ),
+                    onPressed: () => Navigator.of(
+                      context,
+                    ).push(PartnerGuideScreen.route(context)),
                     icon: const Icon(ElaraIcons.care),
                     label: const Text('Read the phase guide'),
                   ),

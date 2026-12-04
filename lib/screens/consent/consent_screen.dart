@@ -1,31 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-
 import '../../data/models/consent_record.dart';
 import '../../providers/consent_provider.dart';
 import '../../theme/elara_theme.dart';
 import '../../widgets/icons.dart';
 
-/// The screen that has to be answered before Elara holds anyone's data.
-///
-/// Three situations bring a person here:
-///
-///  * **First run.** Nothing has been decided and nothing is stored.
-///  * **An upgrade from a build without consent.** Cycle records exist but no
-///    record of anyone agreeing does. Both routes out are honest: acknowledge
-///    that the conversation has happened, or remove the records.
-///  * **After a revocation.** The data is gone; this is the way back in.
-///
-/// The wording is doing real work, so it avoids three traps. It does not claim
-/// that tapping a button means she consented — it records that *he* says they
-/// talked. It does not describe the data as belonging to the phone. And it gives
-/// the destructive option equal standing, because a screen that only offers
-/// "agree" is not a choice.
 class ConsentScreen extends StatefulWidget {
   const ConsentScreen({super.key, required this.state});
-
   final ConsentState state;
-
   @override
   State<ConsentScreen> createState() => _ConsentScreenState();
 }
@@ -33,10 +15,8 @@ class ConsentScreen extends StatefulWidget {
 class _ConsentScreenState extends State<ConsentScreen> {
   bool _busy = false;
   String? _error;
-
   bool get _isUpgrade => widget.state == ConsentState.legacyAcknowledgementDue;
   bool get _isRevoked => widget.state == ConsentState.revoked;
-
   Future<void> _confirm() async {
     setState(() {
       _busy = true;
@@ -44,12 +24,9 @@ class _ConsentScreenState extends State<ConsentScreen> {
     });
     final consent = context.read<ConsentProvider>();
 
-    // An upgrade acknowledgement and a fresh grant are recorded as different
-    // events, because they mean different things. Both are explicit.
     final ok = _isUpgrade
         ? await consent.acknowledgeLegacy(method: ConsentMethod.upgrade)
         : await consent.grant(method: ConsentMethod.setup);
-
     if (!mounted) return;
     setState(() {
       _busy = false;
@@ -59,13 +36,11 @@ class _ConsentScreenState extends State<ConsentScreen> {
 
   Future<void> _deleteInstead() async {
     if (!_isUpgrade) return;
-
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => const _ConfirmDeleteDialog(),
     );
     if (confirmed != true || !mounted) return;
-
     setState(() {
       _busy = true;
       _error = null;
@@ -83,7 +58,6 @@ class _ConsentScreenState extends State<ConsentScreen> {
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final type = context.type;
-
     return Scaffold(
       backgroundColor: tokens.bgPrimary,
       body: SafeArea(
@@ -91,11 +65,6 @@ class _ConsentScreenState extends State<ConsentScreen> {
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(ElaraSpacing.xl),
             child: ConstrainedBox(
-              // A readable measure, not a card. The first screen a person
-              // sees was a rounded rectangle with a narrow column of text
-              // inside it, which read as a dialog rather than as the app
-              // opening. The page is the surface; the words sit on it
-              // directly.
               constraints: const BoxConstraints(
                 maxWidth: ElaraSpacing.readableWidth,
               ),
@@ -110,7 +79,6 @@ class _ConsentScreenState extends State<ConsentScreen> {
                   const SizedBox(height: ElaraSpacing.md),
                   Text(_intro, style: type.body(tokens.textSecondaryStrong)),
                   const SizedBox(height: ElaraSpacing.lg),
-
                   const _Point(
                     icon: ElaraIcons.privacy,
                     text:
@@ -121,26 +89,24 @@ class _ConsentScreenState extends State<ConsentScreen> {
                   _Point(
                     icon: ElaraIcons.shared,
                     text: _isUpgrade
-                        ? 'These dates were entered by someone else, so '
-                              'Elara will not assume they were agreed to.'
+                        ? 'Someone else entered these dates, so Elara won\u2019t '
+                              'assume they were agreed to.'
                         : 'This is a shared decision. Elara works best when '
-                              'she knows it exists and is happy for it to be '
-                              'used.',
+                              'she knows it\u2019s there and you\u2019re happy '
+                              'for her to use it.',
                   ),
                   const SizedBox(height: ElaraSpacing.sm),
                   const _Point(
                     icon: ElaraIcons.undo,
                     text:
-                        'You can withdraw this at any time from Settings, '
-                        'which also deletes what is stored.',
+                        'Take it back anytime from Settings. That also '
+                        'deletes what\u2019s stored.',
                   ),
-
                   const SizedBox(height: ElaraSpacing.xl),
                   if (_error != null) ...[
                     Text(_error!, style: type.caption(tokens.dangerText)),
                     const SizedBox(height: ElaraSpacing.md),
                   ],
-
                   SizedBox(
                     width: double.infinity,
                     child: FilledButton(
@@ -186,16 +152,16 @@ class _ConsentScreenState extends State<ConsentScreen> {
 
   String get _intro {
     if (_isUpgrade) {
-      return 'Elara now asks who this data is about. There are already period '
-          'dates recorded on this phone, and they have been kept. Nothing has '
-          'been assumed from them.';
+      return 'Elara now asks who this data is about. Period dates are already '
+          'recorded on this phone, and they\u2019ve been kept. Nothing was '
+          'assumed from them.';
     }
     if (_isRevoked) {
       return 'Consent was withdrawn and the stored data was deleted. Elara '
-          'will not record anything until you decide again.';
+          'won\u2019t record anything until you decide again.';
     }
-    return 'Elara keeps a record of a menstrual cycle to help a partner offer '
-        'better care. That is someone else\u2019s health information, so it '
+    return 'Elara keeps a menstrual cycle record so a partner can care for '
+        'her better. That\u2019s someone else\u2019s health information, so it '
         'asks before it starts.';
   }
 
@@ -207,20 +173,18 @@ class _ConsentScreenState extends State<ConsentScreen> {
 
   String get _footnote {
     if (_isUpgrade) {
-      return 'This records that you said you have talked with her. Elara '
-          'cannot verify that, and does not treat it as her consent.';
+      return 'This records that you said you\u2019ve talked with her. Elara '
+          'can\u2019t verify that, and doesn\u2019t treat it as her consent.';
     }
-    return 'Elara cannot check this. It stores your word and the date, so the '
-        'question is not asked again by accident.';
+    return 'Elara can\u2019t check this. It stores your word and the date, so '
+        'the question isn\u2019t asked again by accident.';
   }
 }
 
 class _Point extends StatelessWidget {
   const _Point({required this.icon, required this.text});
-
   final IconData icon;
   final String text;
-
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
@@ -245,12 +209,10 @@ class _Point extends StatelessWidget {
 
 class _ConfirmDeleteDialog extends StatelessWidget {
   const _ConfirmDeleteDialog();
-
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final type = context.type;
-
     return AlertDialog(
       backgroundColor: tokens.bgCard,
       surfaceTintColor: tokens.transparent,

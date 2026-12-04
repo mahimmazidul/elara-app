@@ -142,10 +142,7 @@ void main() {
     final source = File(
       'lib/screens/today/quiet_today.dart',
     ).readAsStringSync();
-    expect(
-      source,
-      contains('Where a phase would normally decide what to'),
-    );
+    expect(source, contains('Where a phase would normally decide what to'));
   });
 
   /// Copy that advertises the absence of things the app never had.
@@ -224,7 +221,8 @@ void main() {
     expect(
       violations,
       isEmpty,
-      reason: 'Split the sentence instead of hinging it on a dash:\n'
+      reason:
+          'Split the sentence instead of hinging it on a dash:\n'
           '${violations.join('\n')}',
     );
   });
@@ -238,6 +236,6 @@ void main() {
     ).readAsStringSync();
     expect(source, contains('stay in this app, on this phone'));
     expect(source, contains('shared decision'));
-    expect(source, contains('withdraw this at any time'));
+    expect(source, contains('Take it back anytime'));
   });
 }
