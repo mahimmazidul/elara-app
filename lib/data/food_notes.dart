@@ -1,23 +1,8 @@
-/// What a food suggestion actually means, and what it looks like on a plate in
-/// Dhaka.
-///
-/// elara-core returns categories rather than ingredients — "iron-rich foods",
-/// "magnesium-rich foods" — because it is a prediction package and has no
-/// business deciding what anyone eats. The problem with handing that to someone
-/// standing in a kitchen is that it is not food yet: nobody has ever come home
-/// with a bag of "iron-rich foods".
-///
-/// So each label gets a note here saying what the nutrient is for and which of
-/// the things actually sold in a Bangladeshi market carry it. This file is the
-/// only place those two halves meet, which is what keeps the core reusable and
-/// the app specific.
 class FoodNote {
   const FoodNote({required this.nutrient, required this.examples});
 
-  /// The reason the category exists, in four words or fewer.
   final String nutrient;
 
-  /// Concrete things to buy or cook, with a clause on how to use them well.
   final String examples;
 }
 
@@ -83,8 +68,4 @@ const Map<String, FoodNote> _notes = {
         'together.',
   ),
 };
-
-/// The note for a suggestion, or null when the label is one this file has not
-/// seen. Null renders as the bare label rather than as a guess: inventing a
-/// nutrient for an unknown category would be worse than saying nothing.
 FoodNote? foodNoteFor(String label) => _notes[label.trim().toLowerCase()];

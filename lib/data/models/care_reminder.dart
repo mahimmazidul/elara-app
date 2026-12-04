@@ -1,11 +1,5 @@
 import '../date_keys.dart';
 
-/// One thing to remember on one day.
-///
-/// This is the practical half of planning: "bring the hot water bottle",
-/// "the scan is at 4", "buy the chocolate she likes before Thursday". It is a
-/// note attached to a date, not a task manager, and it carries no score and no
-/// claim about anyone's feelings.
 class CareReminder {
   const CareReminder({
     this.id,
@@ -15,24 +9,16 @@ class CareReminder {
     this.done = false,
     required this.createdAt,
   });
-
   final int? id;
 
-  /// The day it belongs to, at local midnight.
   final DateTime date;
 
-  /// The line itself. Kept short enough to read on a calendar cell tooltip.
   final String title;
 
-  /// Optional detail: where, when, or why.
   final String? note;
 
-  /// Ticked off. A done reminder stays visible on its day rather than vanishing,
-  /// because "I already did that" is worth being able to see.
   final bool done;
-
   final DateTime createdAt;
-
   factory CareReminder.fromMap(Map<String, Object?> map) {
     return CareReminder(
       id: map['id'] as int?,
@@ -43,16 +29,13 @@ class CareReminder {
       createdAt: DateTime.parse(map['created_at']! as String),
     );
   }
-
   Map<String, Object?> toMap() => {
-        // yyyy-MM-dd, like every other calendar date in the database.
-        'date': dateKey(date),
-        'title': title,
-        'note': note,
-        'done': done ? 1 : 0,
-        'created_at': createdAt.toIso8601String(),
-      };
-
+    'date': dateKey(date),
+    'title': title,
+    'note': note,
+    'done': done ? 1 : 0,
+    'created_at': createdAt.toIso8601String(),
+  };
   CareReminder copyWith({
     int? id,
     DateTime? date,

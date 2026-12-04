@@ -1,16 +1,5 @@
-/// General guidance for a cycle phase, with its source.
-///
-/// This is the layer shown beneath the partner's personal care suggestions. It
-/// is not personalised: it does not read her preferences, symptoms, or notes.
-/// Health information names its publisher; practical advice drawn from online
-/// accounts is labelled as lived experience, not medical evidence.
-///
-/// The writing avoids a timetable for her mood, energy, appetite, or affection.
-/// A phase can describe a broad body process. It cannot tell the partner what
-/// she wants today.
 library;
 
-/// One piece of general advice.
 class GenericGuidance {
   const GenericGuidance({
     required this.title,
@@ -19,28 +8,18 @@ class GenericGuidance {
     required this.citation,
   });
 
-  /// A short, plain statement or invitation. Never an instruction about her.
   final String title;
 
-  /// One or two sentences of why.
   final String body;
 
-  /// Where it came from, short enough for a caption: "NHS", "WHO", "BIRDEM".
   final String source;
 
-  /// The specific page or guidance, for the reader who wants to check it.
   final String citation;
 }
 
-/// General guidance keyed by phase, plus a set that applies to any phase.
-///
-/// Kept as data rather than as code so the wording can be reviewed and changed
-/// without touching the recommender, which is the same rule the health section
-/// follows.
 class GenericGuidanceTable {
   const GenericGuidanceTable._();
 
-  /// Advice that holds regardless of where she is in the cycle.
   static const List<GenericGuidance> anyPhase = [
     GenericGuidance(
       title: 'Ask first. Then follow her answer.',
@@ -64,7 +43,6 @@ class GenericGuidanceTable {
     ),
   ];
 
-  /// Guidance for a phase, by the same keys the theme uses.
   static const Map<String, List<GenericGuidance>> byPhase = {
     'menstrual': [
       GenericGuidance(
@@ -151,13 +129,6 @@ class GenericGuidanceTable {
     ],
   };
 
-  /// Everything that applies on a given day: the phase's own items, then the
-  /// ones that hold in any phase.
-  ///
-  /// The phase list comes first because it is the more specific of the two, and
-  /// because a reader who has opened Today in the luteal phase is asking about
-  /// the luteal phase. An unknown phase gets the general set alone, which is
-  /// the right answer rather than an invitation to guess.
   static List<GenericGuidance> forPhase(String? phaseKey) {
     final phase = byPhase[phaseKey] ?? const <GenericGuidance>[];
     return [...phase, ...anyPhase];

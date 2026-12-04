@@ -1,11 +1,5 @@
-/// Partner-facing notes for the four broad parts of a menstrual cycle.
-///
-/// The body notes follow general NHS and ACOG guidance. The practical ideas
-/// reflect recurring themes in women's own accounts: warmth, a meal, one less
-/// chore, being treated normally, and room to rest when she wants it.
 library;
 
-/// Returns the [PartnerPhase] matching [phaseKey], or `null` if unknown.
 PartnerPhase? partnerPhaseFor(String? phaseKey) {
   if (phaseKey == null) return null;
   for (final phase in partnerPhases) {
@@ -14,7 +8,6 @@ PartnerPhase? partnerPhaseFor(String? phaseKey) {
   return null;
 }
 
-/// What may be happening, and how a partner can make the day easier.
 class PartnerPhase {
   const PartnerPhase({
     required this.phaseKey,
@@ -27,14 +20,11 @@ class PartnerPhase {
     required this.foods,
   });
 
-  /// The key elara-core uses, so the phase marker uses the same vocabulary.
   final String phaseKey;
   final String name;
 
-  /// A broad point in the cycle.
   final String timing;
 
-  /// A human reminder of what matters most in this phase.
   final String aka;
   final String whatHappens;
   final List<String> doThis;
@@ -42,10 +32,8 @@ class PartnerPhase {
   final List<PartnerFood> foods;
 }
 
-/// A familiar dish or snack to offer from the kitchen.
 class PartnerFood {
   const PartnerFood(this.name, this.why);
-
   final String name;
   final String why;
 }
