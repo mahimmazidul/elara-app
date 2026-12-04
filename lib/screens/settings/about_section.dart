@@ -269,9 +269,12 @@ class _UpdateRow extends StatelessWidget {
         child: Row(
           children: [
             Icon(
-              status == UpdateStatus.available
-                  ? ElaraIcons.download
-                  : ElaraIcons.undo,
+              // The update icon for every state: the circular-arrows glyph
+              // says "check for a newer build" whether the answer is yes, no
+              // or unknown. The row used to fall back to the undo glyph for
+              // the not-available states, which told the reader to reverse
+              // something, and this row is not about reversing anything.
+              ElaraIcons.download,
               size: 20,
               color: tokens.textSecondaryStrong,
             ),
@@ -413,7 +416,9 @@ class _UpdateResultSheet extends StatelessWidget {
       case UpdateStatus.current:
         return [
           Text(
-            'You already have the latest release (${updates.summary}).',
+            updates.message != null
+                ? 'You already have the latest release (${updates.message}).'
+                : 'You already have the latest release.',
             style: type.body(tokens.textPrimary),
           ),
           const SizedBox(height: ElaraSpacing.lg),
