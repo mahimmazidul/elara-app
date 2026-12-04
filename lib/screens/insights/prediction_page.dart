@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-
 import '../../models/elara_result.dart';
 import '../../providers/prediction_provider.dart';
 import '../../theme/elara_theme.dart';
@@ -9,15 +8,8 @@ import '../../widgets/icons.dart';
 import '../../widgets/primitives.dart';
 import '../../widgets/sub_page.dart';
 
-/// What the estimate is, what produced it, and how much of it to believe.
-///
-/// This paragraph used to sit at the foot of the Insights tab, under three
-/// charts, where the number that most needed a caveat was the one furthest from
-/// the top of the screen. It is now a page of its own, opened from a row that
-/// states the score before you tap it.
 class PredictionPage extends StatelessWidget {
   const PredictionPage({super.key});
-
   static Route<void> route(BuildContext context) {
     return MaterialPageRoute<void>(builder: (_) => const PredictionPage());
   }
@@ -27,7 +19,6 @@ class PredictionPage extends StatelessWidget {
     final result = context.watch<PredictionProvider>().result;
     final tokens = context.elara;
     final type = context.type;
-
     return ElaraSubPage(
       title: 'The estimate',
       subtitle:
@@ -47,11 +38,11 @@ class PredictionPage extends StatelessWidget {
                 const SizedBox(width: ElaraSpacing.sm),
                 Expanded(
                   child: Text(
-                    'There is no forecast at the moment. That is deliberate: '
-                    'Elara stops estimating when prediction is switched off, '
-                    'when a pregnancy or loss is recorded, or when there is not '
-                    'enough history to estimate from. The reason is on the '
-                    'Today screen, and it is never an error.',
+                    'No forecast right now. That\u2019s deliberate. Elara stops '
+                    'estimating when prediction is switched off, when a '
+                    'pregnancy or loss is recorded, or when there isn\u2019t '
+                    'enough history to go on. The reason shows on the Today '
+                    'screen \u2014 it\u2019s never an error.',
                     style: type.body(tokens.textSecondaryStrong),
                   ),
                 ),
@@ -68,27 +59,19 @@ class PredictionPage extends StatelessWidget {
   }
 }
 
-/// Text summary of the latest prediction, with the confidence score and a
-/// warning-coloured notice below 0.6.
 class _Summary extends StatelessWidget {
   const _Summary({required this.result});
-
   final ElaraResult result;
 
-  /// Below this, the ensemble's own score is not worth presenting as a date
-  /// without a caveat.
   static const double lowConfidenceThreshold = 0.6;
-
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final type = context.type;
-
     final confidence = result.confidence;
     final isLow = confidence < lowConfidenceThreshold;
     final percent = (confidence * 100).round();
     final phaseKey = phaseKeyOf(result.phaseOrUnknown);
-
     return ElaraGlass(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -190,15 +173,12 @@ class _Summary extends StatelessWidget {
   }
 }
 
-/// Where the number comes from, in the order the engines contribute.
 class _Method extends StatelessWidget {
   const _Method();
-
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final type = context.type;
-
     return ElaraGlass(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -206,19 +186,18 @@ class _Method extends StatelessWidget {
           Text('How it was made', style: type.subtitle(tokens.textPrimary)),
           const SizedBox(height: ElaraSpacing.xs),
           Text(
-            'Elara uses its own ensemble engine (elara-core), developed from '
-            'foundational work in OpenCiclo and Flowlytics. It combines '
-            'long-term cycle averages, recency-weighted trends, and cycle '
-            'variability from your recorded dates on this phone. The '
-            'confidence score reflects how closely those signals agree with '
-            'one another.',
+            'Elara runs its own ensemble engine (elara-core), built on work '
+            'from OpenCiclo and Flowlytics. It pulls together long-term cycle '
+            'averages, recency-weighted trends and cycle variability \u2014 all '
+            'from the dates you\u2019ve recorded on this phone. The confidence '
+            'score shows how closely those signals agree.',
             style: type.body(tokens.textSecondaryStrong),
           ),
           const SizedBox(height: ElaraSpacing.md),
           Text(
-            'A short history means a wide window, and an irregular one means a '
-            'wider window still. If the window is too wide to be useful, the '
-            'app says that instead of narrowing it to look confident.',
+            'Short history, wide window. An irregular one, wider still. If '
+            'the window gets too wide to be useful, the app says so instead '
+            'of tightening it to look confident.',
             style: type.caption(tokens.textSecondaryStrong),
           ),
         ],
