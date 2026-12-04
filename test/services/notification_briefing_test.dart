@@ -35,8 +35,23 @@ void main() {
 
       expect(
         body,
-        'Put supplies where she will find them. Chai could be a kind idea.',
+        'Put supplies where she will find them. chai could be a kind idea.',
       );
+    });
+
+    test('a food phrase keeps its spelling but loses its leading capital', () {
+      // The food sits inside the second sentence, so a title-cased phrase must
+      // come down to sentence case: "A varied diet" -> "a varied diet".
+      final body = NotificationService.briefingBody(
+        action(
+          cards: const [
+            core.ActionCard(title: 'Make time to connect', body: ''),
+          ],
+          foods: const ['A varied diet'],
+        ),
+      );
+
+      expect(body, 'Make time to connect. a varied diet could be a kind idea.');
     });
 
     test('a title without a food line still ends as a sentence', () {

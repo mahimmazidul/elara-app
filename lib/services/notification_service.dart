@@ -400,11 +400,14 @@ class NotificationService implements NotificationRescheduler {
 
   /// The text of one daily briefing, from the action computed for that day.
   ///
-  /// Pure, so the punctuation can be tested without an Android plugin: this
-  /// text lands on a lock screen, and a missing full stop between the action
-  /// title and the food line ran the two sentences together into one diformed
-  /// sentence ("… ready Chai could be a kind idea."). No scores are included:
-  /// a number out of ten reads as a verdict on a person.
+  /// Pure, so the casing and punctuation can be tested without an Android
+  /// plugin: this text lands on a lock screen. The action title opens the
+  /// sentence, so it keeps its capital and a full stop; the food phrase sits
+  /// *inside* the second sentence, so its leading capital comes down - "Chai"
+  /// becomes "chai", "A varied diet" becomes "a varied diet". Leaving it
+  /// capitalised mid-sentence was the diformed text: "… ready Chai could be a
+  /// kind idea." No scores are included: a number out of ten reads as a verdict
+  /// on a person.
   static String briefingBody(core.ActionResult? action) {
     if (action == null) {
       return 'No guidance for today \u2014 the phase could not be '
@@ -417,9 +420,19 @@ class NotificationService implements NotificationRescheduler {
           : 'A quiet check-in might be welcome today.',
     );
     if (action.foodSuggestions.isNotEmpty) {
-      body.write(' ${action.foodSuggestions.first} could be a kind idea.');
+      body.write(
+        ' ${_lowerFirst(action.foodSuggestions.first)} could be a kind idea.',
+      );
     }
     return body.toString();
+  }
+
+  /// Lowers the first character only, so a phrase keeps its spelling when it
+  /// begins a clause rather than a sentence. "Chai" → "chai"; "A varied diet"
+  /// → "a varied diet". An empty string stays empty.
+  static String _lowerFirst(String value) {
+    if (value.isEmpty) return value;
+    return value[0].toLowerCase() + value.substring(1);
   }
 
   /// One briefing per day at 08:00 for the next [horizonDays] days, each with
