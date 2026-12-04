@@ -1,32 +1,22 @@
 import 'dart:math' as math;
-
 import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
-
 import '../../theme/elara_theme.dart';
 import '../../widgets/primitives.dart';
 import '../../widgets/icons.dart';
 
-/// Chart 1: cycle length history as a line.
-///
-/// Shows the last [maxPoints] completed cycle lengths with the mean as a dashed
-/// reference line, so a single outlier reads as an outlier rather than as the
-/// average. Grid lines are the only chrome; there is no fill or gradient.
 class CycleLengthChart extends StatelessWidget {
   const CycleLengthChart({
     super.key,
     required this.lengths,
     this.maxPoints = 12,
   });
-
   final List<int> lengths;
   final int maxPoints;
-
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final type = context.type;
-
     if (lengths.length < 2) {
       return const EmptyState(
         icon: ElaraIcons.trend,
@@ -36,24 +26,19 @@ class CycleLengthChart extends StatelessWidget {
             'anything.',
       );
     }
-
     final shown = lengths.length > maxPoints
         ? lengths.sublist(lengths.length - maxPoints)
         : lengths;
-
     final minValue = shown.reduce(math.min).toDouble();
     final maxValue = shown.reduce(math.max).toDouble();
     final mean = shown.reduce((a, b) => a + b) / shown.length;
 
-    // Pad the axis by a day either side so points never touch the frame.
     final minY = (minValue - 2).floorToDouble();
     final maxY = (maxValue + 2).ceilToDouble();
-
     final spots = <FlSpot>[
       for (var i = 0; i < shown.length; i++)
         FlSpot(i.toDouble(), shown[i].toDouble()),
     ];
-
     return ElaraCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -114,8 +99,6 @@ class CycleLengthChart extends StatelessWidget {
                       showTitles: true,
                       reservedSize: 22,
                       getTitlesWidget: (value, meta) {
-                        // fl_chart also asks for titles at fractional
-                        // positions, which printed duplicate day numbers.
                         if (value != value.roundToDouble()) {
                           return const SizedBox.shrink();
                         }
@@ -202,12 +185,6 @@ class CycleLengthChart extends StatelessWidget {
   }
 }
 
-/// Chart 2: mean cycle length with one standard deviation either side.
-///
-/// The bar is the mean; the whisker spans mean − SD to mean + SD, with caps.
-/// Drawn with fl_chart line segments at a single x position so it participates
-/// in the same charting library as the others. The SD is the sample standard
-/// deviation (n − 1), matching how drip reports cycle variability.
 class MeanSdChart extends StatelessWidget {
   const MeanSdChart({
     super.key,
@@ -215,16 +192,13 @@ class MeanSdChart extends StatelessWidget {
     required this.standardDeviation,
     required this.sampleCount,
   });
-
   final double mean;
   final double standardDeviation;
   final int sampleCount;
-
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final type = context.type;
-
     if (sampleCount < 2) {
       return const EmptyState(
         icon: ElaraIcons.measure,
@@ -232,13 +206,11 @@ class MeanSdChart extends StatelessWidget {
         message: 'Standard deviation needs at least two completed cycles.',
       );
     }
-
     final low = (mean - standardDeviation).clamp(1.0, 99.0);
     final high = (mean + standardDeviation).clamp(1.0, 99.0);
     final minY = (low - 4).floorToDouble();
     final maxY = (high + 4).ceilToDouble();
     const capHalfWidth = 0.18;
-
     return ElaraCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -304,8 +276,6 @@ class MeanSdChart extends StatelessWidget {
                   ],
                 ),
                 lineBarsData: [
-                  // The bar: a thick vertical segment from the axis floor to the
-                  // mean, using the phase-neutral accent.
                   LineChartBarData(
                     spots: [FlSpot(0, minY), FlSpot(0, mean)],
                     isCurved: false,
@@ -314,7 +284,7 @@ class MeanSdChart extends StatelessWidget {
                     dotData: const FlDotData(show: false),
                     belowBarData: BarAreaData(show: false),
                   ),
-                  // The whisker: mean - SD up to mean + SD.
+
                   LineChartBarData(
                     spots: [FlSpot(0, low), FlSpot(0, high)],
                     isCurved: false,
@@ -331,7 +301,7 @@ class MeanSdChart extends StatelessWidget {
                     ),
                     belowBarData: BarAreaData(show: false),
                   ),
-                  // Lower cap.
+
                   LineChartBarData(
                     spots: [
                       FlSpot(-capHalfWidth, low),
@@ -343,7 +313,7 @@ class MeanSdChart extends StatelessWidget {
                     dotData: const FlDotData(show: false),
                     belowBarData: BarAreaData(show: false),
                   ),
-                  // Upper cap.
+
                   LineChartBarData(
                     spots: [
                       FlSpot(-capHalfWidth, high),
@@ -371,7 +341,6 @@ class MeanSdChart extends StatelessWidget {
     );
   }
 
-  /// Honest framing of what a given spread implies to the user.
   static String _spreadNote(double sd) {
     if (sd < 1.5) {
       return 'A steady cycle; the estimate should land close.';
@@ -383,27 +352,17 @@ class MeanSdChart extends StatelessWidget {
   }
 }
 
-/// Chart 3: heat index over recent days with predicted phase bands behind it.
-///
-/// The bands come from the same [PhaseTimeline] the calendar uses, so both
-/// screens agree. The 38 °C line marks where elara-core begins to raise the
-/// environmental severity.
 class HeatIndexChart extends StatelessWidget {
   const HeatIndexChart({super.key, required this.points, required this.bands});
 
-  /// One entry per day that has a cached reading, oldest first.
   final List<({DateTime date, double heatIndex})> points;
 
-  /// Phase runs aligned to the same date range as [points].
   final List<({int startIndex, int endIndex, String phaseKey})> bands;
-
   static const double alertThreshold = 38;
-
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final type = context.type;
-
     if (points.length < 2) {
       return const EmptyState(
         icon: ElaraIcons.heat,
@@ -413,18 +372,15 @@ class HeatIndexChart extends StatelessWidget {
             'Come back after a few days.',
       );
     }
-
     final values = points.map((p) => p.heatIndex).toList();
     final minValue = values.reduce(math.min);
     final maxValue = values.reduce(math.max);
     final minY = (minValue - 2).floorToDouble();
     final maxY = (maxValue + 3).ceilToDouble();
-
     final spots = <FlSpot>[
       for (var i = 0; i < points.length; i++)
         FlSpot(i.toDouble(), points[i].heatIndex),
     ];
-
     return ElaraCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -441,11 +397,7 @@ class HeatIndexChart extends StatelessWidget {
             ],
           ),
           const SizedBox(height: ElaraSpacing.lg),
-          // The plot is inset by half a slot at each end and clipped by the
-          // card's own rounded corner. Without the inset, day one and the last
-          // day sat exactly on the plot's edge, so the line and the band wash
-          // were drawn half outside the box and the left edge read as a chart
-          // that had escaped its card.
+
           ClipRRect(
             borderRadius: BorderRadius.circular(ElaraRadii.card - 4),
             child: SizedBox(

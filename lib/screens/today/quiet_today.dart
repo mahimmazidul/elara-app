@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-
 import '../../data/models/cycle_mode.dart';
 import '../../providers/climate_provider.dart';
 import '../../providers/preferences_provider.dart';
@@ -16,21 +15,8 @@ import 'climate_strip.dart';
 import 'day_notes.dart';
 import 'lunar_strip.dart';
 
-/// Today, when Elara is not predicting.
-///
-/// This screen is not an error state and must not look like one. Something
-/// has changed in her life — a method of contraception, a pregnancy, a loss, or
-/// a decision that this app should stop counting days — and the correct
-/// response is to stop making a claim, say so once, and keep being useful.
-///
-/// What stays: her logged bleeding, her symptoms, his notes, the care
-/// suggestions built from what she has said, the reminders, the weather. What
-/// goes: the phase, the countdown, the window, the fertile estimate, and every
-/// scheduled reminder that depends on them. Care is not prediction, and only
-/// one of the two has been withdrawn.
 class QuietToday extends StatelessWidget {
   const QuietToday({super.key});
-
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
@@ -40,14 +26,12 @@ class QuietToday extends StatelessWidget {
     final symptoms = context.watch<SymptomsProvider>();
     final climate = context.watch<ClimateProvider>().snapshot;
     final mode = settings.cycleMode;
-
     final suggestions = const CareRecommender().recommend(
       preferences: preferences.all,
       recentSymptoms: symptoms.recent,
       climate: climate,
       today: DateTime.now(),
     );
-
     return ListView(
       padding: ElaraSpacing.pageInsets(context),
       children: [
@@ -58,13 +42,11 @@ class QuietToday extends StatelessWidget {
           style: type.caption(tokens.textSecondaryStrong),
         ),
         const SizedBox(height: ElaraSpacing.xl),
-
         _ModePanel(
           mode: mode,
           reason: settings.pauseReason,
           since: settings.pauseSince,
         ),
-
         const SizedBox(height: ElaraSpacing.xl),
         ElaraSection(
           title: 'Ways to help today',
@@ -72,9 +54,6 @@ class QuietToday extends StatelessWidget {
             CareSuggestions(suggestions: suggestions, phaseKey: 'unknown'),
             const SizedBox(height: ElaraSpacing.lg),
             Text(
-              // The guidance below is not phase-derived here, and says so. The
-              // moment this screen implies "because it is her luteal phase",
-              // it is claiming a cycle it has just said it cannot see.
               'These come from what she has told you, what she has reported, '
               'and the weather. Where a phase would normally decide what to '
               'say, the app skips that part here.',
@@ -84,21 +63,17 @@ class QuietToday extends StatelessWidget {
         ),
         const SizedBox(height: ElaraSpacing.xs),
         TextButton.icon(
-          onPressed: () => Navigator.of(context).push(
-            PartnerGuideScreen.route(context),
-          ),
+          onPressed: () =>
+              Navigator.of(context).push(PartnerGuideScreen.route(context)),
           icon: const Icon(ElaraIcons.care),
           label: const Text('Read the phase guide'),
         ),
-
         const SizedBox(height: ElaraSpacing.lg),
         const DayNotes(),
-
         if (climate != null) ...[
           const SizedBox(height: ElaraSpacing.xl),
           ClimateStrip(snapshot: climate, phaseKey: 'unknown'),
         ],
-
         const SizedBox(height: ElaraSpacing.xl),
         LunarStrip(date: DateTime.now()),
         const SizedBox(height: ElaraSpacing.md),
@@ -119,18 +94,14 @@ class _ModePanel extends StatelessWidget {
     required this.reason,
     required this.since,
   });
-
   final CycleMode mode;
   final PauseReason? reason;
   final DateTime? since;
-
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final type = context.type;
-
     final copy = _copyFor(mode, reason);
-
     return ElaraCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -167,9 +138,6 @@ class _ModePanel extends StatelessWidget {
             runSpacing: ElaraSpacing.sm,
             children: [
               OutlinedButton(
-                // Not a dismiss. Turning prediction back on is the only way
-                // out of this screen, and it lives here as well as in Settings
-                // because this is where the user notices the app is quiet.
                 onPressed: () => _resume(context),
                 child: const Text('Start predicting again'),
               ),
@@ -194,22 +162,13 @@ class _ModePanel extends StatelessWidget {
   }
 }
 
-/// The words.
-///
-/// Written for a person, not a persona: short sentences, no "cycle health
-/// journey", no exclamation mark, and not one line that tells someone what is
-/// happening in her body. Every paragraph answers one question — why is the app
-/// quiet, is my data gone, and can I undo this — because those are the three
-/// things a person asks when an app stops doing its main job.
 ({String title, List<String> paragraphs}) _copyFor(
   CycleMode mode,
   PauseReason? reason,
 ) {
   switch (mode) {
     case CycleMode.predicting:
-      // Unreachable: Today only renders this screen when not predicting.
       return (title: 'Elara is predicting', paragraphs: const []);
-
     case CycleMode.hormonalContraception:
       return (
         title: 'The forecast is paused while she is on hormonal contraception',
@@ -222,7 +181,6 @@ class _ModePanel extends StatelessWidget {
               'feels, keep your notes, keep the reminders.',
         ],
       );
-
     case CycleMode.paused:
       switch (reason) {
         case PauseReason.pregnancy:
@@ -285,9 +243,7 @@ const List<String> _months = [
   'November',
   'December',
 ];
-
 String _formatLongDate(DateTime date) =>
     '${date.day} ${_months[date.month - 1]} ${date.year}';
-
 String _formatShortDate(DateTime date) =>
     '${date.day} ${_months[date.month - 1].substring(0, 3)} ${date.year}';

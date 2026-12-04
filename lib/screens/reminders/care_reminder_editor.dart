@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-
 import '../../data/date_keys.dart';
 import '../../data/models/care_reminder.dart';
 import '../../providers/reminders_provider.dart';
@@ -8,21 +7,14 @@ import '../../theme/elara_theme.dart';
 import '../../widgets/icons.dart';
 import '../../widgets/primitives.dart';
 
-/// Adds or edits one thing to remember on one day.
-///
-/// The suggestions are the same practical ideas the rest of the app is built
-/// around — supplies, an errand, an evening she would enjoy — and are only a
-/// starting point: the field is free text and nothing is inferred into it.
 class CareReminderEditor extends StatefulWidget {
   const CareReminderEditor({
     super.key,
     required this.initialDate,
     this.existing,
   });
-
   final DateTime initialDate;
   final CareReminder? existing;
-
   static Future<void> show(
     BuildContext context, {
     required DateTime initialDate,
@@ -32,10 +24,8 @@ class CareReminderEditor extends StatefulWidget {
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (_) => CareReminderEditor(
-        initialDate: initialDate,
-        existing: existing,
-      ),
+      builder: (_) =>
+          CareReminderEditor(initialDate: initialDate, existing: existing),
     );
   }
 
@@ -50,15 +40,12 @@ class _CareReminderEditorState extends State<CareReminderEditor> {
     'A quiet evening at home',
     'Ask how the day went',
   ];
-
   late DateTime _date;
   late final TextEditingController _title;
   late final TextEditingController _note;
   late bool _done;
   String? _error;
-
   bool get _editing => widget.existing != null;
-
   @override
   void initState() {
     super.initState();
@@ -91,13 +78,8 @@ class _CareReminderEditorState extends State<CareReminderEditor> {
   Future<void> _save() async {
     final reminders = context.read<RemindersProvider>();
     final existing = widget.existing;
-
     final ok = existing == null
-        ? await reminders.add(
-            date: _date,
-            title: _title.text,
-            note: _note.text,
-          )
+        ? await reminders.add(date: _date, title: _title.text, note: _note.text)
         : await reminders.update(
             existing.copyWith(
               date: _date,
@@ -107,7 +89,6 @@ class _CareReminderEditorState extends State<CareReminderEditor> {
               clearNote: _note.text.trim().isEmpty,
             ),
           );
-
     if (!mounted) return;
     if (ok) {
       Navigator.of(context).pop();
@@ -127,7 +108,6 @@ class _CareReminderEditorState extends State<CareReminderEditor> {
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final type = context.type;
-
     return SafeArea(
       child: ConstrainedBox(
         constraints: BoxConstraints(
@@ -155,7 +135,6 @@ class _CareReminderEditorState extends State<CareReminderEditor> {
                 style: type.caption(tokens.textSecondaryStrong),
               ),
               const SizedBox(height: ElaraSpacing.lg),
-
               ElaraListRow(
                 title: _formatDate(_date),
                 subtitle: 'Tap to change the day',
@@ -164,7 +143,6 @@ class _CareReminderEditorState extends State<CareReminderEditor> {
               ),
               const Hairline(margin: 0),
               const SizedBox(height: ElaraSpacing.md),
-
               TextField(
                 controller: _title,
                 autofocus: !_editing,
@@ -195,7 +173,6 @@ class _CareReminderEditorState extends State<CareReminderEditor> {
                 ],
               ),
               const SizedBox(height: ElaraSpacing.md),
-
               TextField(
                 controller: _note,
                 maxLength: 140,
@@ -209,7 +186,6 @@ class _CareReminderEditorState extends State<CareReminderEditor> {
                   hintText: 'The one from the shop on the corner',
                 ),
               ),
-
               if (_editing)
                 SwitchListTile.adaptive(
                   contentPadding: EdgeInsets.zero,
@@ -220,7 +196,6 @@ class _CareReminderEditorState extends State<CareReminderEditor> {
                     'Kept on the day so it is clear it was handled.',
                   ),
                 ),
-
               const SizedBox(height: ElaraSpacing.md),
               Row(
                 children: [
@@ -258,10 +233,19 @@ class _CareReminderEditorState extends State<CareReminderEditor> {
   }
 
   static const List<String> _months = [
-    'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December',
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
   ];
-
   static String _formatDate(DateTime date) {
     final today = dateOnly(DateTime.now());
     if (date == today) return 'Today, ${date.day} ${_months[date.month - 1]}';

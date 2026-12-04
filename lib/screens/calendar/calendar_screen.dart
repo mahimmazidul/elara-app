@@ -1,7 +1,6 @@
 import 'package:elara_core/elara_core.dart' as core;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-
 import '../../data/date_keys.dart';
 import '../../providers/cycle_provider.dart';
 import '../../providers/prediction_provider.dart';
@@ -16,21 +15,14 @@ import 'day_detail_sheet.dart';
 import 'period_start_flow.dart';
 import '../../widgets/icons.dart';
 
-/// Month calendar coloured by predicted phase.
-///
-/// The grid is built from [PhaseTimeline], which projects the current cycle
-/// forward using elara-core's classifier, so future months get real phases
-/// instead of one cycle's worth followed by blanks.
 class CalendarScreen extends StatefulWidget {
   const CalendarScreen({super.key});
-
   @override
   State<CalendarScreen> createState() => _CalendarScreenState();
 }
 
 class _CalendarScreenState extends State<CalendarScreen> {
   late DateTime _visibleMonth;
-
   @override
   void initState() {
     super.initState();
@@ -44,21 +36,15 @@ class _CalendarScreenState extends State<CalendarScreen> {
     });
   }
 
-  /// The header button. The flow itself lives in `period_start_flow.dart`,
-  /// because the shell's centre action offers the same thing from every tab.
   Future<void> _logPeriodStart() => logPeriodStart(context);
-
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final type = context.type;
-
     final cycles = context.watch<CycleProvider>();
     final result = context.watch<PredictionProvider>().result;
     final latest = cycles.latest;
 
-    // Without a forecast there is no cycle length to project, so the grid falls
-    // back to plain dates with recorded starts marked.
     PhaseTimeline? timeline;
     if (latest != null && result != null) {
       timeline = PhaseTimeline(
@@ -68,10 +54,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
         today: DateTime.now(),
       );
     }
-
     final cells =
         timeline?.monthGrid(_visibleMonth) ?? _unphasedGrid(_visibleMonth);
-
     return Column(
       children: [
         Padding(
@@ -98,16 +82,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                   ],
                 ),
               ),
-              // Period start action, top right.
-              //
-              // A labelled button and the heading cannot share one row on a
-              // 320 dp screen. The Row gave the heading an Expanded share and
-              // the button what was left, which came to about 144 dp, so the
-              // label rendered as "+ Period s…" in the 320x640 device capture -
-              // ellipsised text in a primary action reads as a bug, not as a
-              // narrow layout. Below this width the button keeps its icon and
-              // drops its label; the icon carries an accessible name, so the
-              // words are still there for anyone not reading the screen.
+
               if (MediaQuery.sizeOf(context).width < 380)
                 Tooltip(
                   message: 'Period start',
@@ -115,8 +90,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     onPressed: _logPeriodStart,
                     style: FilledButton.styleFrom(
                       padding: EdgeInsets.zero,
-                      // 48, not 44: the smallest comfortable target, and the
-                      // width of the thumb that has to find it.
+
                       minimumSize: const Size(48, 48),
                     ),
                     child: const Icon(
@@ -142,7 +116,6 @@ class _CalendarScreenState extends State<CalendarScreen> {
           ),
         ),
 
-        // Month navigation.
         Padding(
           padding: ElaraSpacing.pageInsets(context).copyWith(top: 0, bottom: 0),
           child: Row(
@@ -170,7 +143,6 @@ class _CalendarScreenState extends State<CalendarScreen> {
             ],
           ),
         ),
-
         Expanded(
           child: ListView(
             padding: ElaraSpacing.pageInsets(context).copyWith(top: 0),
@@ -197,7 +169,6 @@ class _CalendarScreenState extends State<CalendarScreen> {
     );
   }
 
-  /// Fallback grid when no forecast exists: dates only.
   List<PhaseDay?> _unphasedGrid(DateTime month) {
     final firstOfMonth = DateTime(month.year, month.month, 1);
     final daysInMonth = DateTime(month.year, month.month + 1, 0).day;
@@ -225,12 +196,6 @@ class _CalendarScreenState extends State<CalendarScreen> {
   }
 }
 
-/// Wraps a month grid in a short slide so stepping between months reads as a
-/// change of place rather than as the old grid being replaced in one frame.
-/// The new month travels in from the side while the old one moves out the other
-/// way beneath it; the month heading above it is unchanged, so the eye has a
-/// stable anchor. With the platform's "Remove animations" setting on the grid
-/// is simply swapped.
 class _MonthGridSlide extends StatefulWidget {
   const _MonthGridSlide({
     required this.cells,
@@ -239,13 +204,11 @@ class _MonthGridSlide extends StatefulWidget {
     required this.reminderDays,
     required this.onTapDay,
   });
-
   final List<PhaseDay?> cells;
   final bool hasTimeline;
   final Set<DateTime> symptomDays;
   final Set<DateTime> reminderDays;
   final void Function(PhaseDay day) onTapDay;
-
   @override
   State<_MonthGridSlide> createState() => _MonthGridSlideState();
 }
@@ -254,15 +217,10 @@ class _MonthGridSlideState extends State<_MonthGridSlide>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
 
-  /// Which grid the controller is currently sliding between: [_shown] is the
-  /// one on screen, [_incoming] is the month that is arriving. [_forward]
-  /// says which way the new month is travelling, so stepping forward and back
-  /// slide in opposite directions.
   List<PhaseDay?>? _shown;
   List<PhaseDay?>? _incoming;
   bool _forward = true;
   String? _signature;
-
   @override
   void initState() {
     super.initState();
@@ -281,22 +239,17 @@ class _MonthGridSlideState extends State<_MonthGridSlide>
   @override
   Widget build(BuildContext context) {
     final signature = _signatureFor(widget.cells);
-
     if (ElaraMotion.reduceMotion(context) || signature == _signature) {
-      // First render, reduced motion, or the same month: nothing to animate.
       _shown = widget.cells;
       _incoming = null;
       _signature = signature;
       return _gridFrom(widget.cells);
     }
 
-    // A different month: slide the new grid in over the old one.
     _signature = signature;
     final outgoing = _shown ?? widget.cells;
     _incoming = widget.cells;
-    // Stepping to a later month travels one way; stepping back the other.
-    // A null leading cell (an empty leading slot) can only mean the grid is
-    // empty, in which case there is no direction to choose and forward is fine.
+
     final incomingDate = _incoming!.firstOrNull?.date;
     final outgoingDate = outgoing.firstOrNull?.date;
     _forward =
@@ -307,15 +260,12 @@ class _MonthGridSlideState extends State<_MonthGridSlide>
     }
     _controller.forward(from: 0);
 
-    // A small lateral shift - the month travelling across, not replacing in a
-    // frame. The old month moves the opposite way underneath.
     final curved = CurvedAnimation(
       parent: _controller,
       curve: ElaraMotion.curve,
       reverseCurve: ElaraMotion.exitCurve,
     );
     final dx = 36.0;
-
     return Stack(
       children: [
         IgnorePointer(
@@ -346,8 +296,6 @@ class _MonthGridSlideState extends State<_MonthGridSlide>
     onTapDay: widget.onTapDay,
   );
 
-  /// The first and last day plus the cell count identify a month's grid
-  /// without serialising the whole list.
   String _signatureFor(List<PhaseDay?> cells) =>
       '${cells.length}|${cells.firstOrNull?.date.millisecondsSinceEpoch}|'
       '${cells.lastOrNull?.date.millisecondsSinceEpoch}';
@@ -355,9 +303,7 @@ class _MonthGridSlideState extends State<_MonthGridSlide>
 
 class _WeekdayHeader extends StatelessWidget {
   const _WeekdayHeader();
-
   static const List<String> _labels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
@@ -387,17 +333,12 @@ class _MonthGrid extends StatelessWidget {
     this.symptomDays = const {},
     this.reminderDays = const {},
   });
-
   final List<PhaseDay?> cells;
   final bool hasTimeline;
   final void Function(PhaseDay day) onTapDay;
 
-  /// Days carrying at least one reported symptom, and days carrying at least one
-  /// care reminder. Both are drawn as small marks under the date, so a day can
-  /// show a logged symptom without pretending to be a phase.
   final Set<DateTime> symptomDays;
   final Set<DateTime> reminderDays;
-
   @override
   Widget build(BuildContext context) {
     final rows = <Widget>[];
@@ -434,13 +375,11 @@ class _DayCell extends StatelessWidget {
     this.hasSymptom = false,
     this.hasReminder = false,
   });
-
   final PhaseDay day;
   final bool hasTimeline;
   final VoidCallback onTap;
   final bool hasSymptom;
   final bool hasReminder;
-
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
@@ -449,10 +388,6 @@ class _DayCell extends StatelessWidget {
     final phaseKey = day.key;
     final hasPhase = hasTimeline && phaseKey != 'unknown';
 
-    // A screen reader should hear more than a number. The label spells out the
-    // date, whether the day is a recorded or a projected phase, and whether it
-    // is today, because colour is doing all of that work visually and is not
-    // available to everyone.
     final semanticsLabel = [
       formatShortDate(day.date),
       hasPhase ? day.label : 'no phase',
@@ -462,7 +397,6 @@ class _DayCell extends StatelessWidget {
       if (hasSymptom) 'symptom recorded',
       if (hasReminder) 'reminder set',
     ].join(', ');
-
     return Semantics(
       label: semanticsLabel,
       button: true,
@@ -480,8 +414,6 @@ class _DayCell extends StatelessWidget {
                 height: _dotSize(context),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  // Predicted phases are a light wash; unclassified days stay
-                  // bare so a guess never looks as solid as a known phase.
                   color: hasPhase
                       ? tokens.phaseWash(phaseKey, opacity: 0.30)
                       : tokens.transparent,
@@ -497,9 +429,7 @@ class _DayCell extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 2),
-              // A row of small marks under the date: today, a recorded symptom,
-              // a care reminder. Three 4px dots rather than badges, so the date
-              // stays the thing you read first.
+
               SizedBox(
                 height: 4,
                 child: Row(
@@ -525,12 +455,9 @@ class _DayCell extends StatelessWidget {
   }
 }
 
-/// One 4px dot in the mark row under a date.
 class _Mark extends StatelessWidget {
   const _Mark({required this.color});
-
   final Color color;
-
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -543,14 +470,12 @@ class _Mark extends StatelessWidget {
 
 class _Legend extends StatelessWidget {
   const _Legend();
-
   static const List<(String, String)> _entries = [
     ('menstrual', 'Menstrual'),
     ('follicular', 'Follicular'),
     ('ovulatory', 'Ovulatory'),
     ('luteal', 'Luteal'),
   ];
-
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
@@ -604,20 +529,13 @@ const List<String> _monthNames = [
   'November',
   'December',
 ];
-
 String _formatMonthYear(DateTime month) =>
     '${_monthNames[month.month - 1]} ${month.year}';
-
-/// Height of one calendar cell.
-///
-/// Scales with the user's text size so large-text settings do not clip the day
-/// number, and never drops below the 48dp minimum touch target.
 double _cellHeight(BuildContext context) {
   final scaled = MediaQuery.textScalerOf(context).scale(46);
   return scaled < 48 ? 48 : scaled;
 }
 
-/// Size of the day-number pill inside a cell, scaled the same way.
 double _dotSize(BuildContext context) {
   final scaled = MediaQuery.textScalerOf(context).scale(30);
   return scaled < 30 ? 30 : scaled;

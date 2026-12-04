@@ -1,20 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
-
 import '../../data/bangladesh_districts.dart';
 import '../../providers/settings_provider.dart';
 import '../../theme/elara_theme.dart';
 import '../../widgets/primitives.dart';
 import '../../widgets/sub_page.dart';
 
-/// Location: a division and a district, or coordinates typed by hand.
-///
-/// Stored locally on the phone for heat index, air quality, and the
-/// Bangladesh season calculation.
 class LocationPage extends StatefulWidget {
   const LocationPage({super.key});
-
   static Route<void> route(BuildContext context) {
     return MaterialPageRoute<void>(builder: (_) => const LocationPage());
   }
@@ -31,7 +25,6 @@ class _LocationPageState extends State<LocationPage> {
   String? _error;
   String? _statusMessage;
   bool _saving = false;
-
   @override
   void initState() {
     super.initState();
@@ -42,7 +35,6 @@ class _LocationPageState extends State<LocationPage> {
     _lonController = TextEditingController(
       text: _trim(settings.longitude.toString()),
     );
-
     final stored = _matchDistrict(settings.latitude, settings.longitude);
     _district = stored;
     _division = stored?.division ?? bangladeshDivisions.first;
@@ -62,10 +54,7 @@ class _LocationPageState extends State<LocationPage> {
     final messenger = ScaffoldMessenger.maybeOf(context);
     messenger?.hideCurrentSnackBar();
     messenger?.showSnackBar(
-      SnackBar(
-        duration: const Duration(seconds: 2),
-        content: Text(message),
-      ),
+      SnackBar(duration: const Duration(seconds: 2), content: Text(message)),
     );
   }
 
@@ -111,7 +100,6 @@ class _LocationPageState extends State<LocationPage> {
   Future<void> _save() async {
     final lat = double.tryParse(_latController.text.trim());
     final lon = double.tryParse(_lonController.text.trim());
-
     if (lat == null || lon == null) {
       setState(() {
         _error = 'Enter both coordinates as numbers.';
@@ -119,13 +107,11 @@ class _LocationPageState extends State<LocationPage> {
       });
       return;
     }
-
     setState(() {
       _saving = true;
       _error = null;
       _statusMessage = null;
     });
-
     final settings = context.read<SettingsProvider>();
     final matched = _matchDistrict(lat, lon);
     final ok = await settings.setLocation(
@@ -133,7 +119,6 @@ class _LocationPageState extends State<LocationPage> {
       longitude: lon,
       label: matched?.label,
     );
-
     if (!mounted) return;
     final notice = matched != null
         ? 'Location saved to ${matched.name}'
@@ -147,7 +132,6 @@ class _LocationPageState extends State<LocationPage> {
       _error = ok ? null : settings.lastError;
       _statusMessage = ok ? notice : null;
     });
-
     if (ok) {
       _latController.text = _trim(lat.toString());
       _lonController.text = _trim(lon.toString());
@@ -183,7 +167,6 @@ class _LocationPageState extends State<LocationPage> {
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final type = context.type;
-
     return ElaraSubPage(
       title: 'Location',
       subtitle:
@@ -199,12 +182,12 @@ class _LocationPageState extends State<LocationPage> {
               onChanged: _saving
                   ? null
                   : (value) => setState(() {
-                        _division = value;
-                        _district = null;
-                        _latController.clear();
-                        _lonController.clear();
-                        _statusMessage = null;
-                      }),
+                      _division = value;
+                      _district = null;
+                      _latController.clear();
+                      _lonController.clear();
+                      _statusMessage = null;
+                    }),
             ),
             _DistrictField(
               division: _division,
@@ -320,11 +303,9 @@ class _CoordinateField extends StatelessWidget {
     required this.controller,
     required this.hint,
   });
-
   final String label;
   final TextEditingController controller;
   final String hint;
-
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
@@ -381,18 +362,14 @@ class _CoordinateField extends StatelessWidget {
   }
 }
 
-/// The eight divisions, presented as a clean row inside [ElaraGlassGroup].
 class _DivisionField extends StatelessWidget {
   const _DivisionField({required this.value, required this.onChanged});
-
   final String value;
   final ValueChanged<String>? onChanged;
-
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final type = context.type;
-
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: DropdownButtonFormField<String>(
@@ -422,7 +399,6 @@ class _DivisionField extends StatelessWidget {
   }
 }
 
-/// The districts of the chosen division. Choosing one saves immediately.
 class _DistrictField extends StatelessWidget {
   const _DistrictField({
     required this.division,
@@ -430,19 +406,16 @@ class _DistrictField extends StatelessWidget {
     required this.enabled,
     required this.onChanged,
   });
-
   final String division;
   final District? value;
   final bool enabled;
   final ValueChanged<District> onChanged;
-
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final type = context.type;
     final districts = districtsOf(division);
     final selected = districts.any((d) => d.name == value?.name) ? value : null;
-
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: DropdownButtonFormField<District>(

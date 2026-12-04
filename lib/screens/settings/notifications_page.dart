@@ -1,22 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-
 import '../../providers/settings_provider.dart';
 import '../../services/notification_service.dart';
 import '../../theme/elara_theme.dart';
 import '../../widgets/primitives.dart';
 import '../../widgets/sub_page.dart';
 
-/// Every reminder Elara can send, on one page.
-///
-/// The master switch gates the five below it. They keep their stored values
-/// while it is off, so turning it back on restores the choices rather than
-/// resetting them — which is what a switch that looked disabled used to do in
-/// practice, because a user who turns the master off and on again has not asked
-/// to lose their settings.
 class NotificationsPage extends StatelessWidget {
   const NotificationsPage({super.key});
-
   static Route<void> route(BuildContext context) {
     return MaterialPageRoute<void>(builder: (_) => const NotificationsPage());
   }
@@ -26,13 +17,10 @@ class NotificationsPage extends StatelessWidget {
     final settings = context.watch<SettingsProvider>();
     final type = context.type;
     final tokens = context.elara;
-
     Future<void> apply(Future<bool> Function(bool) setter, bool value) async {
       await setter(value);
       if (!context.mounted) return;
-      // A reminder switched off here keeps its queued alarms until the app is
-      // next resumed, which for a privacy switch is the difference between
-      // "off" and "off tomorrow".
+
       await context.read<NotificationRescheduler>().reschedule();
     }
 
@@ -119,20 +107,16 @@ class _ToggleRow extends StatelessWidget {
     required this.onChanged,
     this.enabled = true,
   });
-
   final String label;
   final String subtitle;
   final bool value;
   final Future<void> Function(bool value) onChanged;
   final bool enabled;
-
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final type = context.type;
-
     final isOn = enabled && value;
-
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: ElaraSpacing.sm),
       child: Row(

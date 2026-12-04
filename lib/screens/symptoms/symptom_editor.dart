@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-
 import '../../data/date_keys.dart';
 import '../../data/models/symptom.dart';
 import '../../providers/symptoms_provider.dart';
@@ -8,10 +7,6 @@ import '../../theme/elara_theme.dart';
 import '../../widgets/icons.dart';
 import '../../widgets/primitives.dart';
 
-/// The glyph for each symptom.
-///
-/// One icon per kind, at one size, used in the logger, the list and the calendar
-/// markers, so a symptom is recognisable before its label is read.
 IconData iconForSymptom(SymptomKind kind) {
   switch (kind) {
     case SymptomKind.cramps:
@@ -33,12 +28,6 @@ IconData iconForSymptom(SymptomKind kind) {
   }
 }
 
-/// Logs or edits one symptom on one day.
-///
-/// Optional and light: the sheet opens defaulted to today and to the kind that
-/// was tapped, takes a severity on three buttons, and closes. Nothing is
-/// required, nothing is scored, and the wording never suggests a cause — a
-/// headache is a headache, not evidence about a phase.
 class SymptomEditor extends StatefulWidget {
   const SymptomEditor({
     super.key,
@@ -47,11 +36,9 @@ class SymptomEditor extends StatefulWidget {
     this.initialKind,
   });
 
-  /// Edits this row instead of creating one.
   final Symptom? existing;
   final DateTime? initialDate;
   final SymptomKind? initialKind;
-
   static Future<void> show(
     BuildContext context, {
     Symptom? existing,
@@ -80,15 +67,12 @@ class _SymptomEditorState extends State<SymptomEditor> {
   late int _severity;
   late final TextEditingController _note;
   String? _error;
-
   bool get _editing => widget.existing != null;
-
   @override
   void initState() {
     super.initState();
     final existing = widget.existing;
-    _date = existing?.date ??
-        dateOnly(widget.initialDate ?? DateTime.now());
+    _date = existing?.date ?? dateOnly(widget.initialDate ?? DateTime.now());
     _kind = existing?.kind ?? widget.initialKind ?? SymptomKind.cramps;
     _severity = existing?.severity ?? 2;
     _note = TextEditingController(text: existing?.note ?? '');
@@ -105,8 +89,7 @@ class _SymptomEditorState extends State<SymptomEditor> {
     final picked = await showDatePicker(
       context: context,
       initialDate: _date,
-      // A symptom is something that has happened. Logging one for a future day
-      // would turn a record into a prediction.
+
       firstDate: today.subtract(const Duration(days: 365)),
       lastDate: today,
       helpText: 'Which day?',
@@ -143,7 +126,6 @@ class _SymptomEditorState extends State<SymptomEditor> {
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final type = context.type;
-
     return SafeArea(
       child: ConstrainedBox(
         constraints: BoxConstraints(
@@ -173,7 +155,6 @@ class _SymptomEditorState extends State<SymptomEditor> {
               ),
               const SizedBox(height: ElaraSpacing.lg),
 
-              // ---- day
               ElaraListRow(
                 title: _formatDate(_date),
                 subtitle: 'Tap to change the day',
@@ -181,7 +162,6 @@ class _SymptomEditorState extends State<SymptomEditor> {
                 onTap: _pickDate,
               ),
               const Hairline(margin: 0),
-
               const SizedBox(height: ElaraSpacing.md),
               ElaraOverline('What'),
               const SizedBox(height: ElaraSpacing.sm),
@@ -198,7 +178,6 @@ class _SymptomEditorState extends State<SymptomEditor> {
                     ),
                 ],
               ),
-
               const SizedBox(height: ElaraSpacing.lg),
               ElaraOverline(_kind.isFlow ? 'How heavy' : 'How bad'),
               const SizedBox(height: ElaraSpacing.sm),
@@ -217,7 +196,6 @@ class _SymptomEditorState extends State<SymptomEditor> {
                     ),
                 ],
               ),
-
               const SizedBox(height: ElaraSpacing.lg),
               TextField(
                 controller: _note,
@@ -234,12 +212,8 @@ class _SymptomEditorState extends State<SymptomEditor> {
               ),
               if (_error != null) ...[
                 const SizedBox(height: ElaraSpacing.xs),
-                Text(
-                  _error!,
-                  style: type.caption(tokens.dangerText),
-                ),
+                Text(_error!, style: type.caption(tokens.dangerText)),
               ],
-
               const SizedBox(height: ElaraSpacing.md),
               Row(
                 children: [
@@ -277,10 +251,19 @@ class _SymptomEditorState extends State<SymptomEditor> {
   }
 
   static const List<String> _months = [
-    'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December',
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
   ];
-
   static String _formatDate(DateTime date) {
     final today = dateOnly(DateTime.now());
     if (date == today) return 'Today, ${date.day} ${_months[date.month - 1]}';

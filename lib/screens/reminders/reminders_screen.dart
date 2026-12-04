@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-
 import '../../data/date_keys.dart';
 import '../../data/models/care_reminder.dart';
 import '../../providers/reminders_provider.dart';
@@ -10,21 +9,11 @@ import '../../widgets/primitives.dart';
 import 'care_reminder_editor.dart';
 import '../../widgets/elara_route.dart';
 
-/// Everything planned, in date order.
-///
-/// Deliberately a list rather than a planner: no streaks, no completion rate, no
-/// "you have 3 things overdue" score. A reminder that passed is shown as past,
-/// and can be ticked or removed without ceremony.
 class RemindersScreen extends StatelessWidget {
   const RemindersScreen({super.key});
 
-  /// The route this screen is pushed with.
-  ///
-  /// It takes a [BuildContext] because the transition depends on the
-  /// platform's animation setting, which is read at push time.
   static Route<void> route(BuildContext context) =>
       elaraRoute<void>(context, const RemindersScreen(), name: 'reminders');
-
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
@@ -34,10 +23,8 @@ class RemindersScreen extends StatelessWidget {
     final all = provider.all;
     final pending = all.where((r) => !r.done).toList();
     final done = all.where((r) => r.done).toList();
-
     final past = pending.where((r) => r.date.isBefore(today)).toList();
     final upcoming = pending.where((r) => !r.date.isBefore(today)).toList();
-
     return Scaffold(
       appBar: AppBar(title: const Text('Care reminders')),
       floatingActionButton: FloatingActionButton.extended(
@@ -63,7 +50,6 @@ class RemindersScreen extends StatelessWidget {
                   style: type.caption(tokens.textSecondaryStrong),
                 ),
                 const SizedBox(height: ElaraSpacing.lg),
-
                 if (all.isEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: ElaraSpacing.xl),
@@ -83,7 +69,6 @@ class RemindersScreen extends StatelessWidget {
                       ],
                     ),
                   ),
-
                 if (past.isNotEmpty) ...[
                   const ElaraOverline('Past'),
                   const SizedBox(height: ElaraSpacing.xs),
@@ -94,7 +79,6 @@ class RemindersScreen extends StatelessWidget {
                     ),
                   const SizedBox(height: ElaraSpacing.lg),
                 ],
-
                 if (upcoming.isNotEmpty) ...[
                   const ElaraOverline('Coming up'),
                   const SizedBox(height: ElaraSpacing.xs),
@@ -105,7 +89,6 @@ class RemindersScreen extends StatelessWidget {
                     ),
                   const SizedBox(height: ElaraSpacing.lg),
                 ],
-
                 if (done.isNotEmpty) ...[
                   const ElaraOverline('Done'),
                   const SizedBox(height: ElaraSpacing.xs),
@@ -137,7 +120,6 @@ class RemindersScreen extends StatelessWidget {
     'Nov',
     'Dec',
   ];
-
   static String _upcomingLabel(DateTime date, DateTime today) {
     if (date == today) return 'Today';
     if (date == today.add(const Duration(days: 1))) return 'Tomorrow';
@@ -152,15 +134,12 @@ class RemindersScreen extends StatelessWidget {
 
 class _ReminderRow extends StatelessWidget {
   const _ReminderRow({required this.reminder, required this.dateLabel});
-
   final CareReminder reminder;
   final String dateLabel;
-
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final provider = context.read<RemindersProvider>();
-
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [

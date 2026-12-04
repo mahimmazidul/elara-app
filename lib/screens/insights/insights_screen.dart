@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-
 import '../../data/database_helper.dart';
 import '../../data/models/climate_snapshot.dart';
 import '../../providers/cycle_provider.dart';
@@ -13,22 +12,8 @@ import 'heat_cycle_page.dart';
 import 'insights_stats.dart';
 import 'prediction_page.dart';
 
-/// The Insights hub.
-///
-/// This was one scroll: a cycle-length chart, a mean-and-spread chart, a heat
-/// chart with phase bands across it, and a paragraph about the last prediction.
-/// Every one of those is worth having, and read in that order they answered a
-/// question nobody had asked. A reader who opens Insights usually has one of
-/// three in mind — *how regular am I*, *how sure is this date*, *does the heat
-/// have anything to do with it* — and had to scroll past two charts to reach the
-/// one that answered it.
-///
-/// So the tab is now a hub, in the same shape as Settings: three subjects, each
-/// with the line that tells you what is inside, and a page behind it holding
-/// only that subject. Nothing was removed.
 class InsightsScreen extends StatefulWidget {
   const InsightsScreen({super.key});
-
   @override
   State<InsightsScreen> createState() => _InsightsScreenState();
 }
@@ -36,7 +21,6 @@ class InsightsScreen extends StatefulWidget {
 class _InsightsScreenState extends State<InsightsScreen> {
   List<ClimateSnapshot>? _climateHistory;
   bool _loadingHistory = true;
-
   @override
   void initState() {
     super.initState();
@@ -64,12 +48,10 @@ class _InsightsScreenState extends State<InsightsScreen> {
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final type = context.type;
-
     final cycles = context.watch<CycleProvider>();
     final prediction = context.watch<PredictionProvider>();
     final lengths = cycles.completedLengths;
     final points = InsightsStats.heatPoints(_climateHistory);
-
     return RefreshIndicator(
       color: tokens.accent,
       backgroundColor: tokens.bgCard,
@@ -87,7 +69,6 @@ class _InsightsScreenState extends State<InsightsScreen> {
             style: type.caption(tokens.textSecondaryStrong),
           ),
           const SizedBox(height: ElaraSpacing.xl),
-
           const _GroupLabel('Her cycles'),
           ElaraGlassGroup(
             children: [
@@ -108,7 +89,6 @@ class _InsightsScreenState extends State<InsightsScreen> {
               ),
             ],
           ),
-
           const SizedBox(height: ElaraSpacing.xl),
           const _GroupLabel('The estimate'),
           ElaraGlassGroup(
@@ -122,7 +102,6 @@ class _InsightsScreenState extends State<InsightsScreen> {
               ),
             ],
           ),
-
           const SizedBox(height: ElaraSpacing.xl),
           const _GroupLabel('Around her'),
           ElaraGlassGroup(
@@ -141,7 +120,6 @@ class _InsightsScreenState extends State<InsightsScreen> {
               ),
             ],
           ),
-
           const SizedBox(height: ElaraSpacing.xl),
           Text(
             'Everything here is computed on this phone from the dates she has '
@@ -154,8 +132,6 @@ class _InsightsScreenState extends State<InsightsScreen> {
     );
   }
 
-  /// One line about the estimate, phrased so that having no forecast reads as a
-  /// choice rather than a failure.
   String _predictionSummary(BuildContext context) {
     final prediction = context.watch<PredictionProvider>();
     final result = prediction.result;
@@ -168,12 +144,9 @@ class _InsightsScreenState extends State<InsightsScreen> {
   }
 }
 
-/// A small heading above a group of rows, matching the settings hub.
 class _GroupLabel extends StatelessWidget {
   const _GroupLabel(this.text);
-
   final String text;
-
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;

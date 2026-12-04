@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
-
 import '../../data/models/consent_record.dart';
 import '../../providers/consent_provider.dart';
 import '../../providers/cycle_provider.dart';
@@ -14,32 +13,14 @@ import '../../theme/elara_theme.dart';
 import '../../widgets/primitives.dart';
 import '../../widgets/icons.dart';
 
-/// The "Privacy and data" card behind Settings: consent, export, restore, delete.
-///
-/// Kept in its own file because it is the one part of the app whose job is to
-/// let the user take things away, and that deserves to be readable on its own.
-///
-/// Three design rules, all of them about not making the destructive or the
-/// revealing path the easy one by accident:
-///
-///  * **Export is always encrypted** and the passphrase is never stored, so the
-///    file is only as exposed as the user's choice of where to put it.
-///  * **Restore replaces, and says so first.** The confirmation names the number
-///    of periods currently stored, so nobody overwrites a year of history by
-///    accident.
-///  * **Deletion is behind a typed confirmation.** It removes the cycles, the
-///    settings and the consent record, and it is the only control here that
-///    cannot be undone from inside the app.
 class PrivacyDataSection extends StatefulWidget {
   const PrivacyDataSection({super.key});
-
   @override
   State<PrivacyDataSection> createState() => _PrivacyDataSectionState();
 }
 
 class _PrivacyDataSectionState extends State<PrivacyDataSection> {
   bool _working = false;
-
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
@@ -47,12 +28,10 @@ class _PrivacyDataSectionState extends State<PrivacyDataSection> {
     final consent = context.watch<ConsentProvider>();
     final cycles = context.watch<CycleProvider>();
     final settings = context.watch<SettingsProvider>();
-
     return ElaraGlass(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // ---- consent status
           Row(
             children: [
               Expanded(
@@ -74,16 +53,7 @@ class _PrivacyDataSectionState extends State<PrivacyDataSection> {
             style: type.caption(tokens.textSecondaryStrong),
           ),
           const SizedBox(height: ElaraSpacing.md),
-          // The action states what it does, in full, and then the control that
-          // does it is a single short label.
-          //
-          // It used to be an outlined button carrying the entire sentence,
-          // centred, inside a full-width box. The sentence wrapped after
-          // "delete", so the second line held one word with empty space either
-          // side of it, and an outlined control is the visual language of a
-          // secondary action — which this is not. The label above is the
-          // sentence; the button is filled, one line, and unmistakably the
-          // destructive one.
+
           Text(
             'Withdraw consent and delete everything',
             style: type.bodyStrong(tokens.dangerText, size: 14),
@@ -117,10 +87,8 @@ class _PrivacyDataSectionState extends State<PrivacyDataSection> {
               ),
             ),
           ),
-
           const _Hairline(),
 
-          // ---- notification privacy
           Text(
             'Notification privacy',
             style: type.subtitle(tokens.textPrimary, size: 14),
@@ -149,8 +117,7 @@ class _PrivacyDataSectionState extends State<PrivacyDataSection> {
                       .read<SettingsProvider>()
                       .setNotifyPreviewDetails(value);
                   if (!context.mounted) return;
-                  // Rebuild the schedule so text already queued under the old
-                  // choice is replaced rather than shown tomorrow morning.
+
                   await _reschedule(context);
                 },
                 activeTrackColor: tokens.accent,
@@ -166,10 +133,8 @@ class _PrivacyDataSectionState extends State<PrivacyDataSection> {
             'private, so the text stays off the lock screen either way.',
             style: type.caption(tokens.textSecondaryStrong),
           ),
-
           const _Hairline(),
 
-          // ---- backup
           Text('Backup', style: type.subtitle(tokens.textPrimary, size: 14)),
           const SizedBox(height: 2),
           Text(
@@ -197,10 +162,8 @@ class _PrivacyDataSectionState extends State<PrivacyDataSection> {
               ),
             ],
           ),
-
           const _Hairline(),
 
-          // ---- the limit, stated rather than implied
           Text(
             'On this phone',
             style: type.subtitle(tokens.textPrimary, size: 14),
@@ -236,21 +199,17 @@ class _PrivacyDataSectionState extends State<PrivacyDataSection> {
     };
   }
 
-  // ------------------------------------------------------------- operations --
-
   Future<void> _export(BuildContext context) async {
     final passphrase = await showDialog<String>(
       context: context,
       builder: (_) => const _PassphraseDialog(),
     );
     if (passphrase == null || !context.mounted) return;
-
     setState(() => _working = true);
     final backup = context.read<BackupService>();
     try {
       final contents = await backup.exportToString(passphrase: passphrase);
       if (!context.mounted) return;
-
       final name = 'elara-backup-${_formatFileDate(DateTime.now())}.elara.txt';
       await SharePlus.instance.share(
         ShareParams(
@@ -285,7 +244,6 @@ class _PrivacyDataSectionState extends State<PrivacyDataSection> {
     );
     if (restored != true || !context.mounted) return;
 
-    // Everything derived from the old history is stale now.
     await context.read<CycleProvider>().load();
     if (!context.mounted) return;
     await context.read<PredictionProvider>().refresh();
@@ -296,14 +254,11 @@ class _PrivacyDataSectionState extends State<PrivacyDataSection> {
   }
 
   Future<void> _revoke(BuildContext context) async {
-    // Capture everything the operation needs before the first await, so no
-    // BuildContext is used across an async gap.
     final consent = context.read<ConsentProvider>();
     final cycles = context.read<CycleProvider>();
     final settings = context.read<SettingsProvider>();
     final rescheduler = context.read<NotificationRescheduler>();
     final messenger = ScaffoldMessenger.of(context);
-
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (_) => const _TypedConfirmDialog(
@@ -318,20 +273,13 @@ class _PrivacyDataSectionState extends State<PrivacyDataSection> {
       ),
     );
     if (confirmed != true || !mounted) return;
-
     setState(() => _working = true);
 
-    // Cancel reminders first: a queued notification can still fire between the
-    // wipe and the next resume, and it would name a cycle that no longer exists.
     try {
       await rescheduler.reschedule();
-    } catch (_) {
-      // Scheduling must never block a deletion the user asked for.
-    }
-
+    } catch (_) {}
     final ok = await consent.revoke();
     if (!mounted) return;
-
     if (!ok) {
       setState(() => _working = false);
       messenger.showSnackBar(
@@ -340,21 +288,16 @@ class _PrivacyDataSectionState extends State<PrivacyDataSection> {
       return;
     }
 
-    // Re-read the emptied database so the app is consistent if consent is
-    // granted again without a restart.
     await cycles.load();
     await settings.load();
     if (!mounted) return;
     setState(() => _working = false);
   }
 
-  /// Cancels everything queued, then rebuilds the schedule from current data.
   Future<void> _reschedule(BuildContext context) async {
     try {
       await context.read<NotificationRescheduler>().reschedule();
-    } catch (_) {
-      // A scheduling failure must not block a deletion or a restore.
-    }
+    } catch (_) {}
   }
 
   static void _snack(BuildContext context, String message) {
@@ -396,10 +339,8 @@ class _PrivacyDataSectionState extends State<PrivacyDataSection> {
 
 class _StatusPill extends StatelessWidget {
   const _StatusPill({required this.label, required this.good});
-
   final String label;
   final bool good;
-
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
@@ -425,7 +366,6 @@ class _StatusPill extends StatelessWidget {
 
 class _Hairline extends StatelessWidget {
   const _Hairline();
-
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -436,11 +376,8 @@ class _Hairline extends StatelessWidget {
   }
 }
 
-/// Asks for a passphrase twice, because a backup locked with a typo is a backup
-/// nobody can open, and there is no reset.
 class _PassphraseDialog extends StatefulWidget {
   const _PassphraseDialog();
-
   @override
   State<_PassphraseDialog> createState() => _PassphraseDialogState();
 }
@@ -450,7 +387,6 @@ class _PassphraseDialogState extends State<_PassphraseDialog> {
   final _confirm = TextEditingController();
   bool _obscure = true;
   String? _error;
-
   @override
   void dispose() {
     _pass.dispose();
@@ -478,7 +414,6 @@ class _PassphraseDialogState extends State<_PassphraseDialog> {
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final type = context.type;
-
     return AlertDialog(
       backgroundColor: tokens.bgCard,
       surfaceTintColor: tokens.transparent,
@@ -548,9 +483,7 @@ class _PassphraseDialogState extends State<_PassphraseDialog> {
         fillColor: tokens.bgPrimary,
         suffixIcon: IconButton(
           icon: Icon(
-            _obscure
-                ? ElaraIcons.reveal
-                : ElaraIcons.hide,
+            _obscure ? ElaraIcons.reveal : ElaraIcons.hide,
             size: 18,
             color: tokens.textSecondaryStrong,
           ),
@@ -570,10 +503,8 @@ class _PassphraseDialogState extends State<_PassphraseDialog> {
   }
 }
 
-/// Paste a backup, decrypt it, look at what it holds, and only then apply it.
 class _RestoreDialog extends StatefulWidget {
   const _RestoreDialog();
-
   @override
   State<_RestoreDialog> createState() => _RestoreDialogState();
 }
@@ -584,7 +515,6 @@ class _RestoreDialogState extends State<_RestoreDialog> {
   RestorePreview? _preview;
   String? _error;
   bool _busy = false;
-
   @override
   void dispose() {
     _contents.dispose();
@@ -626,7 +556,6 @@ class _RestoreDialogState extends State<_RestoreDialog> {
   Future<void> _apply() async {
     final preview = _preview;
     if (preview == null) return;
-
     setState(() => _busy = true);
     final backup = context.read<BackupService>();
     try {
@@ -653,7 +582,6 @@ class _RestoreDialogState extends State<_RestoreDialog> {
     final tokens = context.elara;
     final type = context.type;
     final preview = _preview;
-
     return AlertDialog(
       backgroundColor: tokens.bgCard,
       surfaceTintColor: tokens.transparent,
@@ -784,8 +712,6 @@ class _RestoreDialogState extends State<_RestoreDialog> {
   }
 }
 
-/// A confirmation that requires typing a word, for the operations that cannot
-/// be undone.
 class _TypedConfirmDialog extends StatefulWidget {
   const _TypedConfirmDialog({
     required this.title,
@@ -793,12 +719,10 @@ class _TypedConfirmDialog extends StatefulWidget {
     required this.word,
     required this.action,
   });
-
   final String title;
   final String message;
   final String word;
   final String action;
-
   @override
   State<_TypedConfirmDialog> createState() => _TypedConfirmDialogState();
 }
@@ -806,7 +730,6 @@ class _TypedConfirmDialog extends StatefulWidget {
 class _TypedConfirmDialogState extends State<_TypedConfirmDialog> {
   final _controller = TextEditingController();
   bool _matches = false;
-
   @override
   void initState() {
     super.initState();
@@ -826,7 +749,6 @@ class _TypedConfirmDialogState extends State<_TypedConfirmDialog> {
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final type = context.type;
-
     return AlertDialog(
       backgroundColor: tokens.bgCard,
       surfaceTintColor: tokens.transparent,

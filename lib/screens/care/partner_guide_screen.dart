@@ -1,26 +1,14 @@
 import 'package:material_ui/material_ui.dart';
-
 import '../../data/partner_phases.dart';
 import '../../theme/elara_theme.dart';
 import '../../widgets/icons.dart';
 import '../../widgets/primitives.dart';
 import '../../widgets/sub_page.dart';
 
-/// The partner phase guide.
-///
-/// On the Today tab, the suitable [PhaseGuideCard] for the active phase is
-/// rendered directly inline after the hero estimate. When opened as a sub-page
-/// (for example before any cycle is recorded), it lets the reader view one
-/// phase at a time or browse the cycle with natural, conversational notes.
 class PartnerGuideScreen extends StatelessWidget {
   const PartnerGuideScreen({super.key, this.currentPhaseKey});
-
   final String? currentPhaseKey;
-
-  static Route<void> route(
-    BuildContext context, {
-    String? currentPhaseKey,
-  }) {
+  static Route<void> route(BuildContext context, {String? currentPhaseKey}) {
     return MaterialPageRoute<void>(
       builder: (_) => PartnerGuideScreen(currentPhaseKey: currentPhaseKey),
     );
@@ -34,7 +22,6 @@ class PartnerGuideScreen extends StatelessWidget {
     final hasCurrentPhase = phases.any(
       (phase) => phase.phaseKey == currentPhaseKey,
     );
-
     return ElaraSubPage(
       title: 'What helps, by phase',
       children: [
@@ -75,28 +62,20 @@ class PartnerGuideScreen extends StatelessWidget {
   }
 }
 
-/// Renders the practical partner guide for a single [PartnerPhase].
-///
-/// Shown directly on the Today tab for the currently active phase so the user
-/// sees the relevant phase guidance right below the period estimate instead of
-/// opening a separate multi-phase page.
 class PhaseGuideCard extends StatelessWidget {
   const PhaseGuideCard({
     super.key,
     required this.phase,
     this.isCurrent = false,
   });
-
   final PartnerPhase phase;
   final bool isCurrent;
-
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final type = context.type;
     final fill = tokens.phaseFill(phase.phaseKey);
     final text = tokens.phaseText(phase.phaseKey);
-
     return ElaraCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -129,10 +108,7 @@ class PhaseGuideCard extends StatelessWidget {
           const SizedBox(height: 2),
           Text(phase.aka, style: type.caption(text)),
           const SizedBox(height: ElaraSpacing.sm),
-          Text(
-            phase.whatHappens,
-            style: type.body(tokens.textSecondaryStrong),
-          ),
+          Text(phase.whatHappens, style: type.body(tokens.textSecondaryStrong)),
           const SizedBox(height: ElaraSpacing.md),
           _ListBlock(
             title: 'Do',
@@ -184,17 +160,14 @@ class _ListBlock extends StatelessWidget {
     required this.marker,
     required this.markerColour,
   });
-
   final String title;
   final List<String> items;
   final IconData marker;
   final Color markerColour;
-
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final type = context.type;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -213,11 +186,7 @@ class _ListBlock extends StatelessWidget {
                     padding: const EdgeInsets.only(top: 3),
                     child: Align(
                       alignment: Alignment.topCenter,
-                      child: Icon(
-                        marker,
-                        size: 16,
-                        color: markerColour,
-                      ),
+                      child: Icon(marker, size: 16, color: markerColour),
                     ),
                   ),
                 ),

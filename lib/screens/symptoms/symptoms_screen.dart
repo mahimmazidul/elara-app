@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-
 import '../../data/date_keys.dart';
 import '../../data/models/symptom.dart';
 import '../../providers/symptoms_provider.dart';
@@ -10,40 +9,22 @@ import '../../widgets/primitives.dart';
 import 'symptom_editor.dart';
 import '../../widgets/elara_route.dart';
 
-/// The symptom log.
-///
-/// Deliberately sparse. There is no streak, no daily prompt, no percentage of
-/// days logged, and no "you haven't logged anything in three days" — all of
-/// those would turn an optional note into an obligation. A day with nothing
-/// recorded simply does not appear.
-///
-/// The list is grouped by day, newest first, because the useful question is "how
-/// has this week been", not "what is the all-time count".
 class SymptomsScreen extends StatelessWidget {
   const SymptomsScreen({super.key});
 
-  /// The route this screen is pushed with.
-  ///
-  /// It takes a [BuildContext] because the transition depends on the
-  /// platform's animation setting, which is read at push time: when the
-  /// setting asks for animations to be removed, the screen arrives with no
-  /// transition at all.
   static Route<void> route(BuildContext context) =>
       elaraRoute<void>(context, const SymptomsScreen(), name: 'symptoms');
-
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final type = context.type;
     final symptoms = context.watch<SymptomsProvider>();
-
     final byDay = <DateTime, List<Symptom>>{};
     for (final symptom in symptoms.recent) {
       final day = dateOnly(symptom.date);
       byDay.putIfAbsent(day, () => []).add(symptom);
     }
     final days = byDay.keys.toList()..sort((a, b) => b.compareTo(a));
-
     return Scaffold(
       backgroundColor: tokens.bgPrimary,
       appBar: AppBar(
@@ -51,7 +32,6 @@ class SymptomsScreen extends StatelessWidget {
         backgroundColor: tokens.bgPrimary,
       ),
       body: ListView(
-        // An AppBar already sits below the status bar.
         padding: ElaraSpacing.pageInsets(context, underStatusBar: false),
         children: [
           Text(
@@ -75,7 +55,6 @@ class SymptomsScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: ElaraSpacing.xl),
-
           if (days.isEmpty)
             Text(
               'Nothing recorded. That is a perfectly ordinary state for this '
@@ -98,7 +77,6 @@ class SymptomsScreen extends StatelessWidget {
                 ),
               const Hairline(margin: ElaraSpacing.md),
             ],
-
           const SizedBox(height: ElaraSpacing.md),
           Text(
             'Severe or unusual pain, heavy bleeding, or a symptom that keeps '
@@ -125,7 +103,6 @@ class SymptomsScreen extends StatelessWidget {
     'November',
     'December',
   ];
-
   static String _dayLabel(DateTime day) {
     final today = dateOnly(DateTime.now());
     if (day == today) return 'Today';

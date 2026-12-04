@@ -1,12 +1,10 @@
 import 'package:elara_core/elara_core.dart' as core;
 import 'package:material_ui/material_ui.dart';
-
 import '../../data/models/climate_snapshot.dart';
 import '../../theme/elara_theme.dart';
 import '../../widgets/primitives.dart';
 import '../../widgets/icons.dart';
 
-/// Season name for display, from elara-core's four Bangladesh seasons.
 String seasonLabel(core.Season season) {
   switch (season) {
     case core.Season.winter:
@@ -20,35 +18,22 @@ String seasonLabel(core.Season season) {
   }
 }
 
-/// Heat index, PM2.5 and season for the current day.
-///
-/// The heat index is drawn in the current phase colour once it passes 38 °C,
-/// the threshold at which elara-core starts raising the environmental severity.
-/// Values that came from the seasonal table rather than a live reading are
-/// labelled "estimated" — the app should not present a seasonal average as a
-/// measurement.
 class ClimateStrip extends StatelessWidget {
   const ClimateStrip({
     super.key,
     required this.snapshot,
     required this.phaseKey,
   });
-
   final ClimateSnapshot snapshot;
   final String phaseKey;
-
   static const double heatIndexAlertThreshold = 38;
-
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final type = context.type;
-
     final isHot = snapshot.heatIndex > heatIndexAlertThreshold;
-    final heatColor =
-        isHot ? tokens.phaseText(phaseKey) : tokens.textPrimary;
+    final heatColor = isHot ? tokens.phaseText(phaseKey) : tokens.textPrimary;
     final season = seasonLabel(ClimateSnapshot.seasonFor(snapshot.date));
-
     return ElaraCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -75,9 +60,7 @@ class ClimateStrip extends StatelessWidget {
             ],
           ),
           const SizedBox(height: ElaraSpacing.md),
-          // Two measured figures side by side; the season is a word, and giving
-          // it a third narrow column forced "Post-monsoon" to break after its
-          // hyphen. It reads as a caption under the numbers instead.
+
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -112,9 +95,7 @@ class ClimateStrip extends StatelessWidget {
 
 class _Divider extends StatelessWidget {
   const _Divider({required this.color});
-
   final Color color;
-
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -134,13 +115,11 @@ class _Metric extends StatelessWidget {
     this.unit,
     this.trailing,
   });
-
   final String label;
   final String value;
   final Color valueColor;
   final String? unit;
   final Widget? trailing;
-
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
@@ -164,7 +143,7 @@ class _Metric extends StatelessWidget {
             ],
           ),
           const SizedBox(height: ElaraSpacing.xs),
-          // Season is a word, not a figure, so it uses the title style.
+
           Text.rich(
             TextSpan(
               text: value,
@@ -177,12 +156,12 @@ class _Metric extends StatelessWidget {
               ],
             ),
             style: unit == null
-                // Word values ("Post-monsoon") get a line to themselves; a
-                // single line at 15pt ellipsised the longest season name.
                 ? context.type.subtitle(valueColor, size: 14)
                 : context.type
-                    .number(valueColor, size: 20)
-                    .copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+                      .number(valueColor, size: 20)
+                      .copyWith(
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
             maxLines: unit == null ? 2 : 1,
             overflow: TextOverflow.ellipsis,
           ),

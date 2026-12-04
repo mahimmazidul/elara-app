@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-
 import '../../data/date_keys.dart';
 import '../../theme/elara_theme.dart';
 import '../../widgets/icons.dart';
@@ -12,16 +11,8 @@ import '../symptoms/symptoms_screen.dart';
 import 'package:provider/provider.dart';
 import 'day_notes.dart';
 
-/// Notes and plans: what she has recorded recently and what is coming up.
-///
-/// These were two quiet lines at the bottom of Today, which was the right
-/// weight for them and the wrong place: below the guidance, below the weather,
-/// below the calendars, on a screen that had already asked the reader to scroll
-/// twice. They are things someone came to Today to *do*, so they belong one tap
-/// from the top rather than at the end of a scroll.
 class NotesPage extends StatelessWidget {
   const NotesPage({super.key});
-
   static Route<void> route(BuildContext context) {
     return MaterialPageRoute<void>(builder: (_) => const NotesPage());
   }
@@ -30,7 +21,6 @@ class NotesPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final type = context.type;
-
     return ElaraSubPage(
       title: 'Notes and plans',
       subtitle:
@@ -40,8 +30,6 @@ class NotesPage extends StatelessWidget {
         DayNotes(),
         const SizedBox(height: ElaraSpacing.lg),
 
-        // The two full screens, reached from here so a reader who came looking
-        // for the record does not have to go back to the hub to find the log.
         ElaraGlassGroup(
           children: [
             ElaraListRow(

@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-
 import '../../data/medical_content.dart';
 import '../../providers/consent_provider.dart';
 import '../../providers/preferences_provider.dart';
@@ -22,32 +21,17 @@ import 'notifications_page.dart';
 import 'privacy_data_section.dart';
 import '../../widgets/sub_page.dart';
 
-/// The settings hub.
-///
-/// This screen used to be the settings: one scroll holding location, her cycle,
-/// preferences, symptoms, reminders, health information, appearance, six
-/// notification switches, privacy, backup and about. Nine subjects, one column,
-/// no way to jump to any of them. It was, fairly, described as too much
-/// information together.
-///
-/// It is now a list. Each row is one subject, carries the one line that tells
-/// you whether you need to open it, and opens a page holding only that subject.
-/// Settings controls stay one tap deeper. The partner guide is the exception:
-/// it belongs beside today's phase on Today, not in a settings list.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
-
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final type = context.type;
-
     final settings = context.watch<SettingsProvider>();
     final consent = context.watch<ConsentProvider>();
     final preferences = context.watch<PreferencesProvider>();
     final symptoms = context.watch<SymptomsProvider>();
     final reminders = context.watch<RemindersProvider>();
-
     return ListView(
       padding: ElaraSpacing.pageInsets(context),
       children: [
@@ -59,7 +43,6 @@ class SettingsScreen extends StatelessWidget {
         ),
         const SizedBox(height: ElaraSpacing.lg),
 
-        // ---- her cycle, first: it decides what the app is willing to say
         const _GroupLabel('Her cycle'),
         ElaraGlassGroup(
           children: [
@@ -94,7 +77,6 @@ class SettingsScreen extends StatelessWidget {
           ],
         ),
 
-        // ---- the app itself
         const SizedBox(height: ElaraSpacing.xl),
         const _GroupLabel('The app'),
         ElaraGlassGroup(
@@ -138,7 +120,6 @@ class SettingsScreen extends StatelessWidget {
           ],
         ),
 
-        // ---- what is stored, and how to get rid of it
         const SizedBox(height: ElaraSpacing.xl),
         const _GroupLabel('Data'),
         ElaraGlassGroup(
@@ -160,7 +141,6 @@ class SettingsScreen extends StatelessWidget {
             ),
           ],
         ),
-
         const SizedBox(height: ElaraSpacing.xl),
         Text(
           'Elara keeps one cycle history on this phone. Exporting a backup is '
@@ -172,12 +152,9 @@ class SettingsScreen extends StatelessWidget {
   }
 }
 
-/// A small heading above a group of rows.
 class _GroupLabel extends StatelessWidget {
   const _GroupLabel(this.text);
-
   final String text;
-
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
@@ -196,10 +173,8 @@ class _GroupLabel extends StatelessWidget {
   }
 }
 
-/// The cycle-mode choice, on its own page.
 class CycleModePage extends StatelessWidget {
   const CycleModePage({super.key});
-
   static Route<void> route(BuildContext context) {
     return MaterialPageRoute<void>(builder: (_) => const CycleModePage());
   }
@@ -217,10 +192,8 @@ class CycleModePage extends StatelessWidget {
   }
 }
 
-/// Privacy, consent, backup and deletion, on its own page.
 class PrivacyPage extends StatelessWidget {
   const PrivacyPage({super.key});
-
   static Route<void> route(BuildContext context) {
     return MaterialPageRoute<void>(builder: (_) => const PrivacyPage());
   }
@@ -235,10 +208,8 @@ class PrivacyPage extends StatelessWidget {
   }
 }
 
-/// About, on its own page.
 class AboutPage extends StatelessWidget {
   const AboutPage({super.key});
-
   static Route<void> route(BuildContext context) {
     return MaterialPageRoute<void>(builder: (_) => const AboutPage());
   }

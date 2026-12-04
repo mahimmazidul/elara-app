@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-
 import '../../providers/cycle_provider.dart';
 import '../../theme/elara_theme.dart';
 import '../../widgets/primitives.dart';
@@ -8,20 +7,10 @@ import '../../widgets/sub_page.dart';
 import 'charts.dart';
 import 'insights_stats.dart';
 
-/// How long her cycles have been, and how much they vary.
-///
-/// The two charts were stacked on the Insights tab with nothing explaining why
-/// they belong together. They belong together because they answer one question:
-/// the first is the history, the second is the uncertainty that history implies.
-/// A cycle length of 28 days means one thing with a spread of half a day and
-/// something quite different with a spread of nine.
 class CycleLengthPage extends StatelessWidget {
   const CycleLengthPage({super.key, this.startAtSpread = false});
 
-  /// Open scrolled to the spread chart, for the reader who tapped "How steady it
-  /// is" rather than "Cycle length".
   final bool startAtSpread;
-
   static Route<void> route(BuildContext context, {bool startAtSpread = false}) {
     return MaterialPageRoute<void>(
       builder: (_) => CycleLengthPage(startAtSpread: startAtSpread),
@@ -33,12 +22,8 @@ class CycleLengthPage extends StatelessWidget {
     final tokens = context.elara;
     final type = context.type;
     final lengths = context.watch<CycleProvider>().completedLengths;
-
     final spreadKey = GlobalKey();
 
-    // Scrolling to the second chart happens once, after the first frame, so the
-    // reader arrives where the row promised rather than at the top of a page
-    // they have already seen.
     if (startAtSpread) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         final target = spreadKey.currentContext;
@@ -50,7 +35,6 @@ class CycleLengthPage extends StatelessWidget {
         );
       });
     }
-
     return ElaraSubPage(
       title: 'Cycle length',
       subtitle:
@@ -67,8 +51,6 @@ class CycleLengthPage extends StatelessWidget {
         ),
         const SizedBox(height: ElaraSpacing.lg),
 
-        // The part that matters and that a chart cannot say: what the spread
-        // does to the forecast.
         ElaraGlass(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

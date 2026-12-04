@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-
 import '../../data/database_helper.dart';
 import '../../data/models/climate_snapshot.dart';
 import '../../providers/cycle_provider.dart';
@@ -11,15 +10,8 @@ import '../../widgets/sub_page.dart';
 import 'charts.dart';
 import 'insights_stats.dart';
 
-/// Heat index over the last month, with the estimated phases drawn across it.
-///
-/// The bands are estimates and the chart says so. The point of putting the two
-/// together is the question a reader actually has in a Dhaka summer — *is the
-/// week I feel worst the same week it is hottest, or is that my cycle?* — and the
-/// answer is only honest if the phase band is labelled as arithmetic.
 class HeatCyclePage extends StatefulWidget {
   const HeatCyclePage({super.key});
-
   static Route<void> route(BuildContext context) {
     return MaterialPageRoute<void>(builder: (_) => const HeatCyclePage());
   }
@@ -31,7 +23,6 @@ class HeatCyclePage extends StatefulWidget {
 class _HeatCyclePageState extends State<HeatCyclePage> {
   List<ClimateSnapshot>? _history;
   bool _loading = true;
-
   @override
   void initState() {
     super.initState();
@@ -59,7 +50,6 @@ class _HeatCyclePageState extends State<HeatCyclePage> {
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final type = context.type;
-
     final cycles = context.watch<CycleProvider>();
     final result = context.watch<PredictionProvider>().result;
     final points = InsightsStats.heatPoints(_history);
@@ -68,7 +58,6 @@ class _HeatCyclePageState extends State<HeatCyclePage> {
       cycles: cycles,
       points: points,
     );
-
     return ElaraSubPage(
       title: 'Heat and the cycle',
       subtitle:
@@ -127,7 +116,6 @@ class _HeatCyclePageState extends State<HeatCyclePage> {
 
 class _SmallSpinner extends StatelessWidget {
   const _SmallSpinner();
-
   @override
   Widget build(BuildContext context) {
     return SizedBox(

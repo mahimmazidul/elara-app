@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-
 import '../../data/medical_content.dart';
 import '../../theme/elara_theme.dart';
 import '../../widgets/icons.dart';
@@ -7,30 +6,15 @@ import '../../widgets/primitives.dart';
 import 'medical_topic_screen.dart';
 import '../../widgets/elara_route.dart';
 
-/// Background reading, kept deliberately separate from personalized care.
-///
-/// Today carries suggestions that depend on what this user has recorded, with
-/// its own evidence and caveats. This screen carries none of that: it is the
-/// same text for everybody, written from published sources, and it says so at
-/// the top before anything else.
 class MedicalScreen extends StatelessWidget {
   const MedicalScreen({super.key});
 
-  /// The route this screen is pushed with.
-  ///
-  /// It takes a [BuildContext] because the transition depends on the
-  /// platform's animation setting, which is read at push time.
-  static Route<void> route(BuildContext context) => elaraRoute<void>(
-        context,
-        const MedicalScreen(),
-        name: 'medical',
-      );
-
+  static Route<void> route(BuildContext context) =>
+      elaraRoute<void>(context, const MedicalScreen(), name: 'medical');
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final type = context.type;
-
     return Scaffold(
       appBar: AppBar(title: const Text('Health information')),
       body: SafeArea(
@@ -61,12 +45,10 @@ class MedicalScreen extends StatelessWidget {
                   style: type.caption(tokens.textSecondaryStrong),
                 ),
                 const SizedBox(height: ElaraSpacing.xl),
-
                 for (final topic in medicalTopics) ...[
                   _TopicRow(topic: topic),
                   const Hairline(margin: 0),
                 ],
-
                 const SizedBox(height: ElaraSpacing.lg),
                 Text(
                   'Sources checked $medicalSourcesChecked. Elara is not a '
@@ -86,17 +68,15 @@ class MedicalScreen extends StatelessWidget {
 
 class _TopicRow extends StatelessWidget {
   const _TopicRow({required this.topic});
-
   final MedicalTopic topic;
-
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final type = context.type;
-
     return InkWell(
       borderRadius: BorderRadius.circular(ElaraRadii.chip),
-      onTap: () => Navigator.of(context).push(MedicalTopicScreen.route(context, topic)),
+      onTap: () =>
+          Navigator.of(context).push(MedicalTopicScreen.route(context, topic)),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: ElaraSpacing.md),
         child: Row(

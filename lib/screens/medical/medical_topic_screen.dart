@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-
 import '../../data/medical_content.dart';
 import '../../theme/elara_theme.dart';
 import '../../utils/open_link.dart';
@@ -7,29 +6,20 @@ import '../../widgets/primitives.dart';
 import '../../widgets/icons.dart';
 import '../../widgets/elara_route.dart';
 
-/// One topic, read top to bottom: what it is, what is usually done, when to
-/// seek help, and where the text came from.
 class MedicalTopicScreen extends StatelessWidget {
   const MedicalTopicScreen({super.key, required this.topic});
-
   final MedicalTopic topic;
 
-  /// The route this screen is pushed with.
-  ///
-  /// It takes a [BuildContext] because the transition depends on the
-  /// platform's animation setting, which is read at push time.
   static Route<void> route(BuildContext context, MedicalTopic topic) =>
       elaraRoute<void>(
         context,
         MedicalTopicScreen(topic: topic),
         name: 'medical/${topic.id}',
       );
-
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final type = context.type;
-
     return Scaffold(
       appBar: AppBar(title: Text(topic.title, overflow: TextOverflow.ellipsis)),
       body: SafeArea(
@@ -46,12 +36,10 @@ class MedicalTopicScreen extends StatelessWidget {
                   style: type.caption(tokens.textSecondaryStrong),
                 ),
                 const SizedBox(height: ElaraSpacing.lg),
-
                 if (topic.urgentNote != null) ...[
                   _UrgentBlock(text: topic.urgentNote!),
                   const SizedBox(height: ElaraSpacing.lg),
                 ],
-
                 for (final section in topic.sections) ...[
                   ElaraOverline(section.heading),
                   const SizedBox(height: ElaraSpacing.xs),
@@ -84,8 +72,6 @@ class MedicalTopicScreen extends StatelessWidget {
                   const SizedBox(height: ElaraSpacing.lg),
                 ],
 
-                // The most useful part of the page, so it is never last and
-                // never folded away.
                 ElaraOverline(
                   'When to see a clinician',
                   color: tokens.dangerText,
@@ -118,11 +104,9 @@ class MedicalTopicScreen extends StatelessWidget {
                       ],
                     ),
                   ),
-
                 const SizedBox(height: ElaraSpacing.lg),
                 const Hairline(margin: 0),
                 const SizedBox(height: ElaraSpacing.lg),
-
                 ElaraOverline('Sources'),
                 const SizedBox(height: ElaraSpacing.xs),
                 Text(
@@ -132,7 +116,6 @@ class MedicalTopicScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: ElaraSpacing.sm),
                 for (final source in topic.sources) _SourceRow(source: source),
-
                 const SizedBox(height: ElaraSpacing.lg),
                 Text(
                   'This page is general education and is not reviewed against '
@@ -151,17 +134,13 @@ class MedicalTopicScreen extends StatelessWidget {
   }
 }
 
-/// The safety line for topics where waiting is the wrong advice.
 class _UrgentBlock extends StatelessWidget {
   const _UrgentBlock({required this.text});
-
   final String text;
-
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final type = context.type;
-
     return Container(
       padding: const EdgeInsets.all(ElaraSpacing.md),
       decoration: BoxDecoration(
@@ -181,20 +160,10 @@ class _UrgentBlock extends StatelessWidget {
   }
 }
 
-/// A reference. Tapping copies the URL — the app deliberately ships without a
-/// browser launcher, so a link that cannot open is better as selectable text
-/// and a browser than as a button that does nothing.
-///
-/// It shows the publisher and the site, not the address. A column of raw URLs
-/// with percent-escapes in it is unreadable on a phone, unmemorisable, and
-/// looks like a developer artefact that was left in the build — the reader needs
-/// to know *whose* guidance this is, and to be able to open it, and nothing more.
 class _SourceRow extends StatelessWidget {
   const _SourceRow({required this.source});
-
   final MedicalSource source;
 
-  /// The site, without the scheme or the path: "nhs.uk", "who.int".
   static String _site(String url) {
     final host = Uri.tryParse(url)?.host ?? '';
     return host.startsWith('www.') ? host.substring(4) : host;
@@ -204,7 +173,6 @@ class _SourceRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final type = context.type;
-
     return InkWell(
       borderRadius: BorderRadius.circular(ElaraRadii.chip),
       onTap: () => openLink(context, source.url),

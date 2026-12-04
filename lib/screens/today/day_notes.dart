@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-
 import '../../data/date_keys.dart';
 import '../../data/models/symptom.dart';
 import '../../providers/reminders_provider.dart';
@@ -11,19 +10,8 @@ import '../reminders/care_reminder_editor.dart';
 import '../symptoms/symptom_editor.dart';
 import '../symptoms/symptoms_screen.dart';
 
-/// The day's notes on Today: what she has mentioned recently, and what is
-/// planned for today or tomorrow.
-///
-/// Kept as two quiet lines rather than cards. Both are things the user might act
-/// on, so they belong on Today, but neither should compete with the guidance
-/// section above them — a reminder to buy a hot water bottle is not the point of
-/// the screen, it is a detail worth not forgetting.
-///
-/// Rendered only when there is something to say: an empty state here would be
-/// noise, and a day with nothing noted is normal.
 class DayNotes extends StatelessWidget {
   const DayNotes({super.key});
-
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
@@ -32,19 +20,15 @@ class DayNotes extends StatelessWidget {
     final reminders = context.watch<RemindersProvider>();
     final today = dateOnly(DateTime.now());
 
-    // Recent symptoms: today and yesterday only. A headache from last week is
-    // history, not something to act on now.
     final recent = symptoms.recent
-        .where((s) => !dateOnly(s.date).isBefore(
-              today.subtract(const Duration(days: 1)),
-            ))
+        .where(
+          (s) => !dateOnly(
+            s.date,
+          ).isBefore(today.subtract(const Duration(days: 1))),
+        )
         .toList();
-
     final planned = reminders.upcoming(days: 1);
-
     if (recent.isEmpty && planned.isEmpty) {
-      // Nothing to report, but a way in, so the feature is discoverable without
-      // being pushed.
       return Align(
         alignment: Alignment.centerLeft,
         child: Wrap(
@@ -56,7 +40,8 @@ class DayNotes extends StatelessWidget {
               label: const Text('Record a symptom'),
             ),
             TextButton.icon(
-              onPressed: () => Navigator.of(context).push(SymptomsScreen.route(context)),
+              onPressed: () =>
+                  Navigator.of(context).push(SymptomsScreen.route(context)),
               icon: const Icon(ElaraIcons.disclosure, size: 16),
               label: const Text('Symptom log'),
             ),
@@ -64,7 +49,6 @@ class DayNotes extends StatelessWidget {
         ),
       );
     }
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -140,7 +124,6 @@ class DayNotes extends StatelessWidget {
     );
   }
 
-  /// "cramps today, and fatigue yesterday" — names, not a score.
   static String _symptomLine(List<Symptom> symptoms) {
     final today = dateOnly(DateTime.now());
     final parts = <String>[];

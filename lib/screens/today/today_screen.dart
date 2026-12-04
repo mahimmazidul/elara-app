@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-
 import '../../data/partner_phases.dart';
 import '../../models/elara_result.dart';
 import '../../providers/climate_provider.dart';
@@ -28,37 +27,23 @@ import 'onboarding_card.dart';
 import 'quiet_today.dart';
 import 'weather_page.dart';
 
-/// The Today tab.
-///
-/// Three states, in order of precedence:
-///   1. no history at all -> [OnboardingCard] full screen;
-///   2. history but no forecast yet (a single recorded start, say) -> a short
-///      explanation rather than fabricated numbers;
-///   3. a forecast -> phase, countdown, climate, guidance, lunar strip.
 class TodayScreen extends StatelessWidget {
   const TodayScreen({super.key});
-
   @override
   Widget build(BuildContext context) {
     final cycles = context.watch<CycleProvider>();
     final prediction = context.watch<PredictionProvider>();
     final tokens = context.elara;
 
-    // A mode that is not predicting takes precedence over everything below,
-    // including onboarding: someone on the pill who has logged nothing yet
-    // should be told why Elara is quiet, not asked for a period start it is
-    // not going to use.
     if (!context.watch<SettingsProvider>().cycleMode.predicts) {
       return const QuietToday();
     }
-
     if (cycles.isLoading && cycles.isEmpty) {
       return const _Loading();
     }
     if (cycles.isEmpty) {
       return const OnboardingCard();
     }
-
     final result = prediction.result;
     if (result == null) {
       if (prediction.isLoading) return const _Loading();
@@ -69,7 +54,6 @@ class TodayScreen extends StatelessWidget {
                 'Log the next one when it begins.',
       );
     }
-
     return RefreshIndicator(
       color: tokens.accent,
       backgroundColor: tokens.bgCard,
@@ -86,7 +70,6 @@ class TodayScreen extends StatelessWidget {
 
 class _Loading extends StatelessWidget {
   const _Loading();
-
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
@@ -102,15 +85,12 @@ class _Loading extends StatelessWidget {
 
 class _NeedsMoreHistory extends StatelessWidget {
   const _NeedsMoreHistory({required this.message});
-
   final String message;
-
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final type = context.type;
     final latest = context.watch<CycleProvider>().latest;
-
     return ListView(
       padding: ElaraSpacing.pageInsets(context),
       children: [
@@ -161,29 +141,21 @@ class _NeedsMoreHistory extends StatelessWidget {
 
 class _TodayContent extends StatelessWidget {
   const _TodayContent({required this.result});
-
   final ElaraResult result;
-
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final type = context.type;
     final now = DateTime.now();
-
     final phaseKey = phaseKeyOf(result.phaseOrUnknown);
     final phaseLabel = result.phase == null
         ? 'Unclassified'
         : phaseLabelOf(result.phase!.phase);
-
     final preferences = context.watch<PreferencesProvider>();
     final symptoms = context.watch<SymptomsProvider>();
-
     final daysUntil = result.daysUntilNextPeriod;
     final isLate = daysUntil < 0;
 
-    // What the history itself implies about the estimate below it. Computed
-    // from the recorded starts and the returned window, and shown under the
-    // date rather than folded into it: a note is not a prediction.
     final historyNotes = HistoryQuality.notesFor(
       starts: context
           .watch<CycleProvider>()
@@ -193,9 +165,6 @@ class _TodayContent extends StatelessWidget {
       windowDays: result.windowDays,
     );
 
-    // Recomputed on every build from the stored preferences and recent
-    // symptoms, so a change made on another screen is reflected here without a
-    // cache to invalidate. It is a handful of comparisons, not a computation.
     final recommender = const CareRecommender();
     final suggestions = recommender.recommend(
       preferences: preferences.all,
@@ -203,23 +172,16 @@ class _TodayContent extends StatelessWidget {
       climate: result.environment,
       today: now,
     );
-    // The general layer is labelled with its source and shown underneath hers,
-    // or on its own when there is nothing personal yet.
+
     final general = recommender.generalFor(phaseKey);
     final activePhaseGuide = partnerPhaseFor(phaseKey);
-
     return ListView(
       padding: ElaraSpacing.pageInsets(context),
       children: [
-        // The header fades in once when the screen opens. A fade says "this is
-        // ready" without pulling the eye somewhere; a slide would do the
-        // opposite every time the tab is opened. With the platform's
-        // "Remove animations" setting on, the content is simply there.
         ElaraFadeIn(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // ---- header: date and estimated phase, one line each
               Text('Today', style: type.headline(tokens.textPrimary, size: 28)),
               const SizedBox(height: ElaraSpacing.xxs),
               Text(
@@ -230,13 +192,6 @@ class _TodayContent extends StatelessWidget {
           ),
         ),
 
-        // ---- phase and estimate: one saturated panel, then paper.
-        //
-        // The eye lands on the panel, then reads the estimate below it on
-        // paper, where a wide window is easier to take in than it is on
-        // colour. The dial is painted in the panel's own ink rather than the
-        // phase accent, because a phase-coloured sweep on the phase's own
-        // deep dye is invisible.
         const SizedBox(height: ElaraSpacing.lg),
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -264,9 +219,7 @@ class _TodayContent extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: ElaraSpacing.md),
-                  // Where today sits in the cycle, as a ring of one tick per
-                  // day: the elapsed ticks carry the ink, the dot is today,
-                  // and the moon inside is the cycle's moon, not the sky's.
+
                   Center(
                     child: PhaseDial(
                       label: phaseLabel,
@@ -299,14 +252,6 @@ class _TodayContent extends StatelessWidget {
           PhaseGuideCard(phase: activePhaseGuide, isCurrent: true),
         ],
 
-        // ---- care: the point of the screen, given the most room.
-        //
-        // Two blocks, in order of how much the evidence actually tells you
-        // about her: what she has said and reported (CareSuggestions), then
-        // elara-core's phase prompt and food ideas (ActionCards). Both are part
-        // of the same section; the hairline inside ActionCards is the only
-        // divider, because stacking cards made every suggestion look equally
-        // well founded.
         const SizedBox(height: ElaraSpacing.xl),
         ElaraSection(
           title: 'Ways to help today',
@@ -322,13 +267,6 @@ class _TodayContent extends StatelessWidget {
           ],
         ),
 
-        // ---- the rest of the day, one tap away.
-        //
-        // These three used to be the bottom half of this scroll: the day's
-        // notes, the weather, the moon and the calendars. All worth having, none
-        // of them worth scrolling past to reach. As rows with a line each, the
-        // reader can see what is behind them and decide — which is what the
-        // settings hub does, and it works for the same reason here.
         const SizedBox(height: ElaraSpacing.xl),
         const _GroupLabel('More about today'),
         ElaraGlassGroup(
@@ -357,7 +295,6 @@ class _TodayContent extends StatelessWidget {
         ),
         const SizedBox(height: ElaraSpacing.xl),
 
-        // ---- the standing caveat, last and quiet
         Text(
           'Phase and period dates are estimates from recorded history, not a '
           'medical measurement. Traditional calendars are shown for '
@@ -370,13 +307,6 @@ class _TodayContent extends StatelessWidget {
   }
 }
 
-/// The next-period estimate, stated rather than displayed.
-///
-/// This used to be a card with a 60pt numeral, which made an estimate by a
-/// statistical model the loudest thing on a screen about care. The information
-/// is the same: days remaining, the date, the window, the cycle day. It now
-/// reads as a sentence with the number inline, and the numerals stay tabular so
-/// they line up from day to day.
 class _Countdown extends StatelessWidget {
   const _Countdown({
     required this.daysUntil,
@@ -387,7 +317,6 @@ class _Countdown extends StatelessWidget {
     required this.unavailableReason,
     this.historyNotes = const [],
   });
-
   final int daysUntil;
   final bool isLate;
   final DateTime nextPeriodDate;
@@ -395,7 +324,6 @@ class _Countdown extends StatelessWidget {
   final String phaseKey;
   final String? unavailableReason;
   final List<HistoryNote> historyNotes;
-
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
@@ -404,7 +332,6 @@ class _Countdown extends StatelessWidget {
     final numberColour = isLate
         ? tokens.warningText
         : tokens.phaseText(phaseKey);
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -422,10 +349,6 @@ class _Countdown extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.baseline,
               textBaseline: TextBaseline.alphabetic,
               children: [
-                // The days remaining are the one number on this screen that
-                // changes because the user did something, so it counts to its
-                // new value rather than jumping. The count-up is skipped when
-                // the platform has asked for animations to be removed.
                 ElaraCountUp(
                   value: daysUntil.abs().toDouble(),
                   builder: (context, value) => NumberText(
@@ -454,8 +377,7 @@ class _Countdown extends StatelessWidget {
           const SizedBox(height: ElaraSpacing.xxs),
           Text(unavailableReason!, style: type.caption(muted)),
         ],
-        // Notes about the history behind the date, set apart with a hairline so
-        // they read as a remark about the estimate rather than as part of it.
+
         if (historyNotes.isNotEmpty) ...[
           const SizedBox(height: ElaraSpacing.sm),
           Container(height: 1, width: 40, color: tokens.divider),
@@ -470,7 +392,6 @@ class _Countdown extends StatelessWidget {
   }
 }
 
-/// The one line on the notes row: what is actually waiting behind it.
 String _notesSummary(BuildContext context) {
   final recent = context.watch<SymptomsProvider>().recent;
   final planned = context.watch<RemindersProvider>().upcoming(days: 1);
@@ -484,7 +405,6 @@ String _notesSummary(BuildContext context) {
   return parts.join(' · ');
 }
 
-/// The weather row: the number if there is one, and the truth if there is not.
 String _weatherSummary(ElaraResult result) {
   final snapshot = result.environment;
   final heat = snapshot.heatIndex.toStringAsFixed(0);
@@ -492,18 +412,14 @@ String _weatherSummary(ElaraResult result) {
   return '$heat\u00b0C $source · PM2.5 ${snapshot.pm25.toStringAsFixed(0)}';
 }
 
-/// The calendars row: the moon phase, which is the one value people look at.
 String _calendarsSummary(DateTime now) {
   final moon = MoonPhase.forDate(now);
   return '${moon.name} · ${moon.illuminationLabel}';
 }
 
-/// A small heading above a group of rows, matching the settings hub.
 class _GroupLabel extends StatelessWidget {
   const _GroupLabel(this.text);
-
   final String text;
-
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
@@ -536,9 +452,7 @@ const List<String> _months = [
   'November',
   'December',
 ];
-
 String _formatLongDate(DateTime date) =>
     '${date.day} ${_months[date.month - 1]} ${date.year}';
-
 String _formatShortDate(DateTime date) =>
     '${date.day} ${_months[date.month - 1].substring(0, 3)} ${date.year}';

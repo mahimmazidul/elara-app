@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-
 import '../../providers/prediction_provider.dart';
 import '../../theme/elara_theme.dart';
 import '../../widgets/icons.dart';
@@ -10,15 +9,8 @@ import '../../utils/phase_timeline.dart';
 import '../settings/location_page.dart';
 import 'climate_strip.dart';
 
-/// The day's heat index, air quality and season, and why any of it is here.
-///
-/// The strip itself was a card on Today, sitting between the guidance and the
-/// calendars, doing nothing wrong and taking a third of the screen to say two
-/// numbers. On a page, the numbers can be explained: what the heat index
-/// actually is, why Dhaka's is what it is, and what the app does with it.
 class WeatherPage extends StatelessWidget {
   const WeatherPage({super.key});
-
   static Route<void> route(BuildContext context) {
     return MaterialPageRoute<void>(builder: (_) => const WeatherPage());
   }
@@ -27,11 +19,9 @@ class WeatherPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final type = context.type;
-
     final result = context.watch<PredictionProvider>().result;
     final snapshot = result?.environment;
     final phaseKey = phaseKeyOfResult(result) ?? 'unknown';
-
     return ElaraSubPage(
       title: 'Weather and air',
       subtitle:
@@ -65,8 +55,6 @@ class WeatherPage extends StatelessWidget {
           const SizedBox(height: ElaraSpacing.lg),
         ],
 
-        // Why weather is in a cycle app at all. This is the paragraph that was
-        // missing when the strip sat on Today unannounced.
         ElaraGlass(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
