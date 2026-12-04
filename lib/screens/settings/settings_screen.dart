@@ -143,8 +143,8 @@ class SettingsScreen extends StatelessWidget {
         ),
         const SizedBox(height: ElaraSpacing.xl),
         Text(
-          'Elara keeps one cycle history on this phone. Exporting a backup is '
-          'how it moves to another phone, under a passphrase you choose.',
+          'Elara keeps one cycle history on this phone. A backup is how it '
+          'moves to a new phone, locked with a passphrase you pick.',
           style: type.caption(tokens.textSecondaryStrong),
         ),
       ],
@@ -184,9 +184,9 @@ class CycleModePage extends StatelessWidget {
     return const ElaraSubPage(
       title: 'Cycle mode',
       subtitle:
-          'Elara estimates a next period from recorded history. Sometimes that '
-          'estimate is not meaningful, and it is better for the app to say so '
-          'than to keep counting.',
+          'Elara estimates the next period from what\u2019s recorded. Sometimes '
+          'that estimate isn\u2019t meaningful, and the app is better off saying '
+          'so than counting anyway.',
       children: [CycleModeSection()],
     );
   }
@@ -202,7 +202,7 @@ class PrivacyPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return const ElaraSubPage(
       title: 'Privacy and data',
-      subtitle: 'What is stored, what protects it, and how to remove it.',
+      subtitle: 'What\u2019s stored, what protects it, how to remove it.',
       children: [PrivacyDataSection()],
     );
   }

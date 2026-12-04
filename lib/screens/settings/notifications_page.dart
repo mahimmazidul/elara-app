@@ -26,9 +26,7 @@ class NotificationsPage extends StatelessWidget {
 
     return ElaraSubPage(
       title: 'Notifications',
-      subtitle:
-          'Scheduled on this device by the Android alarm manager, and delivered '
-          'by the phone itself.',
+      subtitle: 'Set up on this phone and delivered by the phone itself.',
       children: [
         ElaraGlass(
           padding: const EdgeInsets.symmetric(
@@ -90,8 +88,8 @@ class NotificationsPage extends StatelessWidget {
         ),
         const SizedBox(height: ElaraSpacing.md),
         Text(
-          'With prediction switched off, the phase, period and fertile-window '
-          'reminders are not scheduled at all rather than left queued.',
+          'Turn prediction off and the phase, period and fertile-window '
+          'reminders simply aren\u2019t scheduled \u2014 they don\u2019t sit queued.',
           style: type.caption(tokens.textSecondaryStrong),
         ),
       ],

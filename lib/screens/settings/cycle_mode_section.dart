@@ -20,9 +20,9 @@ class CycleModeSection extends StatelessWidget {
       children: [
         const SectionTitle('Her cycle'),
         Text(
-          'Elara estimates a next period from recorded history. Sometimes that '
-          'estimate is not meaningful, and it is better for the app to say so '
-          'than to keep counting.',
+          'Elara estimates the next period from what\u2019s recorded. Sometimes '
+          'that estimate isn\u2019t meaningful, and the app is better off saying '
+          'so than counting anyway.',
           style: type.caption(tokens.textSecondaryStrong),
         ),
         const SizedBox(height: ElaraSpacing.sm),
@@ -38,8 +38,8 @@ class CycleModeSection extends StatelessWidget {
           detail:
               'Pills, implant, injection or a hormonal IUD. While this is set '
               'the calendar stays plain and the forecast waits. Bleeding and '
-              'symptoms are still recorded, and turning this off brings the '
-              'date back.',
+              'symptoms still get logged, and turning it off brings the date '
+              'back.',
           selected: mode == CycleMode.hormonalContraception,
           onTap: () => _set(context, CycleMode.hormonalContraception),
         ),
@@ -47,8 +47,8 @@ class CycleModeSection extends StatelessWidget {
         _ModeChoice(
           label: 'Pause prediction',
           detail:
-              'For a pregnancy, a loss, after a birth, or simply because '
-              'she would rather not be given a date.',
+              'For a pregnancy, a loss, after a birth, or just because she '
+              'would rather not be given a date.',
           selected: mode == CycleMode.paused,
           onTap: () => _set(context, CycleMode.paused),
         ),
@@ -89,8 +89,8 @@ class CycleModeSection extends StatelessWidget {
               const SizedBox(width: ElaraSpacing.sm),
               Expanded(
                 child: Text(
-                  'Reminders about a period, a fertile window or PMS are off '
-                  'while this is set. Nothing already logged is deleted.',
+                  'Period, fertile-window and PMS reminders are off while this '
+                  'is set. Nothing already logged gets deleted.',
                   style: type.caption(tokens.textSecondaryStrong),
                 ),
               ),

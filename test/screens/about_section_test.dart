@@ -175,7 +175,7 @@ void main() {
     // the app does not have, which is an argument with nobody.
     expect(find.textContaining('stays on this phone'), findsOneWidget);
     expect(
-      find.textContaining('reads the dates you record and estimates'),
+      find.textContaining('reads the dates you log and estimates'),
       findsOneWidget,
     );
   });
@@ -218,7 +218,7 @@ void main() {
     expect(find.textContaining('21.0 MB'), findsOneWidget);
     // It offers a link and says it will not install anything itself.
     expect(
-      find.textContaining('will not install this for you'),
+      find.textContaining('won\u2019t install this for you'),
       findsOneWidget,
     );
   });

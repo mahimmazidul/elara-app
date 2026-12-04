@@ -185,7 +185,7 @@ void main() {
       await pumpGate(tester);
 
       expect(find.text('One thing first'), findsOneWidget);
-      expect(find.textContaining('they have been kept'), findsOneWidget);
+      expect(find.textContaining('they\u2019ve been kept'), findsOneWidget);
       expect(find.byType(RootScaffold), findsNothing);
       // The destructive route is offered, not hidden behind a link.
       expect(find.text('Delete the records instead'), findsOneWidget);
@@ -340,7 +340,7 @@ void main() {
         findsNothing,
       );
       expect(
-        find.textContaining('Reminders say only that there is a note waiting'),
+        find.textContaining('Reminders just say a note is waiting'),
         findsOneWidget,
       );
     });

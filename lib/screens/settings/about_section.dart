@@ -190,10 +190,10 @@ class _LimitationsPanel extends StatelessWidget {
           ),
           const SizedBox(height: ElaraSpacing.xs),
           Text(
-            'Elara reads the dates you record and estimates from them; every '
-            'window it shows carries the margin it was calculated with. For '
-            'contraception, or a change that worries you, it points you to a '
-            'clinician, on the screens where it matters.',
+            'Elara reads the dates you log and estimates from them. Every '
+            'window it shows carries the margin it was worked out with. For '
+            'contraception, or anything that worries you, it points you to a '
+            'clinician where it matters.',
             style: type.caption(tokens.textSecondaryStrong),
           ),
           const SizedBox(height: ElaraSpacing.sm),
@@ -332,8 +332,8 @@ class _UpdateResultSheet extends StatelessWidget {
           ],
           const SizedBox(height: ElaraSpacing.md),
           Text(
-            'Elara will not install this for you. Android asks you to confirm '
-            'the install once the file has downloaded.',
+            'Elara won\u2019t install this for you. Android will ask you to '
+            'confirm once the file\u2019s downloaded.',
             style: type.caption(tokens.textSecondaryStrong),
           ),
           const SizedBox(height: ElaraSpacing.lg),
@@ -359,8 +359,9 @@ class _UpdateResultSheet extends StatelessWidget {
         return [
           Text(
             updates.message != null
-                ? 'You already have the latest release (${updates.message}).'
-                : 'You already have the latest release.',
+                ? 'You\u2019re already on the latest release '
+                  '(${updates.message}).'
+                : 'You\u2019re already on the latest release.',
             style: type.body(tokens.textPrimary),
           ),
           const SizedBox(height: ElaraSpacing.lg),
@@ -380,8 +381,8 @@ class _UpdateResultSheet extends StatelessWidget {
           ),
           const SizedBox(height: ElaraSpacing.sm),
           Text(
-            'Elara works offline: every screen still works without a '
-            'connection, so this changes nothing she has recorded.',
+            'Elara works offline \u2014 every screen still works without a '
+            'connection, so nothing she\u2019s recorded changes.',
             style: type.caption(tokens.textSecondaryStrong),
           ),
           const SizedBox(height: ElaraSpacing.lg),
@@ -427,7 +428,7 @@ class _AutoCheckSwitch extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Off by default. When on, Elara makes the same single '
+                      'Off by default. When it\u2019s on, Elara makes one '
                       'request each time it opens.',
                       style: type.caption(tokens.textSecondaryStrong),
                     ),

@@ -60,8 +60,8 @@ class _PrivacyDataSectionState extends State<PrivacyDataSection> {
           ),
           const SizedBox(height: 2),
           Text(
-            'Removes every recorded period, the settings and the consent '
-            'record from this phone. It cannot be undone.',
+            'Deletes every recorded period, the settings and the consent '
+            'record on this phone. This can\u2019t be undone.',
             style: type.caption(tokens.textSecondaryStrong),
           ),
           const SizedBox(height: ElaraSpacing.sm),
@@ -96,8 +96,8 @@ class _PrivacyDataSectionState extends State<PrivacyDataSection> {
           const SizedBox(height: 2),
           Text(
             settings.notifyPreviewDetails
-                ? 'Reminders can name the phase and the cycle day.'
-                : 'Reminders say only that there is a note waiting.',
+                ? 'Reminders can say the phase and which day of the cycle it is.'
+                : 'Reminders just say a note is waiting.',
             style: type.caption(tokens.textSecondaryStrong),
           ),
           const SizedBox(height: ElaraSpacing.sm),
@@ -130,7 +130,7 @@ class _PrivacyDataSectionState extends State<PrivacyDataSection> {
           const SizedBox(height: ElaraSpacing.xs),
           Text(
             'Off by default. Android is also told to treat every reminder as '
-            'private, so the text stays off the lock screen either way.',
+            'private, so the text stays off the lock screen no matter what.',
             style: type.caption(tokens.textSecondaryStrong),
           ),
           const _Hairline(),
@@ -138,8 +138,8 @@ class _PrivacyDataSectionState extends State<PrivacyDataSection> {
           Text('Backup', style: type.subtitle(tokens.textPrimary, size: 14)),
           const SizedBox(height: 2),
           Text(
-            'Exports ${_periodCount(cycles.count)} as an encrypted file. Only '
-            'the dates are included: no location, no settings.',
+            'Saves ${_periodCount(cycles.count)} to an encrypted file. Just '
+            'the dates \u2014 no location, no settings.',
             style: type.caption(tokens.textSecondaryStrong),
           ),
           const SizedBox(height: ElaraSpacing.md),
@@ -170,11 +170,11 @@ class _PrivacyDataSectionState extends State<PrivacyDataSection> {
           ),
           const SizedBox(height: 2),
           Text(
-            'The database itself is not encrypted at rest: it relies on the '
-            'phone\'s own app sandbox and device encryption. That protects it '
-            'from other apps and from a stolen, locked phone, but not from '
+            'The database on this phone isn\u2019t encrypted at rest \u2014 it '
+            'relies on the phone\u2019s own app sandbox and device encryption. '
+            'That keeps out other apps and a stolen, locked phone, but not '
             'someone holding this phone unlocked. Exports are encrypted; the '
-            'stored history is not.',
+            'stored history isn\u2019t.',
             style: type.caption(tokens.textSecondaryStrong),
           ),
         ],
@@ -185,15 +185,16 @@ class _PrivacyDataSectionState extends State<PrivacyDataSection> {
   String _consentSummary(ConsentProvider consent) {
     final record = consent.latest;
     if (record == null) {
-      return 'No decision has been recorded on this device.';
+      return 'No decision recorded on this device.';
     }
     final when = _formatDate(record.recordedAt);
     return switch (record.action) {
       ConsentAction.granted =>
         'You confirmed on $when that she knows about Elara.',
       ConsentAction.acknowledgedLegacy =>
-        'On $when you confirmed you had spoken with her about Elara. This is '
-            'your acknowledgement that you had the conversation; whether she agreed is between the two of you.',
+        'On $when you confirmed you\u2019d spoken with her about Elara. That\u2019s '
+            'your acknowledgement that the conversation happened; whether she '
+            'agreed is between the two of you.',
       ConsentAction.revoked =>
         'Consent was withdrawn on $when and the data was deleted.',
     };
@@ -266,8 +267,8 @@ class _PrivacyDataSectionState extends State<PrivacyDataSection> {
         message:
             'This deletes every recorded period, the settings and the '
             'consent record on this phone, and clears the reminder schedule. '
-            'Elara will ask again before storing anything new. It cannot be '
-            'undone.',
+            'Elara will ask again before storing anything new. This can\u2019t '
+            'be undone.',
         word: 'withdraw',
         action: 'Withdraw',
       ),
@@ -404,7 +405,7 @@ class _PassphraseDialogState extends State<_PassphraseDialog> {
       return;
     }
     if (pass != _confirm.text) {
-      setState(() => _error = 'The two passphrases do not match.');
+      setState(() => _error = 'The passphrases don\u2019t match.');
       return;
     }
     Navigator.of(context).pop(pass);
@@ -427,8 +428,9 @@ class _PassphraseDialogState extends State<_PassphraseDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'The file holds dates, so it is encrypted. Elara does not keep '
-              'this passphrase: if it is lost, the backup cannot be opened.',
+              'The file holds dates, so it\u2019s encrypted. Elara doesn\u2019t keep '
+              'this passphrase \u2014 if it\u2019s lost, the backup can\u2019t be '
+              'opened.',
               style: type.body(tokens.textSecondaryStrong),
             ),
             const SizedBox(height: ElaraSpacing.md),
@@ -596,7 +598,7 @@ class _RestoreDialogState extends State<_RestoreDialog> {
           children: [
             if (preview == null) ...[
               Text(
-                'Paste the contents of the backup file, then its passphrase.',
+                'Paste the backup file contents, then the passphrase.',
                 style: type.body(tokens.textSecondaryStrong),
               ),
               const SizedBox(height: ElaraSpacing.md),
@@ -650,11 +652,10 @@ class _RestoreDialogState extends State<_RestoreDialog> {
               const SizedBox(height: ElaraSpacing.sm),
               Text(
                 preview.existingCount == 0
-                    ? 'This phone is empty, so the restore starts from a '
-                          'clean page.'
+                    ? 'This phone is empty, so the restore starts fresh.'
                     : 'Restoring replaces the ${preview.existingCount} '
                           '${preview.existingCount == 1 ? 'period' : 'periods'} '
-                          'stored on this phone. They are not merged.',
+                          'stored on this phone. They don\u2019t merge.',
                 style: type.body(tokens.textSecondaryStrong),
               ),
             ],
