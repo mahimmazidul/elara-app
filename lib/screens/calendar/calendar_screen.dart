@@ -8,6 +8,7 @@ import '../../providers/prediction_provider.dart';
 import '../../providers/reminders_provider.dart';
 import '../../providers/symptoms_provider.dart';
 import '../../theme/elara_theme.dart';
+import '../../theme/elara_motion.dart';
 import '../../utils/phase_timeline.dart';
 import '../../widgets/phase_chip.dart';
 import '../../widgets/primitives.dart';
@@ -176,7 +177,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
             children: [
               const _WeekdayHeader(),
               const SizedBox(height: ElaraSpacing.sm),
-              _MonthGrid(
+              _MonthGridSlide(
                 cells: cells,
                 hasTimeline: timeline != null,
                 symptomDays: context.watch<SymptomsProvider>().markerDays(),
@@ -222,6 +223,134 @@ class _CalendarScreenState extends State<CalendarScreen> {
     }
     return cells;
   }
+}
+
+/// Wraps a month grid in a short slide so stepping between months reads as a
+/// change of place rather than as the old grid being replaced in one frame.
+/// The new month travels in from the side while the old one moves out the other
+/// way beneath it; the month heading above it is unchanged, so the eye has a
+/// stable anchor. With the platform's "Remove animations" setting on the grid
+/// is simply swapped.
+class _MonthGridSlide extends StatefulWidget {
+  const _MonthGridSlide({
+    required this.cells,
+    required this.hasTimeline,
+    required this.symptomDays,
+    required this.reminderDays,
+    required this.onTapDay,
+  });
+
+  final List<PhaseDay?> cells;
+  final bool hasTimeline;
+  final Set<DateTime> symptomDays;
+  final Set<DateTime> reminderDays;
+  final void Function(PhaseDay day) onTapDay;
+
+  @override
+  State<_MonthGridSlide> createState() => _MonthGridSlideState();
+}
+
+class _MonthGridSlideState extends State<_MonthGridSlide>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  /// Which grid the controller is currently sliding between: [_shown] is the
+  /// one on screen, [_incoming] is the month that is arriving. [_forward]
+  /// says which way the new month is travelling, so stepping forward and back
+  /// slide in opposite directions.
+  List<PhaseDay?>? _shown;
+  List<PhaseDay?>? _incoming;
+  bool _forward = true;
+  String? _signature;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: ElaraMotion.medium,
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final signature = _signatureFor(widget.cells);
+
+    if (ElaraMotion.reduceMotion(context) || signature == _signature) {
+      // First render, reduced motion, or the same month: nothing to animate.
+      _shown = widget.cells;
+      _incoming = null;
+      _signature = signature;
+      return _gridFrom(widget.cells);
+    }
+
+    // A different month: slide the new grid in over the old one.
+    _signature = signature;
+    final outgoing = _shown ?? widget.cells;
+    _incoming = widget.cells;
+    // Stepping to a later month travels one way; stepping back the other.
+    // A null leading cell (an empty leading slot) can only mean the grid is
+    // empty, in which case there is no direction to choose and forward is fine.
+    final incomingDate = _incoming!.firstOrNull?.date;
+    final outgoingDate = outgoing.firstOrNull?.date;
+    _forward =
+        incomingDate == null ||
+        !incomingDate.isBefore(outgoingDate ?? incomingDate);
+    if (_controller.status != AnimationStatus.completed) {
+      _controller.reset();
+    }
+    _controller.forward(from: 0);
+
+    // A small lateral shift - the month travelling across, not replacing in a
+    // frame. The old month moves the opposite way underneath.
+    final curved = CurvedAnimation(
+      parent: _controller,
+      curve: ElaraMotion.curve,
+      reverseCurve: ElaraMotion.exitCurve,
+    );
+    final dx = 36.0;
+
+    return Stack(
+      children: [
+        IgnorePointer(
+          child: SlideTransition(
+            position: Tween<Offset>(
+              begin: Offset.zero,
+              end: Offset(_forward ? -dx : dx, 0),
+            ).animate(curved),
+            child: _gridFrom(outgoing),
+          ),
+        ),
+        SlideTransition(
+          position: Tween<Offset>(
+            begin: Offset(_forward ? dx : -dx, 0),
+            end: Offset.zero,
+          ).animate(curved),
+          child: _gridFrom(_incoming!),
+        ),
+      ],
+    );
+  }
+
+  Widget _gridFrom(List<PhaseDay?> cells) => _MonthGrid(
+    cells: cells,
+    hasTimeline: widget.hasTimeline,
+    symptomDays: widget.symptomDays,
+    reminderDays: widget.reminderDays,
+    onTapDay: widget.onTapDay,
+  );
+
+  /// The first and last day plus the cell count identify a month's grid
+  /// without serialising the whole list.
+  String _signatureFor(List<PhaseDay?> cells) =>
+      '${cells.length}|${cells.firstOrNull?.date.millisecondsSinceEpoch}|'
+      '${cells.lastOrNull?.date.millisecondsSinceEpoch}';
 }
 
 class _WeekdayHeader extends StatelessWidget {
@@ -478,7 +607,6 @@ const List<String> _monthNames = [
 
 String _formatMonthYear(DateTime month) =>
     '${_monthNames[month.month - 1]} ${month.year}';
-
 
 /// Height of one calendar cell.
 ///
