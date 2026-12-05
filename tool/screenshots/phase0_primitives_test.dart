@@ -60,6 +60,7 @@ Future<void> capture(WidgetTester tester, String name) async {
       final file = File('docs/screenshots/$name.png');
       await file.parent.create(recursive: true);
       await file.writeAsBytes(data!.buffer.asUint8List());
+      // ignore: avoid_print
       print('wrote ${file.path} (${(await file.length()) ~/ 1024} KB)');
     });
   } finally {
