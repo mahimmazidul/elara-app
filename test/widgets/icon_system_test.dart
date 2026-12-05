@@ -180,6 +180,8 @@ IconData _resolve(String name) {
     'Icons.event_available_outlined': Icons.event_available_outlined,
     'Icons.chevron_left_rounded': Icons.chevron_left_rounded,
     'Icons.chevron_right_rounded': Icons.chevron_right_rounded,
+    'Icons.close_rounded': Icons.close_rounded,
+    'Icons.expand_more_rounded': Icons.expand_more_rounded,
     'Icons.healing_outlined': Icons.healing_outlined,
     'Icons.sick_outlined': Icons.sick_outlined,
     'Icons.psychology_outlined': Icons.psychology_outlined,
