@@ -651,7 +651,11 @@ void main() {
     await settle(tester);
     await tester.tap(find.byTooltip('Previous month'));
     await settle(tester);
-    await tester.tap(find.text('30'));
+    // The month slide keeps both the outgoing and incoming grids in the tree
+    // during the transition, so a day number that exists in both months is
+    // found twice. The incoming grid is the on-top Stack child, so its day is
+    // the last match and the one actually on screen.
+    await tester.tap(find.text('30').last);
     await settle(tester);
     // The sheet is capped at 85% of the screen and scrolls, so it is dragged up
     // once to bring the action guidance into the same frame as the date.

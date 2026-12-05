@@ -85,7 +85,9 @@ void main() {
           providers: [
             Provider<DatabaseHelper>.value(value: db),
             ChangeNotifierProvider<SettingsProvider>.value(value: settings),
-            ChangeNotifierProvider<PreferencesProvider>.value(value: preferences),
+            ChangeNotifierProvider<PreferencesProvider>.value(
+              value: preferences,
+            ),
             ChangeNotifierProvider<SymptomsProvider>.value(value: symptoms),
             ChangeNotifierProvider<RemindersProvider>.value(value: reminders),
             ChangeNotifierProvider<ClimateProvider>.value(value: climate),
@@ -100,8 +102,9 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('hormonal contraception explains itself and claims no date',
-      (tester) async {
+  testWidgets('hormonal contraception explains itself and claims no date', (
+    tester,
+  ) async {
     await setMode(tester, CycleMode.hormonalContraception);
     await pumpQuiet(tester);
 
@@ -130,12 +133,13 @@ void main() {
     expect(find.text('Prediction paused'), findsOneWidget);
     expect(find.textContaining('days late'), findsNothing);
     // The sentence that stops a late period being called a late period.
-    expect(find.textContaining('will not call it one'), findsOneWidget);
+    expect(find.textContaining('won\u2019t call it one'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('pausing without a stated reason still says what is happening',
-      (tester) async {
+  testWidgets('pausing without a stated reason still says what is happening', (
+    tester,
+  ) async {
     await setMode(tester, CycleMode.paused);
     await pumpQuiet(tester);
 
@@ -146,8 +150,9 @@ void main() {
     expect(find.textContaining('pregnan'), findsNothing);
   });
 
-  testWidgets('the quiet screen offers the way back, and it works',
-      (tester) async {
+  testWidgets('the quiet screen offers the way back, and it works', (
+    tester,
+  ) async {
     await setMode(tester, CycleMode.paused, reason: PauseReason.pregnancy);
     await pumpQuiet(tester);
 
@@ -162,15 +167,19 @@ void main() {
     expect(settings.pauseReason, isNull);
   });
 
-  testWidgets('care suggestions keep working while prediction is off',
-      (tester) async {
+  testWidgets('care suggestions keep working while prediction is off', (
+    tester,
+  ) async {
     await setMode(tester, CycleMode.hormonalContraception);
     await pumpQuiet(tester);
 
     // The section survives; it is the *claims* that are gone, not the help.
     expect(find.text('Ways to help today'), findsOneWidget);
     // And it is explicit that the guidance is not phase-derived.
-    expect(find.textContaining('Where a phase would normally decide'), findsOneWidget);
+    expect(
+      find.textContaining('Where a phase would normally decide'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('lays out at 320dp and 2.0x text scale', (tester) async {
@@ -189,7 +198,9 @@ void main() {
           providers: [
             Provider<DatabaseHelper>.value(value: db),
             ChangeNotifierProvider<SettingsProvider>.value(value: settings),
-            ChangeNotifierProvider<PreferencesProvider>.value(value: preferences),
+            ChangeNotifierProvider<PreferencesProvider>.value(
+              value: preferences,
+            ),
             ChangeNotifierProvider<SymptomsProvider>.value(value: symptoms),
             ChangeNotifierProvider<RemindersProvider>.value(value: reminders),
             ChangeNotifierProvider<ClimateProvider>.value(value: climate),

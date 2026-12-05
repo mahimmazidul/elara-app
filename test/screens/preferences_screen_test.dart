@@ -55,18 +55,21 @@ void main() {
     expect(find.text('What you have noticed'), findsOneWidget);
     // The honest statement about same-device storage: the holder can read it.
     expect(
-      find.textContaining('whoever holds the phone can open this screen'),
+      find.textContaining('whoever holds it can open this screen'),
       findsOneWidget,
     );
   });
 
-  testWidgets('a her-answer can be private, and private means unusable',
-      (tester) async {
-    await tester.runAsync(() => prefs.addHerAnswer(
-          category: PreferenceCategory.food,
-          value: 'khichuri',
-          share: false,
-        ));
+  testWidgets('a her-answer can be private, and private means unusable', (
+    tester,
+  ) async {
+    await tester.runAsync(
+      () => prefs.addHerAnswer(
+        category: PreferenceCategory.food,
+        value: 'khichuri',
+        share: false,
+      ),
+    );
     await pump(tester);
 
     expect(find.textContaining('Kept private'), findsOneWidget);
@@ -75,30 +78,32 @@ void main() {
   });
 
   testWidgets('a shared answer reaches the suggestion pool', (tester) async {
-    await tester.runAsync(() => prefs.addHerAnswer(
-          category: PreferenceCategory.food,
-          value: 'khichuri',
-          share: true,
-        ));
+    await tester.runAsync(
+      () => prefs.addHerAnswer(
+        category: PreferenceCategory.food,
+        value: 'khichuri',
+        share: true,
+      ),
+    );
     await pump(tester);
 
     expect(find.textContaining('Shared with you'), findsOneWidget);
     expect(prefs.sharedAnswers.single.value, 'khichuri');
   });
 
-  testWidgets('an observation is stored as unconfirmed and says so',
-      (tester) async {
-    await tester.runAsync(() => prefs.addObservation(
-          category: PreferenceCategory.comfort,
-          value: 'the grey blanket',
-        ));
+  testWidgets('an observation is stored as unconfirmed and says so', (
+    tester,
+  ) async {
+    await tester.runAsync(
+      () => prefs.addObservation(
+        category: PreferenceCategory.comfort,
+        value: 'the grey blanket',
+      ),
+    );
     await pump(tester);
 
     expect(find.textContaining('Unconfirmed'), findsOneWidget);
-    expect(
-      find.textContaining('not as facts about her'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('not facts about her'), findsOneWidget);
 
     // Confirming is a separate, explicit act.
     await tester.runAsync(() => prefs.confirm(prefs.observations.single));
@@ -107,14 +112,16 @@ void main() {
   });
 
   testWidgets('editing changes the value and persists it', (tester) async {
-    await tester.runAsync(() => prefs.addObservation(
-          category: PreferenceCategory.food,
-          value: 'tea',
-        ));
+    await tester.runAsync(
+      () =>
+          prefs.addObservation(category: PreferenceCategory.food, value: 'tea'),
+    );
     await pump(tester);
 
     await tester.runAsync(() async {
-      await prefs.update(prefs.observations.single.copyWith(value: 'ginger tea'));
+      await prefs.update(
+        prefs.observations.single.copyWith(value: 'ginger tea'),
+      );
     });
     await tester.pump();
 
@@ -124,12 +131,15 @@ void main() {
     expect(reloaded.observations.single.value, 'ginger tea');
   });
 
-  testWidgets('deleting removes it from the list and the database',
-      (tester) async {
-    await tester.runAsync(() => prefs.addObservation(
-          category: PreferenceCategory.gesture,
-          value: 'a written note',
-        ));
+  testWidgets('deleting removes it from the list and the database', (
+    tester,
+  ) async {
+    await tester.runAsync(
+      () => prefs.addObservation(
+        category: PreferenceCategory.gesture,
+        value: 'a written note',
+      ),
+    );
     await pump(tester);
     expect(find.text('a written note'), findsOneWidget);
 
@@ -140,26 +150,28 @@ void main() {
     expect(prefs.observations, isEmpty);
   });
 
-  testWidgets('empty input is refused with a message, not a silent no-op',
-      (tester) async {
+  testWidgets('empty input is refused with a message, not a silent no-op', (
+    tester,
+  ) async {
     final ok = await tester.runAsync(
-      () => prefs.addObservation(
-        category: PreferenceCategory.food,
-        value: '   ',
-      ),
+      () =>
+          prefs.addObservation(category: PreferenceCategory.food, value: '   '),
     );
     expect(ok, isFalse);
     expect(prefs.lastError, contains('Write something first'));
     expect(prefs.all, isEmpty);
   });
 
-  testWidgets('an answer she wrote cannot be re-attributed to the holder',
-      (tester) async {
-    await tester.runAsync(() => prefs.addHerAnswer(
-          category: PreferenceCategory.gesture,
-          value: 'notes rather than texts',
-          share: true,
-        ));
+  testWidgets('an answer she wrote cannot be re-attributed to the holder', (
+    tester,
+  ) async {
+    await tester.runAsync(
+      () => prefs.addHerAnswer(
+        category: PreferenceCategory.gesture,
+        value: 'notes rather than texts',
+        share: true,
+      ),
+    );
     await pump(tester);
 
     final answer = prefs.herAnswers.single;
