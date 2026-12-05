@@ -4,7 +4,6 @@ import '../../models/elara_result.dart';
 import '../../theme/elara_theme.dart';
 import '../../utils/history_quality.dart';
 import '../../widgets/cycle_dial.dart';
-import '../../widgets/primitives.dart';
 
 class ProtoHero extends StatelessWidget {
   const ProtoHero({
