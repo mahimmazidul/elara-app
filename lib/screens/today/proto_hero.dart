@@ -176,30 +176,35 @@ class ProtoHero extends StatelessWidget {
                         ],
                       ),
                     ),
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 2),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            'Estimated',
-                            style: type.caption(
-                              tokens.onHero.withValues(alpha: 0.8),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 2),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'Estimated',
+                              style: type.caption(
+                                tokens.onHero.withValues(alpha: 0.8),
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            '${formatShortDate(fc.nextPeriodDate)} '
-                            '± ${fc.windowDays} '
-                            '${fc.windowDays == 1 ? 'day' : 'days'}',
-                            style: type.number(
-                              tokens.onHero,
-                              size: 16,
-                              weight: FontWeight.w600,
+                            const SizedBox(height: 2),
+                            Text(
+                              '${formatShortDate(fc.nextPeriodDate)} '
+                              '± ${fc.windowDays} '
+                              '${fc.windowDays == 1 ? 'day' : 'days'}',
+                              softWrap: true,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: type.number(
+                                tokens.onHero,
+                                size: 16,
+                                weight: FontWeight.w600,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ],
