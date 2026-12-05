@@ -147,18 +147,24 @@ class ProtoHero extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.baseline,
                             textBaseline: TextBaseline.alphabetic,
                             children: [
-                              ElaraCountUp(
-                                value: fc.daysUntilNextPeriod.abs().toDouble(),
-                                builder: (context, value) => Text(
-                                  value.round().toString(),
-                                  style: type.displayNumber(
-                                    tokens.onHero,
-                                    size: 58,
+                              Flexible(
+                                flex: 3,
+                                child: ElaraCountUp(
+                                  value: fc.daysUntilNextPeriod
+                                      .abs()
+                                      .toDouble(),
+                                  builder: (context, value) => Text(
+                                    value.round().toString(),
+                                    style: type.displayNumber(
+                                      tokens.onHero,
+                                      size: 58,
+                                    ),
                                   ),
                                 ),
                               ),
                               const SizedBox(width: ElaraSpacing.xs),
                               Flexible(
+                                flex: 2,
                                 child: Text(
                                   late
                                       ? (fc.daysUntilNextPeriod.abs() == 1

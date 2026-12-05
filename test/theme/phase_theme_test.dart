@@ -24,10 +24,7 @@ void main() {
 
       // Every phase gets a distinct accent, and none of them is the neutral one.
       expect(accents.values.toSet(), hasLength(4));
-      expect(
-        accents.values,
-        isNot(anyElement(ElaraPalette.light.accent)),
-      );
+      expect(accents.values, isNot(anyElement(ElaraPalette.light.accent)));
     });
 
     test('an unknown or missing phase keeps the neutral accent', () {
@@ -73,7 +70,12 @@ void main() {
   group('phase wash', () {
     test('never touches the page or the card surface', () {
       for (final base in [ElaraPalette.light, ElaraPalette.dark]) {
-        for (final phase in ['menstrual', 'follicular', 'ovulatory', 'luteal']) {
+        for (final phase in [
+          'menstrual',
+          'follicular',
+          'ovulatory',
+          'luteal',
+        ]) {
           final themed = ElaraTheme.paletteFor(base, phase);
 
           // The page background is a fixed, neutral value. An amber week must
@@ -87,8 +89,9 @@ void main() {
     });
 
     test('is available to a designated surface at 8%', () {
-      final tokens = ElaraTheme.light(phaseKey: 'menstrual')
-          .extension<ElaraTokens>()!;
+      final tokens = ElaraTheme.light(
+        phaseKey: 'menstrual',
+      ).extension<ElaraTokens>()!;
 
       final wash = tokens.phaseWash('menstrual');
       // The helper composites the phase fill at the declared opacity, which is
@@ -146,23 +149,29 @@ void main() {
   });
 
   group('typography', () {
-    test('every style is Hind Siliguri', () {
+    test('every style uses its intended family', () {
       const type = ElaraTypography();
-      final styles = [
-        type.displayNumber(const Color(0xFF000000)),
-        type.number(const Color(0xFF000000)),
-        type.headline(const Color(0xFF000000)),
-        type.title(const Color(0xFF000000)),
-        type.subtitle(const Color(0xFF000000)),
-        type.body(const Color(0xFF000000)),
-        type.bodyStrong(const Color(0xFF000000)),
-        type.label(const Color(0xFF000000)),
-        type.caption(const Color(0xFF000000)),
-        type.overline(const Color(0xFF000000)),
+      // The display serif carries the big phase numbers and headings; the
+      // sans body carries the running text. Each style must draw from the
+      // family it was assigned, not a mix.
+      final cases = <(TextStyle, String)>[
+        (
+          type.displayNumber(const Color(0xFF000000)),
+          ElaraTypography.displayFamily,
+        ),
+        (type.number(const Color(0xFF000000)), ElaraTypography.family),
+        (type.headline(const Color(0xFF000000)), ElaraTypography.family),
+        (type.title(const Color(0xFF000000)), ElaraTypography.family),
+        (type.subtitle(const Color(0xFF000000)), ElaraTypography.family),
+        (type.body(const Color(0xFF000000)), ElaraTypography.family),
+        (type.bodyStrong(const Color(0xFF000000)), ElaraTypography.family),
+        (type.label(const Color(0xFF000000)), ElaraTypography.family),
+        (type.caption(const Color(0xFF000000)), ElaraTypography.family),
+        (type.overline(const Color(0xFF000000)), ElaraTypography.family),
       ];
 
-      for (final style in styles) {
-        expect(style.fontFamily, 'Hind Siliguri');
+      for (final (style, family) in cases) {
+        expect(style.fontFamily, family);
       }
     });
 
@@ -178,9 +187,9 @@ void main() {
       // The font bundles 600, so asking for it must not be rounded to 500 or
       // 700. Flutter would synthesise a fake weight otherwise.
       const type = ElaraTypography();
-      final style = type.body(
-        const Color(0xFF000000),
-      ).copyWith(fontWeight: FontWeight.w600);
+      final style = type
+          .body(const Color(0xFF000000))
+          .copyWith(fontWeight: FontWeight.w600);
       expect(style.fontWeight, FontWeight.w600);
     });
 
@@ -190,8 +199,14 @@ void main() {
       expect(type.label(const Color(0xFF000000)).fontWeight, FontWeight.w400);
       expect(type.caption(const Color(0xFF000000)).fontWeight, FontWeight.w400);
       expect(type.body(const Color(0xFF000000)).fontWeight, FontWeight.w500);
-      expect(type.subtitle(const Color(0xFF000000)).fontWeight, FontWeight.w500);
-      expect(type.headline(const Color(0xFF000000)).fontWeight, FontWeight.w700);
+      expect(
+        type.subtitle(const Color(0xFF000000)).fontWeight,
+        FontWeight.w500,
+      );
+      expect(
+        type.headline(const Color(0xFF000000)).fontWeight,
+        FontWeight.w700,
+      );
       expect(type.title(const Color(0xFF000000)).fontWeight, FontWeight.w700);
     });
 
@@ -199,18 +214,23 @@ void main() {
       const type = ElaraTypography();
       const expected = [FontFeature.tabularFigures()];
 
-      expect(type.displayNumber(const Color(0xFF000000)).fontFeatures, expected);
+      expect(
+        type.displayNumber(const Color(0xFF000000)).fontFeatures,
+        expected,
+      );
       expect(type.number(const Color(0xFF000000)).fontFeatures, expected);
       // A requested weight still resolves to one the font bundles. The
       // bundled weights are 400, 500, 600 and 700, and 600 is a real weight
       // in the font, so it is not rounded away.
       expect(
-        type.number(const Color(0xFF000000), weight: FontWeight.w600)
+        type
+            .number(const Color(0xFF000000), weight: FontWeight.w600)
             .fontWeight,
         FontWeight.w600,
       );
       expect(
-        type.number(const Color(0xFF000000), weight: FontWeight.w800)
+        type
+            .number(const Color(0xFF000000), weight: FontWeight.w800)
             .fontWeight,
         FontWeight.w700,
       );
