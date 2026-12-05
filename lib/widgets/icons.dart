@@ -24,6 +24,9 @@ class ElaraIcons {
   static const IconData previous = Icons.chevron_left_rounded;
   static const IconData next = Icons.chevron_right_rounded;
 
+  static const IconData close = Icons.close_rounded;
+  static const IconData down = Icons.expand_more_rounded;
+
   static const IconData disclosure = Icons.chevron_right_rounded;
   static const IconData github = Icons.code_rounded;
 

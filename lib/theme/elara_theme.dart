@@ -537,6 +537,8 @@ class ElaraTokens extends ThemeExtension<ElaraTokens> {
 
   Color get transparent => const Color(0x00000000);
 
+  Color get scrim => isDark ? const Color(0x99000000) : const Color(0x6B1C1614);
+
   Color phaseFill(String phaseKey) {
     switch (phaseKey) {
       case 'menstrual':
