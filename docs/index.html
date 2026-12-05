@@ -13,6 +13,28 @@
 <meta property="og:title" content="Elara">
 <meta property="og:description" content="Cycle awareness for the person who cares. Offline-first, on your phone.">
 <meta property="og:image" content="icon.png">
+<link rel="canonical" href="https://mahimmazidul.github.io/elara-app/">
+<!--
+  Structured data for search engines: Elara is a downloadable Android
+  application. The version and download URL are filled in by pages.yml at
+  deploy time from the same inputs that substitute the badge and button, so
+  the schema and the visible page never disagree.
+-->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Elara",
+  "applicationCategory": "HealthApplication",
+  "operatingSystem": "Android",
+  "description": "Offline-first Android app for cycle awareness: remembers dates, estimates the next period with its uncertainty stated, and suggests care for the day.",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  }
+}
+</script>
 <!--
   One font import, one family, matching the app. Falls back to the system UI
   font when offline. The page is one file, and the only thing it fetches is the
