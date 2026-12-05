@@ -147,7 +147,7 @@ class _Peek extends StatelessWidget {
                           child: Icon(icon, size: 16, color: accent),
                         ),
                     const Spacer(),
-                    ?badge,
+                    if (badge != null) Flexible(child: badge!),
                   ],
                 ),
                 const SizedBox(height: ElaraSpacing.sm),

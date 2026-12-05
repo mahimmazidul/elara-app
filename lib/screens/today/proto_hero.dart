@@ -158,17 +158,22 @@ class ProtoHero extends StatelessWidget {
                                 ),
                               ),
                               const SizedBox(width: ElaraSpacing.xs),
-                              Text(
-                                late
-                                    ? (fc.daysUntilNextPeriod.abs() == 1
-                                          ? 'day late'
-                                          : 'days late')
-                                    : (fc.daysUntilNextPeriod == 1
-                                          ? 'day'
-                                          : 'days'),
-                                style: type.label(
-                                  tokens.onHero.withValues(alpha: 0.9),
-                                  size: 17,
+                              Flexible(
+                                child: Text(
+                                  late
+                                      ? (fc.daysUntilNextPeriod.abs() == 1
+                                            ? 'day late'
+                                            : 'days late')
+                                      : (fc.daysUntilNextPeriod == 1
+                                            ? 'day'
+                                            : 'days'),
+                                  softWrap: true,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: type.label(
+                                    tokens.onHero.withValues(alpha: 0.9),
+                                    size: 17,
+                                  ),
                                 ),
                               ),
                             ],

@@ -1097,6 +1097,8 @@ class ProtoBadge extends StatelessWidget {
       ),
       child: Text(
         text,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
         style: context.type
             .caption(fg, size: 11)
             .copyWith(fontWeight: FontWeight.w600),
