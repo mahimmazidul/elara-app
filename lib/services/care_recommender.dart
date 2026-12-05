@@ -60,6 +60,7 @@ class CareRecommender {
     required List<Symptom> recentSymptoms,
     required ClimateSnapshot? climate,
     required DateTime today,
+    String? phaseKey,
     int limit = 3,
   }) {
     final suggestions = <CareSuggestion>[];
@@ -91,6 +92,9 @@ class CareRecommender {
 
     final environmental = _fromClimate(climate);
     if (environmental != null) suggestions.add(environmental);
+
+    final snack = _phaseSnack(phaseKey);
+    if (snack != null) suggestions.add(snack);
 
     if (suggestions.isEmpty) {
       suggestions.add(_fallback());
@@ -267,6 +271,59 @@ class CareRecommender {
       kind: CareKind.ask,
       detail: '${worst.kind.label}: ${worst.severityLabel.toLowerCase()}',
     );
+  }
+
+  CareSuggestion? _phaseSnack(String? phaseKey) {
+    switch (phaseKey) {
+      case 'menstrual':
+        return const CareSuggestion(
+          title: 'A square of dark chocolate and something citrus',
+          body:
+              'Dark chocolate eases cramps with its magnesium, and citrus '
+              'helps your body take in the iron you are losing. A small '
+              'plate beats a trip to the kitchen for comfort food that '
+              'spikes and crashes.',
+          basis: CareBasis.phase,
+          kind: CareKind.food,
+          source: 'Cleveland Clinic, BBC Good Food',
+        );
+      case 'follicular':
+        return const CareSuggestion(
+          title: 'A handful of nuts and a few squares of dark chocolate',
+          body:
+              'Energy usually steadies now. Nuts give slow fuel and dark '
+              'chocolate tops up magnesium, so a small bowl keeps you going '
+              'without the later slump a sugary snack would bring.',
+          basis: CareBasis.phase,
+          kind: CareKind.food,
+          source: 'goop, BBC Good Food',
+        );
+      case 'ovulatory':
+        return const CareSuggestion(
+          title: 'Dark chocolate with fruit on the side',
+          body:
+              'Estrogen peaks and the body works harder to clear it. Dark '
+              'chocolate and fresh fruit keep energy level without leaning '
+              'on the sweets that tend to backfire at this stage.',
+          basis: CareBasis.phase,
+          kind: CareKind.food,
+          source: 'goop, NHS',
+        );
+      case 'luteal':
+        return const CareSuggestion(
+          title: 'Dark chocolate, a small mishti, or nuts',
+          body:
+              'Cravings climb as progesterone rises. A few squares of dark '
+              'chocolate or a small mishti settles the craving with '
+              'magnesium and comfort, and nuts fill the gap without the '
+              'rollercoaster of milk chocolate and biscuits.',
+          basis: CareBasis.phase,
+          kind: CareKind.food,
+          source: 'Cleveland Clinic, goop',
+        );
+      default:
+        return null;
+    }
   }
 
   CareSuggestion? _fromClimate(ClimateSnapshot? climate) {

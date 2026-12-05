@@ -31,6 +31,7 @@ class QuietToday extends StatelessWidget {
       recentSymptoms: symptoms.recent,
       climate: climate,
       today: DateTime.now(),
+      phaseKey: 'unknown',
     );
     return ListView(
       padding: ElaraSpacing.pageInsets(context),

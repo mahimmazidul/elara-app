@@ -166,6 +166,7 @@ class _TodayContent extends StatelessWidget {
       recentSymptoms: symptoms.recent,
       climate: result.environment,
       today: now,
+      phaseKey: phaseKey,
     );
 
     final general = recommender.generalFor(phaseKey);
