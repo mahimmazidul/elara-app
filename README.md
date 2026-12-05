@@ -40,9 +40,13 @@ Everything stays on one phone, in the app's own storage.
 <img src="docs/screenshots/settings.png" width="240" alt="Settings: three glass panels of rows, one subject each, every row carrying the line that says whether it needs opening">
 <img src="docs/screenshots/today-action.png" width="240" alt="The advice section: a personal suggestion, then general guidance for the phase with its sources">
 </p>
+<p align="center">
+<img src="docs/screenshots/phase-0-primitives.png" width="240" alt="The shared primitives: a segmented control, chip groups, a labelled field, a date picker, and a bottom sheet, all drawn from one vocabulary">
+</p>
 
 <sub>Real renders of the running app over a fixed fictional dataset, from
-`tool/screenshots/screenshots_test.dart`. Full-size originals in
+`tool/screenshots/screenshots_test.dart`. The primitives shot is rendered by
+`tool/screenshots/phase0_primitives_test.dart`. Full-size originals in
 [`docs/screenshots/`](docs/screenshots).</sub>
 
 ## What it does

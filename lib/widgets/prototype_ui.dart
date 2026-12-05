@@ -175,9 +175,11 @@ class _SheetOverlayState extends State<_SheetOverlay> {
                 top: Radius.circular(34),
               ),
               child: Container(
-                color: tokens.bgCard,
-                decoration: const BoxDecoration(
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(34)),
+                decoration: BoxDecoration(
+                  color: tokens.bgCard,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(34),
+                  ),
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
