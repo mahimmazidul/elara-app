@@ -132,3 +132,19 @@ flutter:
           weight: 600
         - asset: assets/fonts/HindSiliguri-Bold.ttf
           weight: 700
+    # Newsreader, the display serif from the web prototype, bundled the same
+    # way. It carries the big phase numbers, the section headings and the
+    # countdown, so the saturated Hero reads as one object with a single
+    # voice rather than mixing the sans body with the serif display.
+    # SIL Open Font License 1.1; the licence text ships alongside the files
+    # in assets/fonts/OFL.txt.
+    - family: Newsreader
+      fonts:
+        - asset: assets/fonts/Newsreader-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Newsreader-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Newsreader-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Newsreader-Bold.ttf
+          weight: 700

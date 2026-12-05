@@ -1,4 +1,6 @@
+import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
+import '../theme/elara_motion.dart';
 import '../theme/elara_theme.dart';
 import 'icons.dart';
 import 'motion.dart';
@@ -540,6 +542,683 @@ class BasisTag extends StatelessWidget {
           child: Text(label, style: context.type.caption(tint, size: 12)),
         ),
       ],
+    );
+  }
+}
+
+// -----------------------------------------------------------------------
+// Prototype primitives
+// The component vocabulary the web prototype builds every screen from,
+// ported one-to-one from src/ui/primitives.tsx. These sit beside the older
+// Elara* primitives above; screens built to the prototype use these.
+// -----------------------------------------------------------------------
+
+enum ProtoCardTone { raised, flat, dashed, sunken }
+
+/// The prototype's `Card`: a rounded surface with a tone. `raised` carries
+/// the lift shadow, `flat` a hairline ring, `dashed` an estimate outline
+/// (drawn by hand, since Flutter has no dashed border and PathMetric is not
+/// exported in this SDK), and `sunken` a pressed, unshadowed surface.
+class ProtoCard extends StatelessWidget {
+  const ProtoCard({
+    super.key,
+    required this.child,
+    this.tone = ProtoCardTone.raised,
+    this.padding = const EdgeInsets.all(20),
+    this.onTap,
+  });
+
+  final Widget child;
+  final ProtoCardTone tone;
+  final EdgeInsetsGeometry padding;
+  final VoidCallback? onTap;
+
+  BoxDecoration _decoration(ElaraTokens tokens) {
+    final radius = BorderRadius.circular(ElaraRadii.hero - 2);
+    return switch (tone) {
+      ProtoCardTone.raised => BoxDecoration(
+        color: tokens.bgCard,
+        borderRadius: radius,
+        boxShadow: ElaraShadows.lift,
+      ),
+      ProtoCardTone.flat => BoxDecoration(
+        color: tokens.bgCard,
+        borderRadius: radius,
+        border: Border.all(color: tokens.divider),
+      ),
+      ProtoCardTone.dashed => BoxDecoration(
+        color: tokens.bgPrimary,
+        borderRadius: radius,
+      ),
+      ProtoCardTone.sunken => BoxDecoration(
+        color: tokens.bgPrimary,
+        borderRadius: radius,
+        border: Border.all(color: tokens.divider),
+      ),
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.elara;
+    final decoration = _decoration(tokens);
+    final card = Container(
+      padding: padding,
+      decoration: decoration,
+      child: child,
+    );
+    if (tone == ProtoCardTone.dashed) {
+      final radius = BorderRadius.circular(ElaraRadii.hero - 2);
+      return ClipRRect(
+        borderRadius: radius,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            CustomPaint(
+              painter: _DashedRoundedRectPainter(
+                color: tokens.divider,
+                radius: radius,
+              ),
+            ),
+            Positioned.fill(child: card),
+          ],
+        ),
+      );
+    }
+    if (onTap == null) return card;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: decoration.borderRadius as BorderRadius,
+      child: card,
+    );
+  }
+}
+
+/// Draws a dashed rounded-rect outline. Flutter has no dashed border style
+/// and PathMetric is not exported in this SDK, so the perimeter is sampled
+/// by hand - the four straight edges and the four corner arcs are walked at
+/// even dash intervals, and each dash is drawn as a line with a round cap.
+class _DashedRoundedRectPainter extends CustomPainter {
+  _DashedRoundedRectPainter({required this.color, required this.radius});
+
+  final Color color;
+  final BorderRadius radius;
+  static const double _dash = 5;
+  static const double _inset = 0.75;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5
+      ..strokeCap = StrokeCap.round;
+
+    final rect = Rect.fromLTWH(0, 0, size.width, size.height);
+    final r = rect.deflate(_inset);
+    final tl = radius.topLeft;
+    final tr = radius.topRight;
+    final br = radius.bottomRight;
+    final bl = radius.bottomLeft;
+
+    // Build the perimeter as a flat list of points, walking each edge and
+    // arc in order so the dashes run continuously around the shape.
+    final pts = <Offset>[];
+    // top edge
+    for (var x = r.left + tl.x; x <= r.right - tr.x; x += 1) {
+      pts.add(Offset(x, r.top));
+    }
+    // top-right arc
+    _arc(
+      canvas,
+      pts,
+      Offset(r.right - tr.x, r.top + tr.y),
+      Offset(r.right, r.top + tr.y),
+      -math.pi / 2,
+      0,
+    );
+    // right edge
+    for (var y = r.top + tr.y; y <= r.bottom - br.y; y += 1) {
+      pts.add(Offset(r.right, y));
+    }
+    // bottom-right arc
+    _arc(
+      canvas,
+      pts,
+      Offset(r.right - br.x, r.bottom),
+      Offset(r.right - br.x, r.bottom - br.y),
+      0,
+      math.pi / 2,
+    );
+    // bottom edge (right to left)
+    for (var x = r.right - br.x; x >= r.left + bl.x; x -= 1) {
+      pts.add(Offset(x, r.bottom));
+    }
+    // bottom-left arc
+    _arc(
+      canvas,
+      pts,
+      Offset(r.left, r.bottom - bl.y),
+      Offset(r.left, r.top + bl.y),
+      math.pi / 2,
+      math.pi,
+    );
+    // left edge (bottom to top)
+    for (var y = r.bottom - bl.y; y >= r.top + tl.y; y -= 1) {
+      pts.add(Offset(r.left, y));
+    }
+    // top-left arc
+    _arc(
+      canvas,
+      pts,
+      Offset(r.left + tl.x, r.top),
+      Offset(r.left + tl.x, r.top + tl.y),
+      math.pi,
+      math.pi * 1.5,
+    );
+
+    // Walk the sampled points, drawing a dash then skipping a gap.
+    var drawn = 0.0;
+    var i = 0;
+    while (i < pts.length - 1) {
+      final start = pts[i];
+      final end = pts[i + 1];
+      if (drawn < _dash) {
+        canvas.drawLine(start, end, paint);
+        drawn += (end - start).distance;
+        i++;
+      } else {
+        drawn = 0.0;
+        i++;
+      }
+    }
+  }
+
+  /// Push arc points (at 1px steps) onto `pts`, from `from` angle to `to`.
+  void _arc(
+    Canvas canvas,
+    List<Offset> pts,
+    Offset c,
+    Offset p0,
+    double from,
+    double to,
+  ) {
+    final radius = (p0 - c).distance;
+    if (radius <= 0) return;
+    final steps = (radius * math.max(0, to - from)).ceil().toInt().clamp(
+      1,
+      120,
+    );
+    for (var s = 0; s <= steps; s++) {
+      final t = s / steps;
+      final ang = from + (to - from) * t;
+      pts.add(
+        Offset(c.dx + radius * math.cos(ang), c.dy + radius * math.sin(ang)),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DashedRoundedRectPainter oldDelegate) =>
+      color != oldDelegate.color || radius != oldDelegate.radius;
+}
+
+/// The prototype's `Group`: an overline, a card holding rows separated by
+/// hairlines, and an optional footer note.
+class ProtoGroup extends StatelessWidget {
+  const ProtoGroup({
+    super.key,
+    required this.children,
+    this.label,
+    this.footer,
+  });
+
+  final List<Widget> children;
+  final String? label;
+  final String? footer;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.elara;
+    final rows = <Widget>[];
+    for (var i = 0; i < children.length; i++) {
+      if (i > 0) {
+        rows.add(
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: ElaraSpacing.lg),
+            child: Container(
+              height: 1,
+              margin: const EdgeInsets.symmetric(vertical: ElaraSpacing.sm),
+              color: tokens.divider,
+            ),
+          ),
+        );
+      }
+      rows.add(
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: ElaraSpacing.lg),
+          child: children[i],
+        ),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (label != null) ...[
+          const SizedBox(height: ElaraSpacing.sm),
+          ElaraOverline(label!),
+          const SizedBox(height: ElaraSpacing.sm),
+        ],
+        ProtoCard(
+          padding: EdgeInsets.zero,
+          tone: ProtoCardTone.raised,
+          child: Column(children: rows),
+        ),
+        if (footer != null) ...[
+          const SizedBox(height: ElaraSpacing.md),
+          Text(
+            footer!,
+            style: context.type.caption(tokens.textSecondaryStrong),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// The prototype's `SectionHeader`: a display-serif heading with a
+/// subtitle and an optional action label on the right.
+class ProtoSectionHeader extends StatelessWidget {
+  const ProtoSectionHeader({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.action,
+    this.onAction,
+  });
+
+  final String title;
+  final String? subtitle;
+  final String? action;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.elara;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: ElaraSpacing.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  title,
+                  style: context.type.displayHeading(tokens.textPrimary),
+                ),
+              ),
+              if (action != null)
+                GestureDetector(
+                  onTap: onAction,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: ElaraSpacing.xs,
+                      vertical: ElaraSpacing.xs,
+                    ),
+                    child: Text(
+                      action!,
+                      style: context.type.bodyStrong(
+                        tokens.phaseText('unknown'),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          if (subtitle != null) ...[
+            const SizedBox(height: ElaraSpacing.xxs),
+            Text(
+              subtitle!,
+              style: context.type.caption(tokens.textSecondaryStrong),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+enum ProtoButtonVariant { primary, phase, secondary, ghost, danger }
+
+/// The prototype's `Button`: a full-width-by-default pill with a variant.
+class ProtoButton extends StatelessWidget {
+  const ProtoButton({
+    super.key,
+    required this.child,
+    this.variant = ProtoButtonVariant.primary,
+    this.icon,
+    this.onPressed,
+    this.full = false,
+    this.size = ProtoButtonSize.md,
+  });
+
+  final Widget child;
+  final ProtoButtonVariant variant;
+  final IconData? icon;
+  final VoidCallback? onPressed;
+  final bool full;
+  final ProtoButtonSize size;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.elara;
+    final (bg, fg) = switch (variant) {
+      ProtoButtonVariant.primary => (tokens.textPrimary, tokens.onHero),
+      ProtoButtonVariant.phase => (
+        tokens.heroFill('follicular'),
+        tokens.onHero,
+      ),
+      ProtoButtonVariant.secondary => (tokens.bgCard, tokens.textPrimary),
+      ProtoButtonVariant.ghost => (Colors.transparent, tokens.textPrimary),
+      ProtoButtonVariant.danger => (
+        tokens.danger.withValues(alpha: 0.12),
+        tokens.dangerText,
+      ),
+    };
+    final height = size == ProtoButtonSize.sm ? 40.0 : 52.0;
+    final padding = EdgeInsets.symmetric(
+      horizontal: size == ProtoButtonSize.sm ? 20 : 28,
+    );
+    return SizedBox(
+      height: height,
+      width: full ? double.infinity : null,
+      child: ElevatedButton(
+        onPressed: onPressed,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: bg,
+          foregroundColor: fg,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(height / 2),
+          ),
+          padding: padding,
+          textStyle: context.type.bodyStrong(
+            fg,
+            size: size == ProtoButtonSize.sm ? 14.5 : 16.5,
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null) ...[
+              Icon(icon, size: size == ProtoButtonSize.sm ? 18 : 20, color: fg),
+              const SizedBox(width: ElaraSpacing.sm),
+            ],
+            Flexible(child: child),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+enum ProtoButtonSize { sm, md }
+
+/// The prototype's `Toggle`: a custom pill switch, not the Material switch.
+class ProtoToggle extends StatelessWidget {
+  const ProtoToggle({
+    super.key,
+    required this.checked,
+    required this.onChanged,
+    required this.label,
+  });
+
+  final bool checked;
+  final ValueChanged<bool> onChanged;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.elara;
+    final fill = checked
+        ? tokens.heroFill('follicular')
+        : tokens.textPrimary.withValues(alpha: 0.16);
+    return Semantics(
+      button: true,
+      checked: checked,
+      label: label,
+      child: GestureDetector(
+        onTap: () => onChanged(!checked),
+        child: SizedBox(
+          height: 32,
+          width: 54,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 300),
+            curve: ElaraMotion.ease,
+            decoration: BoxDecoration(
+              color: fill,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            alignment: checked ? Alignment.centerRight : Alignment.centerLeft,
+            child: Container(
+              width: 26,
+              height: 26,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x22000000),
+                    blurRadius: 2,
+                    offset: Offset(0, 1),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The prototype's `CheckCircle`: a round tick box for a single confirmed
+/// state, rather than a list checkbox.
+class ProtoCheckCircle extends StatelessWidget {
+  const ProtoCheckCircle({
+    super.key,
+    required this.checked,
+    this.onChanged,
+    this.size = 22,
+  });
+
+  final bool checked;
+  final ValueChanged<bool>? onChanged;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.elara;
+    final body = Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: checked ? tokens.heroFill('follicular') : Colors.transparent,
+        borderRadius: BorderRadius.circular(size / 2),
+        border: Border.all(color: tokens.divider, width: 1.5),
+      ),
+      child: checked
+          ? Icon(ElaraIcons.confirmed, size: size * 0.6, color: tokens.onHero)
+          : null,
+    );
+    if (onChanged == null) return body;
+    return GestureDetector(onTap: () => onChanged!(!checked), child: body);
+  }
+}
+
+enum ProtoBadgeTone { neutral, good, phase, warn }
+
+/// The prototype's `Badge`: a small tinted pill for a status or count.
+class ProtoBadge extends StatelessWidget {
+  const ProtoBadge(this.text, {super.key, this.tone = ProtoBadgeTone.neutral});
+
+  final String text;
+  final ProtoBadgeTone tone;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.elara;
+    final (bg, fg) = switch (tone) {
+      ProtoBadgeTone.neutral => (
+        tokens.divider.withValues(alpha: 0.4),
+        tokens.textSecondaryStrong,
+      ),
+      ProtoBadgeTone.good => (
+        tokens.success.withValues(alpha: 0.16),
+        tokens.successText,
+      ),
+      ProtoBadgeTone.phase => (
+        tokens.heroFill('follicular').withValues(alpha: 0.16),
+        tokens.phaseText('follicular'),
+      ),
+      ProtoBadgeTone.warn => (
+        tokens.warning.withValues(alpha: 0.16),
+        tokens.warningText,
+      ),
+    };
+    return Container(
+      constraints: const BoxConstraints(minWidth: 22),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        text,
+        style: context.type
+            .caption(fg, size: 11)
+            .copyWith(fontWeight: FontWeight.w600),
+      ),
+    );
+  }
+}
+
+/// The prototype's `Disclosure`: an expandable block whose title row is
+/// always there and whose body slides open, with a chevron that turns.
+class ProtoDisclosure extends StatefulWidget {
+  const ProtoDisclosure({super.key, required this.title, required this.child});
+
+  final String title;
+  final String child;
+
+  @override
+  State<ProtoDisclosure> createState() => _ProtoDisclosureState();
+}
+
+class _ProtoDisclosureState extends State<ProtoDisclosure>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  bool _open = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 300),
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _toggle() {
+    final open = !_open;
+    setState(() => _open = open);
+    _controller.animateTo(
+      open ? 1 : 0,
+      duration: const Duration(milliseconds: 300),
+      curve: ElaraMotion.ease,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.elara;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        GestureDetector(
+          onTap: _toggle,
+          child: Row(
+            children: [
+              Text(
+                widget.title,
+                style: context.type.bodyStrong(tokens.phaseText('follicular')),
+              ),
+              const Spacer(),
+              AnimatedRotation(
+                turns: _open ? 0.5 : 0,
+                duration: ElaraMotion.medium,
+                curve: ElaraMotion.ease,
+                child: Icon(
+                  ElaraIcons.disclosure,
+                  size: 18,
+                  color: tokens.textSecondaryStrong,
+                ),
+              ),
+            ],
+          ),
+        ),
+        SizeTransition(
+          alignment: Alignment.bottomCenter,
+          axis: Axis.vertical,
+          sizeFactor: CurvedAnimation(
+            parent: _controller,
+            curve: ElaraMotion.ease,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.only(top: ElaraSpacing.md),
+            child: Text(
+              widget.child,
+              style: context.type.caption(tokens.textSecondaryStrong),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The prototype's `Dot`: a small coloured square for legends, optionally
+/// dashed to mean an estimate.
+class ProtoDot extends StatelessWidget {
+  const ProtoDot({
+    super.key,
+    required this.color,
+    this.dashed = false,
+    this.size = 10,
+  });
+
+  final Color color;
+  final bool dashed;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: dashed ? Colors.transparent : color,
+        borderRadius: const BorderRadius.all(Radius.circular(3)),
+        border: dashed ? Border.all(color: color, width: 1.5) : null,
+      ),
     );
   }
 }

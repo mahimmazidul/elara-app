@@ -84,73 +84,73 @@ class ElaraPalette {
   final Color onHero;
 
   static const ElaraPalette light = ElaraPalette(
-    bgPrimary: Color(0xFFF6F6F4),
-    bgCard: Color(0xFFFFFFFF),
-    textPrimary: Color(0xFF241E1B),
-    textSecondary: Color(0xFF66635E),
-    textSecondaryStrong: Color(0xFF4F4B45),
+    bgPrimary: Color(0xFFF5F2EC),
+    bgCard: Color(0xFFFFFEFB),
+    textPrimary: Color(0xFF231D1A),
+    textSecondary: Color(0xFF8B857C),
+    textSecondaryStrong: Color(0xFF5F5A53),
     phaseMenstrual: Color(0xFFD57C8B),
     phaseFollicular: Color(0xFF4CA484),
     phaseOvulatory: Color(0xFFB88E56),
-    phaseLuteal: Color(0xFFA48AC7),
-    phaseMenstrualText: Color(0xFFB24D5E),
-    phaseFollicularText: Color(0xFF347960),
-    phaseOvulatoryText: Color(0xFF88663A),
-    phaseLutealText: Color(0xFF8555C3),
-    accent: Color(0xFFE9E3D9),
-    accentText: Color(0xFF4F4B45),
-    success: Color(0xFF54A67D),
-    successText: Color(0xFF347957),
-    warning: Color(0xFFCB855D),
-    warningText: Color(0xFF966040),
-    danger: Color(0xFFD86F79),
-    dangerText: Color(0xFFB24D57),
-    moonGlow: Color(0xFFF1F0EB),
-    onPhase: Color(0xFF241E1B),
-    divider: Color(0xFFE7E6E1),
-    track: Color(0xFFF0EFEA),
-    unknownPhase: Color(0xFF8A8A85),
-    unknownPhaseText: Color(0xFF5B5B56),
-    heroMenstrual: Color(0xFFB34759),
-    heroFollicular: Color(0xFF047B50),
-    heroOvulatory: Color(0xFF93611F),
-    heroLuteal: Color(0xFF805FAB),
+    phaseLuteal: Color(0xFFA48AD0),
+    phaseMenstrualText: Color(0xFFAC4256),
+    phaseFollicularText: Color(0xFF2C7659),
+    phaseOvulatoryText: Color(0xFF86602D),
+    phaseLutealText: Color(0xFF6A45A6),
+    accent: Color(0xFFEBE4D8),
+    accentText: Color(0xFF231D1A),
+    success: Color(0xFF2C7659),
+    successText: Color(0xFF2C7659),
+    warning: Color(0xFF96602F),
+    warningText: Color(0xFF96602F),
+    danger: Color(0xFFB24052),
+    dangerText: Color(0xFFAC4256),
+    moonGlow: Color(0xFFF6EFE6),
+    onPhase: Color(0xFFFFFBF4),
+    divider: Color(0x17231D1A),
+    track: Color(0xFFECE8E0),
+    unknownPhase: Color(0xFFA8708C),
+    unknownPhaseText: Color(0xFF7B3F5F),
+    heroMenstrual: Color(0xFFA63C52),
+    heroFollicular: Color(0xFF276A52),
+    heroOvulatory: Color(0xFF8C5A14),
+    heroLuteal: Color(0xFF594384),
     onHero: Color(0xFFFFFBF4),
   );
 
   static const ElaraPalette dark = ElaraPalette(
-    bgPrimary: Color(0xFF0B0B0D),
-    bgCard: Color(0xFF141417),
-    textPrimary: Color(0xFFF3EDE8),
-    textSecondary: Color(0xFFA89C94),
-    textSecondaryStrong: Color(0xFFCDBFB5),
+    bgPrimary: Color(0xFF0E0D0F),
+    bgCard: Color(0xFF171518),
+    textPrimary: Color(0xFFF3EDE6),
+    textSecondary: Color(0xFF7F776E),
+    textSecondaryStrong: Color(0xFFB0A79D),
     phaseMenstrual: Color(0xFFD57C8B),
     phaseFollicular: Color(0xFF4CA484),
     phaseOvulatory: Color(0xFFB88E56),
-    phaseLuteal: Color(0xFFA48AC7),
+    phaseLuteal: Color(0xFFA48AD0),
     phaseMenstrualText: Color(0xFFF2A6B3),
     phaseFollicularText: Color(0xFF81CAB0),
     phaseOvulatoryText: Color(0xFFDAB686),
     phaseLutealText: Color(0xFFC8B1E7),
-    accent: Color(0xFFCFC8BC),
-    accentText: Color(0xFFF3EDE8),
-    success: Color(0xFF54A67D),
+    accent: Color(0xFF2B2723),
+    accentText: Color(0xFFF3EDE6),
+    success: Color(0xFF8CC7A9),
     successText: Color(0xFF8CC7A9),
-    warning: Color(0xFFCB855D),
+    warning: Color(0xFFE7B78D),
     warningText: Color(0xFFE7B78D),
-    danger: Color(0xFFD86F79),
+    danger: Color(0xFFF0AAB0),
     dangerText: Color(0xFFF0AAB0),
-    moonGlow: Color(0xFF18181C),
-    onPhase: Color(0xFF0B0B0D),
-    divider: Color(0xFF26262B),
-    track: Color(0xFF222227),
-    unknownPhase: Color(0xFF8C857F),
-    unknownPhaseText: Color(0xFFB3AAA3),
-    heroMenstrual: Color(0xFFB34759),
-    heroFollicular: Color(0xFF047B50),
-    heroOvulatory: Color(0xFF93611F),
-    heroLuteal: Color(0xFF805FAB),
-    onHero: Color(0xFFFFFBF4),
+    moonGlow: Color(0xFF2A2630),
+    onPhase: Color(0xFF1A1514),
+    divider: Color(0x14FFFFFF),
+    track: Color(0xFF1A181C),
+    unknownPhase: Color(0xFF8A6A86),
+    unknownPhaseText: Color(0xFFDCAAC4),
+    heroMenstrual: Color(0xFF93354A),
+    heroFollicular: Color(0xFF1F5B45),
+    heroOvulatory: Color(0xFF7A4C0E),
+    heroLuteal: Color(0xFF4B3872),
+    onHero: Color(0xFF1A1514),
   );
 
   ElaraPalette copyWith({
@@ -269,6 +269,42 @@ class ElaraShadows {
     BoxShadow(color: Color(0x14000000), offset: Offset(0, 1), blurRadius: 3),
   ];
 
+  // The redesign's three elevation levels, kept in one place: a flat card,
+  // a raised card, and the floating navigation bar. Each is a ring plus a
+  // short contact shadow plus a long ambient, so a surface reads as lifted
+  // by depth rather than by a flat grey.
+  static const List<BoxShadow> lift = [
+    BoxShadow(
+      color: Color(0x0F231D1A),
+      offset: Offset(0, 0),
+      blurRadius: 0,
+      spreadRadius: 1,
+    ),
+    BoxShadow(color: Color(0x0F231D1A), offset: Offset(0, 2), blurRadius: 4),
+    BoxShadow(
+      color: Color(0x47231D1A),
+      offset: Offset(0, 22),
+      blurRadius: 44,
+      spreadRadius: -18,
+    ),
+  ];
+
+  static const List<BoxShadow> bar = [
+    BoxShadow(
+      color: Color(0x0F231D1A),
+      offset: Offset(0, 0),
+      blurRadius: 0,
+      spreadRadius: 1,
+    ),
+    BoxShadow(color: Color(0x12231D1A), offset: Offset(0, 6), blurRadius: 14),
+    BoxShadow(
+      color: Color(0x42231D1A),
+      offset: Offset(0, 24),
+      blurRadius: 48,
+      spreadRadius: -12,
+    ),
+  ];
+
   static const List<BoxShadow> glass = [
     BoxShadow(
       color: Color(0x0A000000),
@@ -301,12 +337,19 @@ class ElaraTypography {
 
   static const String family = 'Hind Siliguri';
 
+  // The display serif from the web prototype, for the big phase numbers,
+  // section headings and countdowns. The body stays on the sans.
+  static const String displayFamily = 'Newsreader';
+
   static const List<String> banglaFamily = <String>[];
 
   static String get activeFamily => _activeFamily ?? family;
   static List<String> get activeFallbacks => _activeFallbacks ?? banglaFamily;
+  static String get activeDisplayFamily =>
+      _activeDisplayFamily ?? displayFamily;
   static String? _activeFamily;
   static List<String>? _activeFallbacks;
+  static String? _activeDisplayFamily;
 
   static void overrideFamily(
     String family, {
@@ -316,15 +359,21 @@ class ElaraTypography {
     _activeFallbacks = fallbacks;
   }
 
+  static void overrideDisplayFamily(String family) {
+    _activeDisplayFamily = family;
+  }
+
   static void resetFamily() {
     _activeFamily = null;
     _activeFallbacks = null;
+    _activeDisplayFamily = null;
   }
 
   static TextStyle _style(
     TextStyle base, {
     required FontWeight weight,
     required double size,
+    required String fontFamily,
     double? height,
     double? letterSpacing,
   }) {
@@ -336,8 +385,7 @@ class ElaraTypography {
       _ => FontWeight.w400,
     };
     return TextStyle(
-      fontFamily: activeFamily,
-
+      fontFamily: fontFamily,
       fontFamilyFallback: activeFallbacks,
       fontWeight: resolved,
       fontSize: size,
@@ -352,10 +400,29 @@ class ElaraTypography {
     FontFeature.tabularFigures(),
   ];
 
+  TextStyle display(Color color, {double size = 30}) => _style(
+    TextStyle(color: color),
+    weight: FontWeight.w500,
+    size: size,
+    fontFamily: activeDisplayFamily,
+    height: 1.1,
+    letterSpacing: -0.4,
+  );
+
+  TextStyle displayHeading(Color color, {double size = 22}) => _style(
+    TextStyle(color: color),
+    weight: FontWeight.w600,
+    size: size,
+    fontFamily: activeDisplayFamily,
+    height: 1.15,
+    letterSpacing: -0.3,
+  );
+
   TextStyle displayNumber(Color color, {double size = 56}) => _style(
     TextStyle(color: color, fontFeatures: tabularFigures),
-    weight: FontWeight.w700,
+    weight: FontWeight.w600,
     size: size,
+    fontFamily: activeDisplayFamily,
     height: 1.05,
   );
 
@@ -364,23 +431,27 @@ class ElaraTypography {
         TextStyle(color: color, fontFeatures: tabularFigures),
         weight: weight ?? FontWeight.w700,
         size: size,
+        fontFamily: activeFamily,
       );
   TextStyle headline(Color color, {double size = 24}) => _style(
     TextStyle(color: color),
     weight: FontWeight.w700,
     size: size,
+    fontFamily: activeFamily,
     height: 1.2,
   );
   TextStyle title(Color color, {double size = 18}) => _style(
     TextStyle(color: color),
     weight: FontWeight.w700,
     size: size,
+    fontFamily: activeFamily,
     height: 1.25,
   );
   TextStyle subtitle(Color color, {double size = 15}) => _style(
     TextStyle(color: color),
     weight: FontWeight.w500,
     size: size,
+    fontFamily: activeFamily,
     height: 1.35,
   );
 
@@ -388,12 +459,14 @@ class ElaraTypography {
     TextStyle(color: color),
     weight: FontWeight.w500,
     size: size,
+    fontFamily: activeFamily,
     height: 1.5,
   );
   TextStyle bodyStrong(Color color, {double size = 15}) => _style(
     TextStyle(color: color),
     weight: FontWeight.w600,
     size: size,
+    fontFamily: activeFamily,
     height: 1.4,
   );
 
@@ -401,6 +474,7 @@ class ElaraTypography {
     TextStyle(color: color),
     weight: FontWeight.w400,
     size: size,
+    fontFamily: activeFamily,
     height: 1.4,
   );
 
@@ -408,6 +482,7 @@ class ElaraTypography {
     TextStyle(color: color),
     weight: FontWeight.w400,
     size: size,
+    fontFamily: activeFamily,
     height: 1.4,
   );
 
@@ -415,6 +490,7 @@ class ElaraTypography {
     TextStyle(color: color),
     weight: FontWeight.w500,
     size: 11,
+    fontFamily: activeFamily,
     height: 1.2,
     letterSpacing: 0.8,
   );

@@ -1,3 +1,4 @@
+import 'package:flutter/physics.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ElaraMotion {
@@ -22,7 +23,119 @@ class ElaraMotion {
     return duration;
   }
 
-  static const Curve curve = Curves.easeOutCubic;
+  // The prototype's single ease: a quick lift that settles, used for every
+  // entrance, sheet and toggle. `ease` is the name screens use; `curve` is
+  // the same curve under the name the older widgets reference.
+  static const Curve ease = Cubic(0.32, 0.72, 0.0, 1.0);
+  static const Curve curve = ease;
 
   static const Curve exitCurve = Curves.easeInCubic;
+
+  // The prototype's springs, kept as constants so a screen can pick the
+  // right feel without re-deriving the numbers. SPRING is a crisp entrance,
+  // SOFT a gentle settle, SHEET the heavier motion of a panel sliding up.
+  static const double springStiffness = 460;
+  static const double springDamping = 38;
+  static const double softStiffness = 260;
+  static const double softDamping = 30;
+  static const double sheetStiffness = 340;
+  static const double sheetDamping = 38;
+
+  static SpringSimulation spring(double end, {double velocity = 0}) =>
+      SpringSimulation(
+        SpringDescription(
+          mass: 1.0,
+          stiffness: springStiffness,
+          damping: springDamping,
+        ),
+        0,
+        end,
+        velocity,
+      );
+
+  static SpringSimulation softSpring(double end, {double velocity = 0}) =>
+      SpringSimulation(
+        SpringDescription(
+          mass: 1.0,
+          stiffness: softStiffness,
+          damping: softDamping,
+        ),
+        0,
+        end,
+        velocity,
+      );
+
+  static SpringSimulation sheetSpring(double end, {double velocity = 0}) =>
+      SpringSimulation(
+        SpringDescription(
+          mass: 1.0,
+          stiffness: sheetStiffness,
+          damping: sheetDamping,
+        ),
+        0,
+        end,
+        velocity,
+      );
+}
+
+/// A staggered entrance for a block, matching the web prototype's `Rise`:
+/// each block lifts and fades in, delayed by its index. The delay is baked
+/// into the animation curve as an `Interval`, so the block is invisible
+/// during its stagger window and animates in during its own window.
+class ElaraRise extends StatefulWidget {
+  const ElaraRise({
+    super.key,
+    required this.child,
+    this.index = 0,
+    this.delay = const Duration(milliseconds: 60),
+  });
+
+  final Widget child;
+  final int index;
+  final Duration delay;
+
+  @override
+  State<ElaraRise> createState() => _ElaraRiseState();
+}
+
+class _ElaraRiseState extends State<ElaraRise>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    final stagger = widget.delay * widget.index;
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 550) + stagger,
+    );
+    _controller.forward();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (ElaraMotion.reduceMotion(context)) return widget.child;
+    final total =
+        const Duration(milliseconds: 550) + widget.delay * widget.index;
+    final stagger = (widget.delay * widget.index).inMilliseconds;
+    final curve = Interval(
+      total.inMilliseconds == 0 ? 0.0 : stagger / total.inMilliseconds,
+      1.0,
+      curve: ElaraMotion.curve,
+    );
+    return FadeTransition(
+      opacity: CurvedAnimation(parent: _controller, curve: curve),
+      child: Transform.translate(
+        offset: Offset(0, 14 * (1 - curve.transform(_controller.value))),
+        child: widget.child,
+      ),
+    );
+  }
 }

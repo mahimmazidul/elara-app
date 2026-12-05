@@ -10,22 +10,19 @@ import '../../providers/settings_provider.dart';
 import '../../providers/symptoms_provider.dart';
 import '../../services/care_recommender.dart';
 import '../care/partner_guide_screen.dart';
+import '../../theme/elara_motion.dart';
 import '../../theme/elara_theme.dart';
+import '../../utils/date_format.dart';
 import '../../utils/history_quality.dart';
 import '../../utils/phase_timeline.dart';
-import '../../widgets/motion.dart';
-import '../../widgets/phase_dial.dart';
-import '../../widgets/primitives.dart';
-import '../../providers/reminders_provider.dart';
-import '../../utils/moon_phase.dart';
 import '../../widgets/icons.dart';
+import '../../widgets/primitives.dart';
 import 'action_cards.dart';
-import 'calendars_page.dart';
-import 'care_suggestions.dart';
-import 'notes_page.dart';
 import 'onboarding_card.dart';
+import 'proto_hero.dart';
+import 'proto_peeks.dart';
+import 'proto_ways.dart';
 import 'quiet_today.dart';
-import 'weather_page.dart';
 
 class TodayScreen extends StatelessWidget {
   const TodayScreen({super.key});
@@ -97,7 +94,7 @@ class _NeedsMoreHistory extends StatelessWidget {
         Text('Today', style: type.headline(tokens.textPrimary, size: 28)),
         const SizedBox(height: ElaraSpacing.xs),
         Text(
-          _formatLongDate(DateTime.now()),
+          formatLongDate(DateTime.now()),
           style: type.caption(tokens.textSecondaryStrong),
         ),
         const SizedBox(height: ElaraSpacing.xl),
@@ -119,7 +116,7 @@ class _NeedsMoreHistory extends StatelessWidget {
                 const SizedBox(width: ElaraSpacing.sm),
                 Expanded(
                   child: Text(
-                    'Last start recorded: ${_formatShortDate(latest.startDate)}',
+                    'Last start recorded: ${formatShortDate(latest.startDate)}',
                     style: type.body(tokens.textPrimary),
                   ),
                 ),
@@ -153,8 +150,6 @@ class _TodayContent extends StatelessWidget {
         : phaseLabelOf(result.phase!.phase);
     final preferences = context.watch<PreferencesProvider>();
     final symptoms = context.watch<SymptomsProvider>();
-    final daysUntil = result.daysUntilNextPeriod;
-    final isLate = daysUntil < 0;
 
     final historyNotes = HistoryQuality.notesFor(
       starts: context
@@ -178,14 +173,14 @@ class _TodayContent extends StatelessWidget {
     return ListView(
       padding: ElaraSpacing.pageInsets(context),
       children: [
-        ElaraFadeIn(
+        ElaraRise(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('Today', style: type.headline(tokens.textPrimary, size: 28)),
               const SizedBox(height: ElaraSpacing.xxs),
               Text(
-                _formatLongDate(now),
+                formatLongDate(now),
                 style: type.caption(tokens.textSecondaryStrong),
               ),
             ],
@@ -193,108 +188,68 @@ class _TodayContent extends StatelessWidget {
         ),
 
         const SizedBox(height: ElaraSpacing.lg),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.fromLTRB(20, 22, 20, 26),
-              decoration: BoxDecoration(
-                color: tokens.heroFill(phaseKey),
-                borderRadius: BorderRadius.circular(28),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  ElaraOverline(
-                    'Estimated phase',
-                    color: tokens.onHero.withValues(alpha: 0.82),
-                  ),
-                  const SizedBox(height: ElaraSpacing.xxs),
-                  Text(
-                    'From the dates you have recorded',
-                    style: type.caption(
-                      tokens.onHero.withValues(alpha: 0.74),
-                      size: 12,
+        ElaraRise(
+          child: ProtoHero(
+            result: result,
+            phaseKey: phaseKey,
+            phaseLabel: phaseLabel,
+            historyNotes: historyNotes,
+            onInfo: result.unavailableReason == null
+                ? null
+                : () => Navigator.of(context).push(
+                    PartnerGuideScreen.route(
+                      context,
+                      currentPhaseKey: phaseKey,
                     ),
                   ),
-                  const SizedBox(height: ElaraSpacing.md),
-
-                  Center(
-                    child: PhaseDial(
-                      label: phaseLabel,
-                      phaseKey: phaseKey,
-                      cycleDay: result.phase?.cycleDay,
-                      cycleLength: result.cycleLength,
-                      fill: tokens.onHero,
-                      onHero: true,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: ElaraSpacing.lg),
-            const Hairline(margin: 0),
-            const SizedBox(height: ElaraSpacing.lg),
-            _Countdown(
-              daysUntil: daysUntil,
-              isLate: isLate,
-              nextPeriodDate: result.nextPeriodDate,
-              windowDays: result.windowDays,
-              phaseKey: phaseKey,
-              unavailableReason: result.unavailableReason,
-              historyNotes: historyNotes,
-            ),
-          ],
+          ),
         ),
+
         if (activePhaseGuide != null) ...[
           const SizedBox(height: ElaraSpacing.lg),
-          PhaseGuideCard(phase: activePhaseGuide, isCurrent: true),
+          ElaraRise(
+            child: PhaseGuideCard(phase: activePhaseGuide, isCurrent: true),
+          ),
         ],
 
         const SizedBox(height: ElaraSpacing.xl),
-        ElaraSection(
-          title: 'Ways to help today',
-          children: [
-            CareSuggestions(suggestions: suggestions, phaseKey: phaseKey),
-            const SizedBox(height: ElaraSpacing.xxl),
-            ActionCards(
-              action: result.action,
-              phaseKey: phaseKey,
-              general: general,
-              unavailableReason: result.unavailableReason,
-            ),
-          ],
+        ElaraRise(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ProtoSectionHeader(
+                title: 'Ways to help today',
+                subtitle: 'Swipe a card away if it does not fit today',
+              ),
+              const SizedBox(height: ElaraSpacing.md),
+              ProtoWays(suggestions: suggestions, phaseKey: phaseKey),
+              const SizedBox(height: ElaraSpacing.xl),
+              ActionCards(
+                action: result.action,
+                phaseKey: phaseKey,
+                general: general,
+                unavailableReason: result.unavailableReason,
+              ),
+            ],
+          ),
         ),
 
         const SizedBox(height: ElaraSpacing.xl),
-        const _GroupLabel('More about today'),
-        ElaraGlassGroup(
-          children: [
-            ElaraListRow(
-              title: 'Notes and plans',
-              subtitle: _notesSummary(context),
-              icon: ElaraIcons.symptom,
-              onTap: () => Navigator.of(context).push(NotesPage.route(context)),
-            ),
-            ElaraListRow(
-              title: 'Weather and air',
-              subtitle: _weatherSummary(result),
-              icon: ElaraIcons.weather,
-              onTap: () =>
-                  Navigator.of(context).push(WeatherPage.route(context)),
-            ),
-            ElaraListRow(
-              title: 'Moon and calendars',
-              subtitle: _calendarsSummary(now),
-              icon: ElaraIcons.moon,
-              onTap: () =>
-                  Navigator.of(context).push(CalendarsPage.route(context)),
-            ),
-          ],
+        ElaraRise(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ProtoSectionHeader(
+                title: 'Peeks',
+                subtitle: 'The day around the estimate',
+              ),
+              const SizedBox(height: ElaraSpacing.md),
+              ProtoPeeks(result: result),
+            ],
+          ),
         ),
-        const SizedBox(height: ElaraSpacing.xl),
 
+        const SizedBox(height: ElaraSpacing.xl),
         Text(
           'Phase and period dates are estimates from recorded history, not a '
           'medical measurement. Traditional calendars are shown for '
@@ -306,153 +261,3 @@ class _TodayContent extends StatelessWidget {
     );
   }
 }
-
-class _Countdown extends StatelessWidget {
-  const _Countdown({
-    required this.daysUntil,
-    required this.isLate,
-    required this.nextPeriodDate,
-    required this.windowDays,
-    required this.phaseKey,
-    required this.unavailableReason,
-    this.historyNotes = const [],
-  });
-  final int daysUntil;
-  final bool isLate;
-  final DateTime nextPeriodDate;
-  final int windowDays;
-  final String phaseKey;
-  final String? unavailableReason;
-  final List<HistoryNote> historyNotes;
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.elara;
-    final type = context.type;
-    final muted = tokens.textSecondaryStrong;
-    final numberColour = isLate
-        ? tokens.warningText
-        : tokens.phaseText(phaseKey);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Wrap(
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: ElaraSpacing.sm,
-          runSpacing: ElaraSpacing.xxs,
-          children: [
-            ElaraOverline(
-              isLate ? 'Estimated start has passed' : 'Next period in',
-              color: muted,
-            ),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                ElaraCountUp(
-                  value: daysUntil.abs().toDouble(),
-                  builder: (context, value) => NumberText(
-                    value.round().toString(),
-                    style: type.number(numberColour, size: 24),
-                  ),
-                ),
-                const SizedBox(width: ElaraSpacing.xs),
-                Text(
-                  isLate
-                      ? (daysUntil.abs() == 1 ? 'day late' : 'days late')
-                      : (daysUntil == 1 ? 'day' : 'days'),
-                  style: type.label(muted, size: 13),
-                ),
-              ],
-            ),
-          ],
-        ),
-        const SizedBox(height: ElaraSpacing.xxs),
-        Text(
-          'Estimated ${_formatShortDate(nextPeriodDate)} '
-          '\u00b1 $windowDays ${windowDays == 1 ? 'day' : 'days'}',
-          style: type.caption(muted),
-        ),
-        if (unavailableReason != null) ...[
-          const SizedBox(height: ElaraSpacing.xxs),
-          Text(unavailableReason!, style: type.caption(muted)),
-        ],
-
-        if (historyNotes.isNotEmpty) ...[
-          const SizedBox(height: ElaraSpacing.sm),
-          Container(height: 1, width: 40, color: tokens.divider),
-          const SizedBox(height: ElaraSpacing.sm),
-          for (final note in historyNotes) ...[
-            Text(note.message, style: type.caption(muted)),
-            const SizedBox(height: ElaraSpacing.xs),
-          ],
-        ],
-      ],
-    );
-  }
-}
-
-String _notesSummary(BuildContext context) {
-  final recent = context.watch<SymptomsProvider>().recent;
-  final planned = context.watch<RemindersProvider>().upcoming(days: 1);
-  if (recent.isEmpty && planned.isEmpty) return 'Nothing noted today';
-  final parts = <String>[
-    if (recent.isNotEmpty)
-      recent.length == 1 ? '1 symptom' : '${recent.length} symptoms',
-    if (planned.isNotEmpty)
-      planned.length == 1 ? '1 plan' : '${planned.length} plans',
-  ];
-  return parts.join(' · ');
-}
-
-String _weatherSummary(ElaraResult result) {
-  final snapshot = result.environment;
-  final heat = snapshot.heatIndex.toStringAsFixed(0);
-  final source = snapshot.isFallback ? 'seasonal estimate' : 'heat index';
-  return '$heat\u00b0C $source · PM2.5 ${snapshot.pm25.toStringAsFixed(0)}';
-}
-
-String _calendarsSummary(DateTime now) {
-  final moon = MoonPhase.forDate(now);
-  return '${moon.name} · ${moon.illuminationLabel}';
-}
-
-class _GroupLabel extends StatelessWidget {
-  const _GroupLabel(this.text);
-  final String text;
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.elara;
-    return Padding(
-      padding: const EdgeInsets.only(
-        left: ElaraSpacing.xxs,
-        bottom: ElaraSpacing.xs,
-      ),
-      child: Text(
-        text.toUpperCase(),
-        style: context.type
-            .caption(tokens.textSecondaryStrong, size: 11)
-            .copyWith(letterSpacing: 0.8, fontWeight: FontWeight.w600),
-      ),
-    );
-  }
-}
-
-const List<String> _months = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
-String _formatLongDate(DateTime date) =>
-    '${date.day} ${_months[date.month - 1]} ${date.year}';
-String _formatShortDate(DateTime date) =>
-    '${date.day} ${_months[date.month - 1].substring(0, 3)} ${date.year}';
