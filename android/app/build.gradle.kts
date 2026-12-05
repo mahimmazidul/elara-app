@@ -55,21 +55,6 @@ android {
     defaultConfig {
         applicationId = "com.mahimmazidul.elara"
 
-        // FLAG_SECURE keeps this app out of the recents thumbnail, out of
-        // screen recordings and out of `adb screencap`, because every screen is
-        // a health record. That also blinds the screenshot pipeline in
-        // tool/android_ui/, which captures the app with `adb exec-out
-        // screencap`. The screenshot run builds with
-        //   flutter build apk --debug --android-project-arg=elaraScreenshots=true
-        // and this field is the only way to ask for a window that can be
-        // captured. It defaults to false, so an unflagged build cannot be
-        // screenshotted.
-        buildConfigField(
-            "boolean",
-            "ALLOW_SCREEN_CAPTURE",
-            project.hasProperty("elaraScreenshots").toString(),
-        )
-
         // The spec asked for 21, but it cannot build: Flutter 3.47's default
         // minimum is 24, and flutter_local_notifications 23.0.0 declares
         // minSdk 24 itself, so the manifest merge would fail with

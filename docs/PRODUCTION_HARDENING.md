@@ -74,7 +74,10 @@ error must not disable the app).
   cloud-backup and device-transfer.
 - `FLAG_SECURE`, so the app is out of the recents thumbnail and out of `adb
   screencap`; gated on a `BuildConfig` field that defaults to false so the
-  screenshot pipeline is the only build that can be captured.
+  screenshot pipeline is the only build that can be captured. **Later removed**
+  — the activity no longer sets `FLAG_SECURE`, and the `BuildConfig` field and
+  its `elaraScreenshots` gradle property are gone with it, so every build can be
+  captured.
 - `targetSdk` 34 → 36 (Play has refused below 36 since 31 August 2026).
 - `elara_core` pinned to a commit instead of `ref: main`.
 - **New `tool/check_manifest.py`**, run by `ci.yml` and `android-ci.yml`: fails on

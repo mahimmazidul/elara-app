@@ -109,8 +109,9 @@ app storage. This is defensible for a single-user tracker, but this app holds
 two people's information. Expected: at minimum, encrypted storage or a documented
 and deliberate decision not to; ideally `sqlcipher` with the key in
 Keystore-backed storage. Fix must be judged against battery and startup cost.
-Related: no `FLAG_SECURE` on the activity, so the app's own screen appears in the
-recents thumbnail. Tests: a migration that opens an existing plaintext database
+Related: `FLAG_SECURE` was removed from the activity, so the app's own screen
+appears in the recents thumbnail and can be captured with `adb screencap`.
+Tests: a migration that opens an existing plaintext database
 and re-encrypts it without data loss (needs a real-device test).
 
 **B-04 · S2 · Prediction window is optimistic for irregular cycles**

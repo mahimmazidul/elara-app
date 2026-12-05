@@ -128,9 +128,9 @@ A backup she chose is a backup; a backup Google took is a copy.
 Two related items are still open, and are recorded here rather than claimed as
 done:
 
-1. **`FLAG_SECURE` is on** (it was not), which keeps the app out of the recents
-   thumbnail, out of screen recordings and out of `adb screencap`. The one build
-   that opts out is the screenshot pipeline, via `-PelaraScreenshots=true`.
+1. **`FLAG_SECURE` is off.** The activity no longer sets it, so the app's screen
+   appears in the recents thumbnail and can be captured with `adb screencap`.
+   The screenshot pipeline builds the same way any other debug build does.
 2. **The database is still plain SQLite**, per section 4. Physically seizing an
    unlocked phone still reads everything. Nothing in this document should be
    read as saying otherwise.
