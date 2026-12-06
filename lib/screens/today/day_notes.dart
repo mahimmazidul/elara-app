@@ -6,6 +6,8 @@ import '../../providers/reminders_provider.dart';
 import '../../providers/symptoms_provider.dart';
 import '../../theme/elara_theme.dart';
 import '../../widgets/icons.dart';
+import '../../widgets/motion.dart';
+import '../../widgets/primitives.dart';
 import '../reminders/care_reminder_editor.dart';
 import '../symptoms/symptom_editor.dart';
 import '../symptoms/symptoms_screen.dart';
@@ -29,24 +31,24 @@ class DayNotes extends StatelessWidget {
         .toList();
     final planned = reminders.upcoming(days: 1);
     if (recent.isEmpty && planned.isEmpty) {
-      return Align(
-        alignment: Alignment.centerLeft,
-        child: Wrap(
-          spacing: ElaraSpacing.lg,
-          children: [
-            TextButton.icon(
-              onPressed: () => SymptomEditor.show(context),
-              icon: const Icon(ElaraIcons.symptom, size: 16),
-              label: const Text('Record a symptom'),
-            ),
-            TextButton.icon(
-              onPressed: () =>
-                  Navigator.of(context).push(SymptomsScreen.route(context)),
-              icon: const Icon(ElaraIcons.disclosure, size: 16),
-              label: const Text('Symptom log'),
-            ),
-          ],
-        ),
+      return Wrap(
+        spacing: ElaraSpacing.sm,
+        runSpacing: ElaraSpacing.sm,
+        children: [
+          ProtoButton(
+            icon: ElaraIcons.symptom,
+            variant: ProtoButtonVariant.secondary,
+            onPressed: () => SymptomEditor.show(context),
+            child: const Text('Record a symptom'),
+          ),
+          ProtoButton(
+            icon: ElaraIcons.disclosure,
+            variant: ProtoButtonVariant.ghost,
+            onPressed: () =>
+                Navigator.of(context).push(SymptomsScreen.route(context)),
+            child: const Text('Symptom log'),
+          ),
+        ],
       );
     }
     return Column(
@@ -71,7 +73,7 @@ class DayNotes extends StatelessWidget {
           ),
           const SizedBox(height: ElaraSpacing.xs),
         ],
-        if (planned.isNotEmpty) ...[
+        if (planned.isNotEmpty)
           for (final reminder in planned)
             Row(
               children: [
@@ -87,38 +89,40 @@ class DayNotes extends StatelessWidget {
                     style: type.body(tokens.textSecondaryStrong),
                   ),
                 ),
-                TextButton(
-                  onPressed: () => CareReminderEditor.show(
+                ElaraPressable(
+                  onTap: () => CareReminderEditor.show(
                     context,
                     initialDate: reminder.date,
                     existing: reminder,
                   ),
-                  child: const Text('Edit'),
+                  child: Text(
+                    'Edit',
+                    style: type.bodyStrong(tokens.accentText, size: 13),
+                  ),
                 ),
               ],
             ),
-        ],
-        const SizedBox(height: ElaraSpacing.xs),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: Wrap(
-            spacing: ElaraSpacing.lg,
-            children: [
-              TextButton.icon(
-                onPressed: () => SymptomEditor.show(context),
-                icon: const Icon(ElaraIcons.plus, size: 16),
-                label: const Text('Record a symptom'),
+        const SizedBox(height: ElaraSpacing.sm),
+        Wrap(
+          spacing: ElaraSpacing.sm,
+          runSpacing: ElaraSpacing.sm,
+          children: [
+            ProtoButton(
+              icon: ElaraIcons.plus,
+              variant: ProtoButtonVariant.secondary,
+              onPressed: () => SymptomEditor.show(context),
+              child: const Text('Record a symptom'),
+            ),
+            ProtoButton(
+              icon: ElaraIcons.plus,
+              variant: ProtoButtonVariant.secondary,
+              onPressed: () => CareReminderEditor.show(
+                context,
+                initialDate: today.add(const Duration(days: 1)),
               ),
-              TextButton.icon(
-                onPressed: () => CareReminderEditor.show(
-                  context,
-                  initialDate: today.add(const Duration(days: 1)),
-                ),
-                icon: const Icon(ElaraIcons.plus, size: 16),
-                label: const Text('Plan something'),
-              ),
-            ],
-          ),
+              child: const Text('Plan something'),
+            ),
+          ],
         ),
       ],
     );
