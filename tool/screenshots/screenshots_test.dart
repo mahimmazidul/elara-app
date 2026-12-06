@@ -140,6 +140,26 @@ Future<void> settle(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 16));
 }
 
+/// Scroll behavior used by the headless renderer.
+///
+/// material_ui's default [MaterialScrollBehavior] decorates every Scrollable
+/// with a [StretchingOverscrollIndicator] on the (default) Android test
+/// platform. That sliver needs real viewport geometry and crashes during
+/// layout under the widget-test binding with "Null check operator used on a
+/// null value". The overscroll glow is invisible in a static screenshot, so
+/// the renderer skips it and passes the child through unchanged.
+class _ScreenshotScrollBehavior extends MaterialScrollBehavior {
+  const _ScreenshotScrollBehavior();
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) =>
+      child;
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -416,6 +436,7 @@ void main() {
               );
               return MaterialApp(
                 debugShowCheckedModeBanner: false,
+                scrollBehavior: const _ScreenshotScrollBehavior(),
                 theme: dark
                     ? ElaraTheme.dark(phaseKey: phaseKey)
                     : ElaraTheme.light(phaseKey: phaseKey),
