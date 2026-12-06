@@ -61,7 +61,7 @@ class _ProtoWaysState extends State<ProtoWays> {
         ),
         const SizedBox(height: ElaraSpacing.md),
         SizedBox(
-          height: 236,
+          height: 280,
           child: PageView.builder(
             controller: _controller,
             itemCount: widget.suggestions.length,

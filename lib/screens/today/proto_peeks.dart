@@ -72,10 +72,12 @@ class ProtoPeeks extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
-                      children: [
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
                         Text(
                           env.heatIndex.toStringAsFixed(0),
                           style: context.type.displayNumber(
@@ -92,7 +94,8 @@ class ProtoPeeks extends StatelessWidget {
                           ),
                         ),
                       ],
-                    ),
+                        ),
+                      ),
                     const SizedBox(height: ElaraSpacing.xs),
                     Text(
                       '${env.isFallback ? 'Seasonal heat index' : 'Heat index'} '
