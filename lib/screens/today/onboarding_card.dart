@@ -4,6 +4,7 @@ import '../../data/date_keys.dart';
 import '../../providers/cycle_provider.dart';
 import '../care/partner_guide_screen.dart';
 import '../../theme/elara_theme.dart';
+import '../../widgets/motion.dart';
 import '../../widgets/primitives.dart';
 import '../../widgets/icons.dart';
 
@@ -83,15 +84,17 @@ class _OnboardingCardState extends State<OnboardingCard> {
           padding: const EdgeInsets.all(ElaraSpacing.xl),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 460),
-            child: ElaraCard(
+            child: ProtoCard(
               padding: const EdgeInsets.all(ElaraSpacing.xl),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  ElaraOverline('Welcome'),
+                  const SizedBox(height: ElaraSpacing.xs),
                   Text(
                     'Welcome to Elara',
-                    style: type.headline(tokens.textPrimary, size: 26),
+                    style: type.displayHeading(tokens.textPrimary),
                   ),
                   const SizedBox(height: ElaraSpacing.sm),
                   Text(
@@ -110,9 +113,8 @@ class _OnboardingCardState extends State<OnboardingCard> {
                     style: type.body(tokens.textSecondaryStrong),
                   ),
                   const SizedBox(height: ElaraSpacing.lg),
-                  InkWell(
+                  ElaraPressable(
                     onTap: _saving ? null : _pickDate,
-                    borderRadius: BorderRadius.circular(ElaraRadii.chip),
                     child: Container(
                       width: double.infinity,
                       padding: const EdgeInsets.symmetric(
@@ -137,33 +139,40 @@ class _OnboardingCardState extends State<OnboardingCard> {
                               _selectedDate == null
                                   ? 'Choose a date'
                                   : _formatDate(_selectedDate!),
-                              style: type.subtitle(
+                              style: type.bodyStrong(
                                 _selectedDate == null
                                     ? tokens.textSecondaryStrong
                                     : tokens.textPrimary,
+                                size: 15,
                               ),
                             ),
+                          ),
+                          Icon(
+                            ElaraIcons.disclosure,
+                            size: 16,
+                            color: tokens.textSecondaryStrong,
                           ),
                         ],
                       ),
                     ),
                   ),
                   const SizedBox(height: ElaraSpacing.xl),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      onPressed: canConfirm ? _confirm : null,
-                      child: _saving
-                          ? SizedBox(
-                              height: 16,
-                              width: 16,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: tokens.onPhase,
-                              ),
-                            )
-                          : const Text('Confirm'),
-                    ),
+                  ProtoButton(
+                    icon: _saving
+                        ? null
+                        : ElaraIcons.confirmed,
+                    onPressed: canConfirm ? _confirm : null,
+                    full: true,
+                    child: _saving
+                        ? SizedBox(
+                            height: 16,
+                            width: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: tokens.onPhase,
+                            ),
+                          )
+                        : const Text('Confirm'),
                   ),
                   const SizedBox(height: ElaraSpacing.md),
                   Text(
@@ -173,12 +182,14 @@ class _OnboardingCardState extends State<OnboardingCard> {
                     style: type.caption(tokens.textSecondaryStrong),
                   ),
                   const SizedBox(height: ElaraSpacing.md),
-                  TextButton.icon(
+                  ProtoButton(
+                    icon: ElaraIcons.care,
+                    variant: ProtoButtonVariant.ghost,
                     onPressed: () => Navigator.of(
                       context,
                     ).push(PartnerGuideScreen.route(context)),
-                    icon: const Icon(ElaraIcons.care),
-                    label: const Text('Read the phase guide'),
+                    full: true,
+                    child: const Text('Read the phase guide'),
                   ),
                 ],
               ),

@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../../theme/elara_theme.dart';
 import '../../widgets/icons.dart';
-import '../../widgets/primitives.dart';
+import '../../widgets/motion.dart';
 import '../calendar/period_start_flow.dart';
 import '../symptoms/symptom_editor.dart';
 
@@ -10,6 +10,7 @@ Future<void> showLogSheet(BuildContext context) async {
     context: context,
     showDragHandle: true,
     isScrollControlled: true,
+    backgroundColor: Colors.transparent,
     builder: (_) => const _LogSheet(),
   );
   if (choice == null || !context.mounted) return;
@@ -30,38 +31,155 @@ class _LogSheet extends StatelessWidget {
     final tokens = context.elara;
     final type = context.type;
     return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          ElaraSpacing.lg,
-          0,
-          ElaraSpacing.lg,
-          ElaraSpacing.lg,
+      child: Container(
+        decoration: const BoxDecoration(
+          color: Color(0xFFFFFEFB),
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(34),
+          ),
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Log', style: type.subtitle(tokens.textPrimary)),
-            const SizedBox(height: ElaraSpacing.xs),
-            Text(
-              'What would you like to write down?',
-              style: type.caption(tokens.textSecondaryStrong),
-            ),
-            const SizedBox(height: ElaraSpacing.sm),
-            ElaraListRow(
-              title: 'A period start',
-              subtitle: 'Choose the day it began.',
-              icon: ElaraIcons.recorded,
-              onTap: () => Navigator.of(context).pop(_LogChoice.periodStart),
-            ),
-            const Hairline(),
-            ElaraListRow(
-              title: 'A symptom',
-              subtitle: 'Note what she felt, and when.',
-              icon: ElaraIcons.symptom,
-              onTap: () => Navigator.of(context).pop(_LogChoice.symptom),
-            ),
-          ],
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            ElaraSpacing.xl,
+            ElaraSpacing.lg,
+            ElaraSpacing.xl,
+            ElaraSpacing.lg,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Log',
+                style: type.displayHeading(tokens.textPrimary),
+              ),
+              const SizedBox(height: ElaraSpacing.xxs),
+              Text(
+                'What would you like to write down?',
+                style: type.caption(tokens.textSecondaryStrong),
+              ),
+              const SizedBox(height: ElaraSpacing.lg),
+              ElaraPressable(
+                onTap: () => Navigator.of(context).pop(_LogChoice.periodStart),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: ElaraSpacing.lg,
+                    vertical: ElaraSpacing.md,
+                  ),
+                  decoration: BoxDecoration(
+                    color: tokens.bgCard,
+                    borderRadius: BorderRadius.circular(ElaraRadii.card),
+                    border: Border.all(
+                      color: tokens.divider.withValues(alpha: 0.5),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 38,
+                        height: 38,
+                        decoration: BoxDecoration(
+                          color: tokens.divider.withValues(alpha: 0.28),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(
+                          ElaraIcons.recorded,
+                          size: 18,
+                          color: tokens.textSecondaryStrong,
+                        ),
+                      ),
+                      const SizedBox(width: ElaraSpacing.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'A period start',
+                              style: type.bodyStrong(
+                                tokens.textPrimary,
+                                size: 15,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Choose the day it began.',
+                              style: type.caption(tokens.textSecondaryStrong),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(
+                        ElaraIcons.disclosure,
+                        size: 18,
+                        color: tokens.textSecondaryStrong,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: ElaraSpacing.sm),
+              ElaraPressable(
+                onTap: () => Navigator.of(context).pop(_LogChoice.symptom),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: ElaraSpacing.lg,
+                    vertical: ElaraSpacing.md,
+                  ),
+                  decoration: BoxDecoration(
+                    color: tokens.bgCard,
+                    borderRadius: BorderRadius.circular(ElaraRadii.card),
+                    border: Border.all(
+                      color: tokens.divider.withValues(alpha: 0.5),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 38,
+                        height: 38,
+                        decoration: BoxDecoration(
+                          color: tokens.divider.withValues(alpha: 0.28),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(
+                          ElaraIcons.symptom,
+                          size: 18,
+                          color: tokens.textSecondaryStrong,
+                        ),
+                      ),
+                      const SizedBox(width: ElaraSpacing.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'A symptom',
+                              style: type.bodyStrong(
+                                tokens.textPrimary,
+                                size: 15,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Note what she felt, and when.',
+                              style: type.caption(tokens.textSecondaryStrong),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(
+                        ElaraIcons.disclosure,
+                        size: 18,
+                        color: tokens.textSecondaryStrong,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
