@@ -267,7 +267,7 @@ class _ScreenSlide extends StatelessWidget {
   }
 }
 
-class ElaraNavBar extends StatelessWidget {
+class ElaraNavBar extends StatefulWidget {
   const ElaraNavBar({
     super.key,
     required this.selectedIndex,
@@ -279,36 +279,64 @@ class ElaraNavBar extends StatelessWidget {
 
   final VoidCallback onLog;
 
-  static const double barHeight = 64;
+  static const double barHeight = 76;
 
-  static const double addButtonSize = 60;
-  static const double addButtonRise = 22;
+  static const double addButtonSize = 66;
+  static const double addButtonRise = 18;
 
   static const Key cardKey = Key('elara-nav-card');
+  @override
+  State<ElaraNavBar> createState() => _ElaraNavBarState();
+}
+
+class _ElaraNavBarState extends State<ElaraNavBar> {
+  bool _logOpen = false;
+
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final bottomInset = MediaQuery.paddingOf(context).bottom;
     return Padding(
       padding: EdgeInsets.fromLTRB(
-        ElaraSpacing.sm,
-        addButtonRise,
-        ElaraSpacing.sm,
-        bottomInset + ElaraSpacing.sm,
+        ElaraSpacing.md,
+        0,
+        ElaraSpacing.md,
+        bottomInset + ElaraSpacing.md,
       ),
       child: Stack(
         clipBehavior: Clip.none,
         children: [
+          // The redesign's gradient fade: paper fading to transparent above
+          // the bar, so content scrolling under it settles.
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            bottom: barHeight + addButtonRise,
+            child: IgnorePointer(
+              child: Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      tokens.bgPrimary,
+                      tokens.bgPrimary.withValues(alpha: 0.8),
+                      const Color(0x00000000),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
           Container(
             key: cardKey,
             constraints: const BoxConstraints(minHeight: barHeight),
             decoration: BoxDecoration(
-              color: tokens.bgCard,
-              borderRadius: BorderRadius.circular(ElaraRadii.card + 10),
+              color: tokens.bgCard.withValues(alpha: 0.9),
+              borderRadius: BorderRadius.circular(38),
               border: Border.all(color: tokens.divider),
-              boxShadow: Theme.of(context).brightness == Brightness.dark
-                  ? ElaraShadows.glassDark
-                  : ElaraShadows.glass,
+              boxShadow: ElaraShadows.bar,
             ),
             child: Row(
               children: [
@@ -321,12 +349,18 @@ class ElaraNavBar extends StatelessWidget {
               ],
             ),
           ),
+          // The "+" rises above the bar and rotates 135° when the log is open.
           Positioned(
-            top: -addButtonRise,
+            top: -addButtonRise - addButtonSize / 2 + barHeight / 2,
             left: 0,
             right: 0,
             child: Center(
-              child: _CentreAction(tokens: tokens, onTap: onLog),
+              child: _CentreAction(
+                tokens: tokens,
+                onTap: () => widget.onLog(),
+                isOpen: _logOpen,
+                onOpenChange: (v) => setState(() => _logOpen = v),
+              ),
             ),
           ),
         ],
@@ -337,8 +371,8 @@ class ElaraNavBar extends StatelessWidget {
   Widget _slot(int i) => Expanded(
     child: _NavSlot(
       i: i,
-      isSelected: i == selectedIndex,
-      onTap: () => onSelected(i),
+      isSelected: i == widget.selectedIndex,
+      onTap: () => widget.onSelected(i),
     ),
   );
 }
@@ -348,12 +382,17 @@ class _CentreAction extends StatelessWidget {
     required this.tokens,
     required this.onTap,
     this.size = ElaraNavBar.addButtonSize,
+    this.isOpen = false,
+    required this.onOpenChange,
   });
   final ElaraTokens tokens;
   final VoidCallback onTap;
   final double size;
+  final bool isOpen;
+  final ValueChanged<bool> onOpenChange;
   @override
   Widget build(BuildContext context) {
+    final reduced = ElaraMotion.reduceMotion(context);
     return Semantics(
       button: true,
       label: 'Log',
@@ -364,14 +403,22 @@ class _CentreAction extends StatelessWidget {
           shape: const CircleBorder(),
           child: InkWell(
             customBorder: const CircleBorder(),
-            onTap: onTap,
+            onTap: () {
+              onOpenChange(!isOpen);
+              onTap();
+            },
             child: SizedBox(
               width: size,
               height: size,
-              child: Icon(
-                ElaraIcons.plus,
-                size: size * 0.46,
-                color: tokens.bgCard,
+              child: AnimatedRotation(
+                turns: isOpen ? 0.375 : 0, // 135°
+                duration: ElaraMotion.medium,
+                curve: ElaraMotion.curve,
+                child: Icon(
+                  ElaraIcons.plus,
+                  size: size * 0.46,
+                  color: tokens.bgCard,
+                ),
               ),
             ),
           ),
@@ -411,7 +458,26 @@ class _NavSlot extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              _NavIcon(i: i, isSelected: isSelected, tokens: tokens),
+              // The selected tab gets the full accent-soft rounded-full pill
+              // behind its icon (the redesign's layoutId="tab-pill").
+              SizedBox(
+                height: 30,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    if (isSelected)
+                      Container(
+                        width: 60,
+                        height: 30,
+                        decoration: BoxDecoration(
+                          color: tokens.accent,
+                          borderRadius: BorderRadius.circular(30),
+                        ),
+                      ),
+                    _NavIcon(i: i, isSelected: isSelected, tokens: tokens),
+                  ],
+                ),
+              ),
               const SizedBox(height: 2),
               Padding(
                 padding: const EdgeInsets.fromLTRB(2, 0, 2, 6),
@@ -465,28 +531,11 @@ class _NavIconState extends State<_NavIcon> {
     final iconData = selected
         ? _RootScaffoldState._destinations[widget.i].selected
         : _RootScaffoldState._destinations[widget.i].icon;
-    return GestureDetector(
-      onTapDown: reduced ? null : (_) => _set(true),
-      onTapUp: reduced ? null : (_) => _set(false),
-      onTapCancel: reduced ? null : () => _set(false),
-      child: AnimatedScale(
-        scale: reduced ? 1.0 : (_down || selected ? 0.94 : 1.0),
-        duration: ElaraMotion.press,
-        curve: ElaraMotion.curve,
-        child: AnimatedContainer(
-          duration: ElaraMotion.medium,
-          curve: ElaraMotion.curve,
-          width: 52,
-          height: 30,
-          decoration: BoxDecoration(
-            color: selected
-                ? widget.tokens.accent.withValues(alpha: 0.22)
-                : widget.tokens.transparent,
-            borderRadius: BorderRadius.circular(15),
-          ),
-          child: Icon(iconData, size: 22, color: colour),
-        ),
-      ),
+    return AnimatedScale(
+      scale: reduced ? 1.0 : (_down || selected ? 0.94 : 1.0),
+      duration: ElaraMotion.press,
+      curve: ElaraMotion.curve,
+      child: Icon(iconData, size: 23, color: colour),
     );
   }
 }
@@ -543,7 +592,13 @@ class _Rail extends StatelessWidget {
             top: ElaraSpacing.md,
             bottom: ElaraSpacing.lg,
           ),
-          child: _CentreAction(tokens: tokens, onTap: onLog, size: 48),
+          child: _CentreAction(
+            tokens: tokens,
+            onTap: onLog,
+            size: 48,
+            isOpen: false,
+            onOpenChange: (_) {},
+          ),
         ),
         destinations: [
           for (var i = 0; i < _RootScaffoldState._destinations.length; i++)
