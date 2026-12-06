@@ -323,7 +323,7 @@ class NotificationService implements NotificationRescheduler {
         type: ElaraNotificationType.dailyBriefing,
         title: cycleDay == null
             ? phaseLabel
-            : '$phaseLabel \u00b7 day $cycleDay',
+            : '$phaseLabel \u00b7 Day $cycleDay',
         body: briefingBody(action),
         when: fireAt,
         mode: mode,
