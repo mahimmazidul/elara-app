@@ -17,7 +17,7 @@ dependencies:
   # release was the only job that turned infos into errors. The import path is
   # the whole of the change - same widgets, same names - and the package
   # supports the 3.47 toolchain the workflows are pinned to.
-  material_ui: ^1.11.0
+  material_ui: ^1.12.0
 
   # Prediction engine: ensemble cycle forecasting, phase classification,
   # environmental severity and action suggestions. Pure Dart, fully offline.
