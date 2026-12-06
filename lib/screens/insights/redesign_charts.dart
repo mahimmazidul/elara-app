@@ -1,4 +1,4 @@
-import 'dart:math' as math;
+import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 import '../../theme/elara_theme.dart';
 import '../../widgets/primitives.dart';
@@ -6,6 +6,20 @@ import '../../widgets/primitives.dart';
 /// The redesign's charts, ported from plain SVG to CustomPainter. They draw
 /// the data and nothing else: one lollipop per cycle, the estimators as dots
 /// on a shared scale, and the heat line with phase tints behind it.
+
+const double _cw = 340;
+const double _lh = 196;
+const double _lTop = 30;
+const double _lBottom = 34;
+const double _lLeft = 6;
+const double _lRight = 34;
+
+const double _hw = 340;
+const double _hh = 176;
+const double _hTop = 14;
+const double _hBottom = 26;
+const double _hLeft = 4;
+const double _hRight = 34;
 
 class LengthChart extends StatelessWidget {
   const LengthChart({
@@ -18,13 +32,6 @@ class LengthChart extends StatelessWidget {
   final double mean;
   final double sd;
 
-  static const double _w = 340;
-  static const double _h = 196;
-  static const double _top = 30;
-  static const double _bottom = 34;
-  static const double _left = 6;
-  static const double _right = 34;
-
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
@@ -35,11 +42,11 @@ class LengthChart extends StatelessWidget {
       );
     }
     return SizedBox(
-      height: _h,
+      height: _lh,
       child: LayoutBuilder(builder: (context, constraints) {
-        final scale = constraints.maxWidth / _w;
+        final scale = constraints.maxWidth / _cw;
         return CustomPaint(
-          size: Size(constraints.maxWidth, _h),
+          size: Size(constraints.maxWidth, _lh),
           painter: _LengthPainter(
             items: items,
             mean: mean,
@@ -49,7 +56,6 @@ class LengthChart extends StatelessWidget {
             ink: tokens.textPrimary,
             ink2: tokens.textSecondaryStrong,
             ink3: tokens.textSecondary,
-            phase: tokens.phaseFill('follicular'),
             phaseTint: tokens.phaseTint('follicular', pct: 16),
           ),
         );
@@ -68,7 +74,6 @@ class _LengthPainter extends CustomPainter {
     required this.ink,
     required this.ink2,
     required this.ink3,
-    required this.phase,
     required this.phaseTint,
   });
   final List<({String label, int days})> items;
@@ -79,23 +84,22 @@ class _LengthPainter extends CustomPainter {
   final Color ink;
   final Color ink2;
   final Color ink3;
-  final Color phase;
   final Color phaseTint;
 
   @override
   void paint(Canvas canvas, Size size) {
     final s = scale;
-    final w = _w * s;
-    final h = _h * s;
-    final top = _top * s;
-    final bottom = _bottom * s;
-    final left = _left * s;
-    final right = _right * s;
-    final devMax = math.max(
-      items.map((i) => math.abs(i.days - mean)).reduce(math.max),
+    final w = _cw * s;
+    final h = _lh * s;
+    final top = _lTop * s;
+    final bottom = _lBottom * s;
+    final left = _lLeft * s;
+    final right = _lRight * s;
+    final devMax = max(
+      items.map((i) => (i.days - mean).abs()).reduce(max),
       sd,
     );
-    final half = math.max(3, math.ceil(devMax) + 1);
+    final half = max(3, devMax.ceil() + 1);
     final y = (v) =>
         top + ((mean + half - v) / (2 * half)) * (h - top - bottom);
     final x = (i) => left + ((i + 0.5) / items.length) * (w - left - right);
@@ -107,10 +111,10 @@ class _LengthPainter extends CustomPainter {
     // SD band.
     canvas.drawRRect(
       RRect.fromRectAndRadius(
-        Rect.fromLTWH(_left, bandTop / s, _w - _left - _right, bandH / s),
-        10,
+        Rect.fromLTWH(_lLeft, bandTop / s, _cw - _lLeft - _lRight, bandH / s),
+        Radius.circular(10),
       ),
-      Paint()..color = phaseTint.withValues(alpha: 1),
+      Paint()..color = phaseTint,
     );
     // Mean dashed line.
     final meanPaint = Paint()
@@ -118,10 +122,10 @@ class _LengthPainter extends CustomPainter {
       ..strokeWidth = 1.2
       ..style = PaintingStyle.stroke;
     final dash = Path()
-      ..moveTo(_left, y(mean) / s)
-      ..lineTo(_w - _right, y(mean) / s);
+      ..moveTo(_lLeft, y(mean) / s)
+      ..lineTo(_cw - _lRight, y(mean) / s);
     canvas.drawPath(dash, meanPaint);
-    // Axis labels.
+    // Axis label.
     final label = TextPainter(
       text: TextSpan(
         text: mean.toStringAsFixed(1),
@@ -129,10 +133,10 @@ class _LengthPainter extends CustomPainter {
       ),
       textDirection: TextDirection.ltr,
     )..layout();
-    label.paint(canvas, Offset(_w - _right + 6, y(mean) / s - 8));
+    label.paint(canvas, Offset(_cw - _lRight + 6, y(mean) / s - 8));
     label.dispose();
-    for (final item in items) {
-      final i = items.indexOf(item);
+    for (var i = 0; i < items.length; i++) {
+      final item = items[i];
       final up = item.days >= mean;
       // Stem.
       canvas.drawLine(
@@ -160,7 +164,7 @@ class _LengthPainter extends CustomPainter {
         ),
         textDirection: TextDirection.ltr,
       )..layout();
-      lt.paint(canvas, Offset(x(i) / s - lt.width / 2, _h - 8));
+      lt.paint(canvas, Offset(x(i) / s - lt.width / 2, _lh - 8));
       lt.dispose();
     }
     canvas.restore();
@@ -193,16 +197,11 @@ class EstimatorRows extends StatelessWidget {
       for (final e in estimators) e.days,
       fused.toDouble(),
     ];
-    final lo = math.floor(vals.reduce(math.min)) - 2;
-    final hi = math.ceil(vals.reduce(math.max)) + 2;
+    final lo = vals.reduce(min).floor() - 2;
+    final hi = vals.reduce(max).ceil() + 2;
     double pos(double v) => ((v - lo) / (hi - lo)) * 100;
 
-    Widget row(
-      String label,
-      String? note,
-      double v, {
-      bool strong = false,
-    }) {
+    Widget row(String label, String? note, double v, {bool strong = false}) {
       return Padding(
         padding: const EdgeInsets.only(bottom: ElaraSpacing.lg),
         child: Column(
@@ -296,13 +295,6 @@ class HeatChart extends StatelessWidget {
   final String Function(String date) phaseAt;
   final String todayKey;
 
-  static const double _w = 340;
-  static const double _h = 176;
-  static const double _top = 14;
-  static const double _bottom = 26;
-  static const double _left = 4;
-  static const double _right = 34;
-
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
@@ -313,11 +305,11 @@ class HeatChart extends StatelessWidget {
       );
     }
     return SizedBox(
-      height: _h,
+      height: _hh,
       child: LayoutBuilder(builder: (context, constraints) {
-        final scale = constraints.maxWidth / _w;
+        final scale = constraints.maxWidth / _hw;
         return CustomPaint(
-          size: Size(constraints.maxWidth, _h),
+          size: Size(constraints.maxWidth, _hh),
           painter: _HeatPainter(
             history: history,
             phaseAt: phaseAt,
@@ -360,15 +352,15 @@ class _HeatPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final s = scale;
-    final w = _w * s;
-    final h = _h * s;
-    final top = _top * s;
-    final bottom = _bottom * s;
-    final left = _left * s;
-    final right = _right * s;
+    final w = _hw * s;
+    final h = _hh * s;
+    final top = _hTop * s;
+    final bottom = _hBottom * s;
+    final left = _hLeft * s;
+    final right = _hRight * s;
     final vals = history.map((e) => e.heatIndex).toList();
-    final lo = math.floor(vals.reduce(math.min) - 2);
-    final hi = math.ceil(vals.reduce(math.max) + 2);
+    final lo = (vals.reduce(min) - 2).floor();
+    final hi = (vals.reduce(max) + 2).ceil();
     final n = history.length;
     final bw = (w - left - right) / n;
     double x(int i) => left + (i + 0.5) * bw;
@@ -379,14 +371,9 @@ class _HeatPainter extends CustomPainter {
     // Phase tint rects behind.
     for (var i = 0; i < n; i++) {
       final p = phaseAt(history[i].date);
-      if (p != null && p != 'unknown') {
+      if (p != 'unknown') {
         canvas.drawRect(
-          Rect.fromLTWH(
-            _left + i * bw / s,
-            _top,
-            bw / s + 0.5,
-            _h - _top - _bottom,
-          ),
+          Rect.fromLTWH(_hLeft + i * bw / s, _hTop, bw / s + 0.5, _hh - _hTop - _hBottom),
           Paint()..color = phaseTint(p),
         );
       }
@@ -398,8 +385,8 @@ class _HeatPainter extends CustomPainter {
       path.lineTo(x(i) / s, y(history[i].heatIndex) / s);
     }
     path
-      ..lineTo(x(n - 1) / s, (_h - _bottom) / s)
-      ..lineTo(x(0) / s, (_h - _bottom) / s)
+      ..lineTo(x(n - 1) / s, (_hh - _hBottom) / s)
+      ..lineTo(x(0) / s, (_hh - _hBottom) / s)
       ..close();
     canvas.drawPath(path, Paint()..color = ink.withValues(alpha: 0.07));
     // Line.
@@ -421,8 +408,8 @@ class _HeatPainter extends CustomPainter {
     final ti = history.indexWhere((e) => e.date == todayKey);
     if (ti >= 0) {
       canvas.drawLine(
-        Offset(x(ti) / s, _top / s),
-        Offset(x(ti) / s, (_h - _bottom) / s),
+        Offset(x(ti) / s, _hTop / s),
+        Offset(x(ti) / s, (_hh - _hBottom) / s),
         Paint()
           ..color = ink.withValues(alpha: 0.5)
           ..strokeWidth = 1
@@ -447,31 +434,30 @@ class _HeatPainter extends CustomPainter {
       text: TextSpan(text: '$hi°', style: const TextStyle(color: Color(0xFF8B857C), fontSize: 10.5)),
       textDirection: TextDirection.ltr,
     )..layout();
-    hiT.paint(canvas, Offset(_w - _right + 6, _top + 8 - 10));
+    hiT.paint(canvas, Offset(_hw - _hRight + 6, _hTop + 8 - 10));
     hiT.dispose();
     final loT = TextPainter(
       text: TextSpan(text: '$lo°', style: const TextStyle(color: Color(0xFF8B857C), fontSize: 10.5)),
       textDirection: TextDirection.ltr,
     )..layout();
-    loT.paint(canvas, Offset(_w - _right + 6, _h - _bottom - 10));
+    loT.paint(canvas, Offset(_hw - _hRight + 6, _hh - _hBottom - 10));
     loT.dispose();
     final firstLabel = TextPainter(
       text: TextSpan(text: _fmtDM(history.first.date), style: const TextStyle(color: Color(0xFF5F5A53), fontSize: 11.5)),
       textDirection: TextDirection.ltr,
     )..layout();
-    firstLabel.paint(canvas, Offset(_left, _h - 6 - 10));
+    firstLabel.paint(canvas, Offset(_hLeft, _hh - 6 - 10));
     firstLabel.dispose();
     final todayLabel = TextPainter(
       text: TextSpan(text: 'Today', style: const TextStyle(color: Color(0xFF5F5A53), fontSize: 11.5)),
       textDirection: TextDirection.ltr,
     )..layout();
-    todayLabel.paint(canvas, Offset(_w - _right - todayLabel.width, _h - 6 - 10));
+    todayLabel.paint(canvas, Offset(_hw - _hRight - todayLabel.width, _hh - 6 - 10));
     todayLabel.dispose();
     canvas.restore();
   }
 
   static String _fmtDM(String key) {
-    // key is YYYY-MM-DD
     final parts = key.split('-');
     if (parts.length != 3) return key;
     return '${_monthShort(int.parse(parts[1]))} ${int.parse(parts[2])}';

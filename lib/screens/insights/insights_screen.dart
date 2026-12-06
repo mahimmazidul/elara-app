@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../data/database_helper.dart';
@@ -25,7 +26,6 @@ class InsightsScreen extends StatefulWidget {
 
 class _InsightsScreenState extends State<InsightsScreen> {
   List<ClimateSnapshot>? _climateHistory;
-  bool _loadingHistory = true;
   @override
   void initState() {
     super.initState();
@@ -38,13 +38,11 @@ class _InsightsScreenState extends State<InsightsScreen> {
       if (!mounted) return;
       setState(() {
         _climateHistory = all;
-        _loadingHistory = false;
       });
     } catch (_) {
       if (!mounted) return;
       setState(() {
         _climateHistory = const [];
-        _loadingHistory = false;
       });
     }
   }
@@ -65,9 +63,13 @@ class _InsightsScreenState extends State<InsightsScreen> {
 
     final items = [
       for (var i = 0; i < lengths.length; i++)
-        (label: _monthShort(cycles.cycles.isNotEmpty
-            ? dateOnly(cycles.cycles[cycles.cycles.length - lengths.length + i].startDate)
-            : DateTime.now(),
+        (label:
+            _monthShort(
+                cycles.cycles.isNotEmpty
+                    ? dateOnly(
+                        cycles.cycles[cycles.cycles.length - lengths.length + i]
+                            .startDate)
+                    : DateTime.now()),
             days: lengths[i]),
     ].reversed.toList();
 
@@ -177,11 +179,10 @@ class _InsightsScreenState extends State<InsightsScreen> {
                         Row(
                           children: [
                             ProtoBadge(
-                                label: 'Score ${(result.confidence * 100).round()}%',
+                                'Score ${(result.confidence * 100).round()}%',
                                 tone: ProtoBadgeTone.phase),
                             const SizedBox(width: ElaraSpacing.sm),
-                            ProtoBadge(
-                                label: '${lengths.length + 1} recorded starts'),
+                            ProtoBadge('${lengths.length + 1} recorded starts'),
                           ],
                         ),
                         const SizedBox(height: ElaraSpacing.md),
@@ -304,42 +305,46 @@ class _StatCard extends StatelessWidget {
         ),
       ),
       child: Row(
-        children: [
-          for (var i = 0; i < entries.length; i++) ...[
-            Expanded(
-              child: Column(
-                children: [
-                  Text(
-                    entries[i].value,
-                    style: type.displayNumber(
-                      tokens.textPrimary,
-                      size: 34,
-                      weight: FontWeight.w500,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    entries[i].unit,
-                    style: type.caption(tokens.textSecondaryStrong, size: 13),
-                  ),
-                  const SizedBox(height: ElaraSpacing.sm),
-                  Text(
-                    entries[i].label,
-                    style: type.caption(tokens.textSecondaryStrong, size: 12.5),
-                  ),
-                ],
-              ),
-              if (i < entries.length - 1)
-                Container(
-                  width: 1,
-                  height: 50,
-                  color: tokens.divider,
-                ),
-            ],
-          ],
-        ],
+        children: _statColumns(entries, tokens, type),
       ),
     );
+  }
+
+  List<Widget> _statColumns(
+      List<({String value, String unit, String label})> entries,
+      ElaraTokens tokens,
+      ElaraTypography type) {
+    final cols = <Widget>[];
+    for (var i = 0; i < entries.length; i++) {
+      cols.add(Expanded(
+        child: Column(
+          children: [
+            Text(
+              entries[i].value,
+              style: type.displayNumber(tokens.textPrimary, size: 34),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              entries[i].unit,
+              style: type.caption(tokens.textSecondaryStrong, size: 13),
+            ),
+            const SizedBox(height: ElaraSpacing.sm),
+            Text(
+              entries[i].label,
+              style: type.caption(tokens.textSecondaryStrong, size: 12.5),
+            ),
+          ],
+        ),
+      ));
+      if (i < entries.length - 1) {
+        cols.add(Container(
+          width: 1,
+          height: 50,
+          color: tokens.divider,
+        ));
+      }
+    }
+    return cols;
   }
 }
 
@@ -395,14 +400,9 @@ class _Disclosure extends StatelessWidget {
   final String body;
   @override
   Widget build(BuildContext context) {
-    final tokens = context.elara;
-    final type = context.type;
     return ProtoDisclosure(
-      title: widget.title,
-      child: Text(
-        widget.body,
-        style: type.body(tokens.textSecondaryStrong),
-      ),
+      title: title,
+      child: body,
     );
   }
 }
