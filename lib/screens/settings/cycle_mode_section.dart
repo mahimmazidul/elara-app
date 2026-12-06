@@ -2,10 +2,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../data/models/cycle_mode.dart';
 import '../../providers/settings_provider.dart';
+import '../../theme/elara_motion.dart';
 import '../../theme/elara_theme.dart';
 import '../../widgets/icons.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/primitives.dart';
+import '../../widgets/prototype_ui.dart';
 
 class CycleModeSection extends StatelessWidget {
   const CycleModeSection({super.key});
@@ -16,85 +18,110 @@ class CycleModeSection extends StatelessWidget {
     final settings = context.watch<SettingsProvider>();
     final mode = settings.cycleMode;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SectionTitle('Her cycle'),
-        Text(
-          'Elara estimates the next period from what\u2019s recorded. Sometimes '
-          'that estimate isn\u2019t meaningful, and the app is better off saying '
-          'so than counting anyway.',
-          style: type.caption(tokens.textSecondaryStrong),
+        ElaraRise(
+          child: ProtoSectionHeader(
+            title: 'Her cycle',
+            subtitle:
+                'Elara estimates the next period from what\u2019s recorded. '
+                'Sometimes that estimate isn\u2019t meaningful, and the app is '
+                'better off saying so than counting anyway.',
+          ),
         ),
-        const SizedBox(height: ElaraSpacing.sm),
-        _ModeChoice(
-          label: 'Estimate my cycle',
-          detail: 'Phase, next period and the uncertainty window.',
-          selected: mode == CycleMode.predicting,
-          onTap: () => _set(context, CycleMode.predicting),
-        ),
-        const Hairline(margin: 0),
-        _ModeChoice(
-          label: 'She uses hormonal contraception',
-          detail:
-              'Pills, implant, injection or a hormonal IUD. While this is set '
-              'the calendar stays plain and the forecast waits. Bleeding and '
-              'symptoms still get logged, and turning it off brings the date '
-              'back.',
-          selected: mode == CycleMode.hormonalContraception,
-          onTap: () => _set(context, CycleMode.hormonalContraception),
-        ),
-        const Hairline(margin: 0),
-        _ModeChoice(
-          label: 'Pause prediction',
-          detail:
-              'For a pregnancy, a loss, after a birth, or just because she '
-              'would rather not be given a date.',
-          selected: mode == CycleMode.paused,
-          onTap: () => _set(context, CycleMode.paused),
+        ElaraRise(
+          child: ProtoGroup(
+            label: 'Mode',
+            children: [
+              _ModeChoice(
+                label: 'Estimate my cycle',
+                detail: 'Phase, next period and the uncertainty window.',
+                selected: mode == CycleMode.predicting,
+                onTap: () => _set(context, CycleMode.predicting),
+              ),
+              _ModeChoice(
+                label: 'She uses hormonal contraception',
+                detail:
+                    'Pills, implant, injection or a hormonal IUD. While this '
+                    'is set the calendar stays plain and the forecast waits. '
+                    'Bleeding and symptoms still get logged, and turning it off '
+                    'brings the date back.',
+                selected: mode == CycleMode.hormonalContraception,
+                onTap: () => _set(context, CycleMode.hormonalContraception),
+              ),
+              _ModeChoice(
+                label: 'Pause prediction',
+                detail:
+                    'For a pregnancy, a loss, after a birth, or just because '
+                    'she would rather not be given a date.',
+                selected: mode == CycleMode.paused,
+                onTap: () => _set(context, CycleMode.paused),
+              ),
+            ],
+          ),
         ),
         if (mode == CycleMode.paused) ...[
-          const SizedBox(height: ElaraSpacing.md),
-          Text(
-            'Saying why is optional. It changes the wording on Today, and it '
-            'stays on this phone.',
-            style: type.caption(tokens.textSecondaryStrong),
-          ),
-          const SizedBox(height: ElaraSpacing.xs),
-          Wrap(
-            spacing: ElaraSpacing.sm,
-            runSpacing: ElaraSpacing.xs,
-            children: [
-              for (final reason in PauseReason.values)
-                ChoiceChip(
-                  label: Text(_reasonLabel(reason)),
-                  selected: settings.pauseReason == reason,
-                  onSelected: (_) => _set(
-                    context,
-                    CycleMode.paused,
-                    reason: settings.pauseReason == reason ? null : reason,
+          const SizedBox(height: ElaraSpacing.lg),
+          ElaraRise(
+            child: ProtoCard(
+              tone: ProtoCardTone.flat,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Saying why is optional',
+                    style: type.subtitle(tokens.textPrimary, size: 14),
                   ),
-                ),
-            ],
+                  const SizedBox(height: ElaraSpacing.xs),
+                  Text(
+                    'It changes the wording on Today, and it stays on this '
+                    'phone.',
+                    style: type.caption(tokens.textSecondaryStrong),
+                  ),
+                  const SizedBox(height: ElaraSpacing.sm),
+                  Wrap(
+                    spacing: ElaraSpacing.sm,
+                    runSpacing: ElaraSpacing.xs,
+                    children: [
+                      for (final reason in PauseReason.values)
+                        ProtoChip(
+                          label: _reasonLabel(reason),
+                          selected: settings.pauseReason == reason,
+                          onTap: () => _set(
+                            context,
+                            CycleMode.paused,
+                            reason: settings.pauseReason == reason
+                                ? null
+                                : reason,
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
           ),
         ],
         if (!mode.predicts) ...[
-          const SizedBox(height: ElaraSpacing.md),
-          Row(
-            children: [
-              Icon(
-                ElaraIcons.info,
-                size: 16,
-                color: tokens.textSecondaryStrong,
-              ),
-              const SizedBox(width: ElaraSpacing.sm),
-              Expanded(
-                child: Text(
-                  'Period, fertile-window and PMS reminders are off while this '
-                  'is set. Nothing already logged gets deleted.',
-                  style: type.caption(tokens.textSecondaryStrong),
+          const SizedBox(height: ElaraSpacing.lg),
+          ElaraRise(
+            child: Row(
+              children: [
+                Icon(
+                  ElaraIcons.info,
+                  size: 16,
+                  color: tokens.textSecondaryStrong,
                 ),
-              ),
-            ],
+                const SizedBox(width: ElaraSpacing.sm),
+                Expanded(
+                  child: Text(
+                    'Period, fertile-window and PMS reminders are off while '
+                    'this is set. Nothing already logged gets deleted.',
+                    style: type.caption(tokens.textSecondaryStrong),
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ],
@@ -172,19 +199,44 @@ class _ModeChoice extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(
-              selected ? ElaraIcons.selected : ElaraIcons.unselected,
-              size: 20,
-              color: selected ? tokens.accentText : tokens.textSecondaryStrong,
+            Container(
+              width: 22,
+              height: 22,
+              margin: const EdgeInsets.only(top: 2),
+              decoration: BoxDecoration(
+                color: selected
+                    ? tokens.heroFill('follicular')
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(11),
+                border: Border.all(
+                  color: selected
+                      ? tokens.heroFill('follicular')
+                      : tokens.divider,
+                  width: 1.5,
+                ),
+              ),
+              child: selected
+                  ? Icon(
+                      ElaraIcons.confirmed,
+                      size: 14,
+                      color: tokens.onHero,
+                    )
+                  : null,
             ),
             const SizedBox(width: ElaraSpacing.md),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(label, style: type.bodyStrong(tokens.textPrimary)),
+                  Text(
+                    label,
+                    style: type.bodyStrong(tokens.textPrimary, size: 15),
+                  ),
                   const SizedBox(height: 2),
-                  Text(detail, style: type.caption(tokens.textSecondaryStrong)),
+                  Text(
+                    detail,
+                    style: type.caption(tokens.textSecondaryStrong),
+                  ),
                 ],
               ),
             ),

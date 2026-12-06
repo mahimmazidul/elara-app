@@ -3,7 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../data/bangladesh_districts.dart';
 import '../../providers/settings_provider.dart';
+import '../../theme/elara_motion.dart';
 import '../../theme/elara_theme.dart';
+import '../../widgets/icons.dart';
 import '../../widgets/primitives.dart';
 import '../../widgets/sub_page.dart';
 
@@ -173,124 +175,128 @@ class _LocationPageState extends State<LocationPage> {
           'Used for the local heat index, air quality, and the Bangladesh '
           'season. Saved locally on this phone.',
       children: [
-        const ElaraOverline('BANGLADESH DISTRICT'),
-        const SizedBox(height: ElaraSpacing.sm),
-        ElaraGlassGroup(
-          children: [
-            _DivisionField(
-              value: _division,
-              onChanged: _saving
-                  ? null
-                  : (value) => setState(() {
-                      _division = value;
-                      _district = null;
-                      _latController.clear();
-                      _lonController.clear();
-                      _statusMessage = null;
-                    }),
-            ),
-            _DistrictField(
-              division: _division,
-              value: _district,
-              enabled: !_saving,
-              onChanged: _chooseDistrict,
-            ),
-          ],
+        ElaraRise(
+          child: ProtoSectionHeader(
+            title: 'Bangladesh district',
+            subtitle: 'Selecting a district saves its town centre right away.',
+          ),
         ),
-        const SizedBox(height: ElaraSpacing.sm),
+        ElaraRise(
+          child: ProtoGroup(
+            label: 'Place',
+            children: [
+              _DivisionField(
+                value: _division,
+                onChanged: _saving
+                    ? null
+                    : (value) => setState(() {
+                          _division = value;
+                          _district = null;
+                          _latController.clear();
+                          _lonController.clear();
+                          _statusMessage = null;
+                        }),
+              ),
+              _DistrictField(
+                division: _division,
+                value: _district,
+                enabled: !_saving,
+                onChanged: _chooseDistrict,
+              ),
+            ],
+          ),
+        ),
         if (_statusMessage != null)
           Padding(
-            padding: const EdgeInsets.only(bottom: ElaraSpacing.xs),
+            padding: const EdgeInsets.only(
+              top: ElaraSpacing.sm,
+              bottom: ElaraSpacing.xs,
+            ),
             child: Text(
               _statusMessage!,
               style: type.caption(tokens.textSecondaryStrong),
             ),
           ),
-        Text(
-          'Selecting a district saves its town centre right away.',
-          style: type.caption(tokens.textSecondaryStrong),
-        ),
-        const SizedBox(height: ElaraSpacing.xl),
-        const ElaraOverline('COORDINATES'),
-        const SizedBox(height: ElaraSpacing.sm),
-        ElaraGlass(
-          padding: ElaraSpacing.card,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: _CoordinateField(
-                      label: 'Latitude',
-                      controller: _latController,
-                      hint: '23.8103',
-                    ),
-                  ),
-                  const SizedBox(width: ElaraSpacing.md),
-                  Expanded(
-                    child: _CoordinateField(
-                      label: 'Longitude',
-                      controller: _lonController,
-                      hint: '90.4125',
-                    ),
-                  ),
-                ],
-              ),
-              if (_error != null) ...[
-                const SizedBox(height: ElaraSpacing.sm),
-                Text(_error!, style: type.caption(tokens.dangerText)),
-              ],
-              const SizedBox(height: ElaraSpacing.md),
-              Row(
-                children: [
-                  Expanded(
-                    flex: 2,
-                    child: OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        textStyle: type.label(tokens.textSecondaryStrong),
-                        foregroundColor: tokens.textSecondaryStrong,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: ElaraSpacing.md,
-                          vertical: 11,
-                        ),
-                      ),
-                      onPressed: _useDhaka,
-                      child: const Text('Use Dhaka'),
-                    ),
-                  ),
-                  const SizedBox(width: ElaraSpacing.sm),
-                  Expanded(
-                    flex: 3,
-                    child: FilledButton(
-                      style: FilledButton.styleFrom(
-                        textStyle: type.bodyStrong(tokens.onPhase, size: 14),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: ElaraSpacing.lg,
-                          vertical: 11,
-                        ),
-                      ),
-                      onPressed: _saving ? null : _save,
-                      child: _saving
-                          ? const SizedBox(
-                              height: 16,
-                              width: 16,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Text('Save location'),
-                    ),
-                  ),
-                ],
-              ),
-            ],
+        ElaraRise(
+          child: ProtoSectionHeader(
+            title: 'Coordinates',
+            subtitle:
+                'Two decimal places, about a kilometre across \u2014 plenty '
+                'of precision for regional weather and air quality.',
           ),
         ),
-        const SizedBox(height: ElaraSpacing.md),
-        Text(
-          'The sixty-four districts are stored at two decimal places, about a '
-          'kilometre across, which is plenty of precision for regional weather '
-          'and air quality.',
-          style: type.caption(tokens.textSecondaryStrong),
+        ElaraRise(
+          child: ProtoCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: _CoordinateField(
+                        label: 'Latitude',
+                        controller: _latController,
+                        hint: '23.8103',
+                      ),
+                    ),
+                    const SizedBox(width: ElaraSpacing.md),
+                    Expanded(
+                      child: _CoordinateField(
+                        label: 'Longitude',
+                        controller: _lonController,
+                        hint: '90.4125',
+                      ),
+                    ),
+                  ],
+                ),
+                if (_error != null) ...[
+                  const SizedBox(height: ElaraSpacing.sm),
+                  Text(_error!, style: type.caption(tokens.dangerText)),
+                ],
+                const SizedBox(height: ElaraSpacing.md),
+                Row(
+                  children: [
+                    Expanded(
+                      flex: 2,
+                      child: ProtoButton(
+                        variant: ProtoButtonVariant.secondary,
+                        onPressed: _useDhaka,
+                        child: Text(
+                          'Use Dhaka',
+                          style: type.label(tokens.textSecondaryStrong),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: ElaraSpacing.sm),
+                    Expanded(
+                      flex: 3,
+                      child: ProtoButton(
+                        variant: ProtoButtonVariant.primary,
+                        full: true,
+                        icon: _saving ? null : ElaraIcons.confirmed,
+                        onPressed: _saving ? null : _save,
+                        child: _saving
+                            ? const SizedBox(
+                                height: 16,
+                                width: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : Text(
+                                'Save location',
+                                style: type.bodyStrong(
+                                  tokens.onPhase,
+                                  size: 14,
+                                ),
+                              ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
         ),
       ],
     );

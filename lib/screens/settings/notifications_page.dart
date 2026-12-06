@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../services/notification_service.dart';
+import '../../theme/elara_motion.dart';
 import '../../theme/elara_theme.dart';
 import '../../widgets/primitives.dart';
 import '../../widgets/sub_page.dart';
@@ -28,12 +29,9 @@ class NotificationsPage extends StatelessWidget {
       title: 'Notifications',
       subtitle: 'Set up on this phone and delivered by the phone itself.',
       children: [
-        ElaraGlass(
-          padding: const EdgeInsets.symmetric(
-            horizontal: ElaraSpacing.lg,
-            vertical: ElaraSpacing.sm,
-          ),
-          child: Column(
+        ElaraRise(
+          child: ProtoGroup(
+            label: 'Reminders',
             children: [
               _ToggleRow(
                 label: 'Enable notifications',
@@ -42,7 +40,6 @@ class NotificationsPage extends StatelessWidget {
                 onChanged: (value) =>
                     apply(settings.setNotificationsEnabled, value),
               ),
-              const Hairline(),
               _ToggleRow(
                 label: 'Daily briefing',
                 subtitle: 'A short morning summary of the current phase.',
@@ -55,8 +52,7 @@ class NotificationsPage extends StatelessWidget {
                 label: 'PMS warning',
                 subtitle: 'Heads-up before the late luteal phase.',
                 value: settings.notifyPmsWarning,
-                onChanged: (value) =>
-                    apply(settings.setNotifyPmsWarning, value),
+                onChanged: (value) => apply(settings.setNotifyPmsWarning, value),
                 enabled: settings.notificationsEnabled,
               ),
               _ToggleRow(
@@ -71,16 +67,14 @@ class NotificationsPage extends StatelessWidget {
                 label: 'Period start',
                 subtitle: 'On the day a period is expected.',
                 value: settings.notifyPeriodStart,
-                onChanged: (value) =>
-                    apply(settings.setNotifyPeriodStart, value),
+                onChanged: (value) => apply(settings.setNotifyPeriodStart, value),
                 enabled: settings.notificationsEnabled,
               ),
               _ToggleRow(
                 label: 'Climate spike',
                 subtitle: 'When heat index or PM2.5 rises sharply.',
                 value: settings.notifyClimateSpike,
-                onChanged: (value) =>
-                    apply(settings.setNotifyClimateSpike, value),
+                onChanged: (value) => apply(settings.setNotifyClimateSpike, value),
                 enabled: settings.notificationsEnabled,
               ),
             ],
@@ -115,37 +109,46 @@ class _ToggleRow extends StatelessWidget {
     final tokens = context.elara;
     final type = context.type;
     final isOn = enabled && value;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: ElaraSpacing.sm),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: type.subtitle(
-                    enabled ? tokens.textPrimary : tokens.textSecondaryStrong,
-                    size: 14,
+    return ProtoCard(
+      tone: ProtoCardTone.flat,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: ElaraSpacing.md,
+          vertical: ElaraSpacing.sm,
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: type.subtitle(
+                      enabled ? tokens.textPrimary : tokens.textSecondaryStrong,
+                      size: 14,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 2),
-                Text(subtitle, style: type.caption(tokens.textSecondaryStrong)),
-              ],
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: type.caption(tokens.textSecondaryStrong),
+                  ),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(width: ElaraSpacing.md),
-          Switch.adaptive(
-            value: isOn,
-            onChanged: enabled ? (v) => onChanged(v) : null,
-            activeTrackColor: tokens.accent,
-            activeThumbColor: tokens.bgCard,
-            inactiveTrackColor: tokens.track,
-            inactiveThumbColor: tokens.textSecondary,
-          ),
-        ],
+            const SizedBox(width: ElaraSpacing.md),
+            Switch.adaptive(
+              value: isOn,
+              onChanged: enabled ? (v) => onChanged(v) : null,
+              activeTrackColor: tokens.accent,
+              activeThumbColor: tokens.bgCard,
+              inactiveTrackColor: tokens.track,
+              inactiveThumbColor: tokens.textSecondary,
+            ),
+          ],
+        ),
       ),
     );
   }
