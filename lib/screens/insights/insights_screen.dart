@@ -124,17 +124,17 @@ class _InsightsScreenState extends State<InsightsScreen> {
 
           // Cycle length chart.
           ElaraRise(
-            child: _ChartCard(
-              eyebrow: 'Cycle length',
-              headline: _headline(mean, sd, lengths),
-              child: LengthChart(items: items, mean: mean, sd: sd),
-              foot: const _Disclosure(
-                title: 'How to read this',
-                body: 'Each dot is one completed cycle. The dashed line is the '
-                    'average and the shaded band is one standard deviation. A '
-                    'steady cycle sits tight around the line.',
+              child: _ChartCard(
+                eyebrow: 'Cycle length',
+                headline: _headline(mean, sd, lengths),
+                foot: const _Disclosure(
+                  title: 'How to read this',
+                  body: 'Each dot is one completed cycle. The dashed line is the '
+                      'average and the shaded band is one standard deviation. A '
+                      'steady cycle sits tight around the line.',
+                ),
+                child: LengthChart(items: items, mean: mean, sd: sd),
               ),
-            ),
           ),
 
           const SizedBox(height: ElaraSpacing.xl),
@@ -156,23 +156,6 @@ class _InsightsScreenState extends State<InsightsScreen> {
                     headline:
                         'Next period ${_fmtDM(result.nextPeriodDate)}, give or take '
                         '${result.windowDays} days.',
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const SizedBox(height: 4),
-                        Text(
-                          estimators.isEmpty
-                              ? 'No estimator detail available.'
-                              : _estimatorLine(estimators, result.cycleLength),
-                          style: type.caption(tokens.textSecondaryStrong),
-                        ),
-                        const SizedBox(height: ElaraSpacing.md),
-                        EstimatorRows(
-                          estimators: estimators,
-                          fused: result.cycleLength,
-                        ),
-                      ],
-                    ),
                     foot: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -198,6 +181,23 @@ class _InsightsScreenState extends State<InsightsScreen> {
                         ),
                       ],
                     ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const SizedBox(height: 4),
+                        Text(
+                          estimators.isEmpty
+                              ? 'No estimator detail available.'
+                              : _estimatorLine(estimators, result.cycleLength),
+                          style: type.caption(tokens.textSecondaryStrong),
+                        ),
+                        const SizedBox(height: ElaraSpacing.md),
+                        EstimatorRows(
+                          estimators: estimators,
+                          fused: result.cycleLength,
+                        ),
+                      ],
+                    ),
                   ),
           ),
 
@@ -205,33 +205,33 @@ class _InsightsScreenState extends State<InsightsScreen> {
 
           // Heat chart.
           ElaraRise(
-            child: _ChartCard(
-              eyebrow: 'Around her',
-              headline: points.isEmpty
-                  ? 'No weather recorded yet.'
-                  : 'Heat index is '
-                      '${points.last.heatIndex.toStringAsFixed(0)}°C today.',
-              child: points.isEmpty
-                  ? const EmptyState(
-                      icon: ElaraIcons.heat,
-                      title: 'No climate history yet',
-                      message: 'Heat index is recorded as the app is used each day.',
-                    )
-                  : HeatChart(
-                      history: points
-                          .map((p) => (date: dateKey(p.date), heatIndex: p.heatIndex))
-                          .toList(),
-                      phaseAt: (key) => _phaseAt(context, key),
-                      todayKey: dateKey(DateTime.now()),
-                    ),
-              foot: _Disclosure(
-                title: 'Why heat, and why with phases',
-                body: 'Heat index rather than air temperature, because it is '
-                    'what the body feels with humidity. The phases are drawn '
-                    'behind it so you can see whether hot stretches line up '
-                    'with harder days. It is a picture, not a finding.',
+              child: _ChartCard(
+                eyebrow: 'Around her',
+                headline: points.isEmpty
+                    ? 'No weather recorded yet.'
+                    : 'Heat index is '
+                            '${points.last.heatIndex.toStringAsFixed(0)}°C today.',
+                foot: _Disclosure(
+                  title: 'Why heat, and why with phases',
+                  body: 'Heat index rather than air temperature, because it is '
+                      'what the body feels with humidity. The phases are drawn '
+                      'behind it so you can see whether hot stretches line up '
+                      'with harder days. It is a picture, not a finding.',
+                ),
+                child: points.isEmpty
+                    ? const EmptyState(
+                        icon: ElaraIcons.heat,
+                        title: 'No climate history yet',
+                        message: 'Heat index is recorded as the app is used each day.',
+                      )
+                    : HeatChart(
+                        history: points
+                            .map((p) => (date: dateKey(p.date), heatIndex: p.heatIndex))
+                            .toList(),
+                        phaseAt: (key) => _phaseAt(context, key),
+                        todayKey: dateKey(DateTime.now()),
+                      ),
               ),
-            ),
           ),
 
           const SizedBox(height: ElaraSpacing.xl),

@@ -213,7 +213,7 @@ class ElaraPalette {
       ca[0] + (cb[0] - ca[0]) * pct,
       ca[1] + (cb[1] - ca[1]) * pct,
       ca[2] + (cb[2] - ca[2]) * pct,
-      a.alpha,
+      (a.a * 255.0).round().clamp(0, 255),
     );
   }
 

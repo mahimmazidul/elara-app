@@ -2,9 +2,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
-
-import '../theme/elara_theme.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The redesign's HERO_BG: a lit radial highlight at the top centre fading
 /// into a deep linear gradient, so the hero panel reads as one saturated,
@@ -80,12 +78,10 @@ class ElaraGrain extends StatefulWidget {
         // Two octaves of value noise for a turbulent, not pure-random, look.
         var v = 0.0;
         var amp = 1.0;
-        var freq = 1.0;
         for (var oct = 0; oct < 2; oct++) {
           final n = (rand.nextDouble() * 2 - 1) * amp;
           v += n;
           amp *= 0.5;
-          freq *= 2;
         }
         // Map -1..1 to 0..255, centred on mid-grey, written as RGBA.
         final val = ((v / 2 + 0.5).clamp(0.0, 1.0) * 255).round();

@@ -100,9 +100,9 @@ class _LengthPainter extends CustomPainter {
       sd,
     );
     final half = max(3, devMax.ceil() + 1);
-    final y = (v) =>
+    double y(num v) =>
         top + ((mean + half - v) / (2 * half)) * (h - top - bottom);
-    final x = (i) => left + ((i + 0.5) / items.length) * (w - left - right);
+    double x(int i) => left + ((i + 0.5) / items.length) * (w - left - right);
     final bandTop = y(mean + sd);
     final bandH = y(mean - sd) - bandTop;
 

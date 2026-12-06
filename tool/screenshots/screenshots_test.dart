@@ -395,6 +395,11 @@ void main() {
           ChangeNotifierProvider<UpdateProvider>(
             create: (_) => UpdateProvider(),
           ),
+          // RootScaffold watches the shell swipe progress, which main.dart
+          // provides; the headless render must supply it too.
+          Provider<ValueNotifier<double>>.value(
+            value: ValueNotifier<double>(0),
+          ),
         ],
         child: RepaintBoundary(
           key: _frameKey,

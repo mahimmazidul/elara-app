@@ -482,7 +482,6 @@ class _CentreAction extends StatelessWidget {
   final ValueChanged<bool> onOpenChange;
   @override
   Widget build(BuildContext context) {
-    final reduced = ElaraMotion.reduceMotion(context);
     return Semantics(
       button: true,
       label: 'Log',
@@ -604,12 +603,6 @@ class _NavIcon extends StatefulWidget {
 }
 
 class _NavIconState extends State<_NavIcon> {
-  bool _down = false;
-  void _set(bool value) {
-    if (_down == value) return;
-    setState(() => _down = value);
-  }
-
   @override
   Widget build(BuildContext context) {
     final reduced = ElaraMotion.reduceMotion(context);
@@ -622,7 +615,7 @@ class _NavIconState extends State<_NavIcon> {
         ? _RootScaffoldState._destinations[widget.i].selected
         : _RootScaffoldState._destinations[widget.i].icon;
     return AnimatedScale(
-      scale: reduced ? 1.0 : (_down || selected ? 0.94 : 1.0),
+      scale: reduced ? 1.0 : (selected ? 0.94 : 1.0),
       duration: ElaraMotion.press,
       curve: ElaraMotion.curve,
       child: Icon(iconData, size: 23, color: colour),

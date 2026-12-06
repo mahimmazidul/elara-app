@@ -57,7 +57,6 @@ class _CalendarScreenState extends State<CalendarScreen> {
     final cycles = context.watch<CycleProvider>();
     final result = context.watch<PredictionProvider>().result;
     final latest = cycles.latest;
-    final predicts = context.watch<PredictionProvider>().result != null;
 
     PhaseTimeline? timeline;
     if (latest != null && result != null) {
@@ -75,7 +74,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
       for (final entry in cycles.cycles) dateOnly(entry.startDate),
     };
     final selectedDay =
-        cells.firstWhere((d) => d != null && dateOnly(d!.date) == dateOnly(_selected), orElse: () => null);
+        cells.firstWhere((d) => d != null && dateOnly(d.date) == dateOnly(_selected), orElse: () => null);
 
     return ListView(
       padding: ElaraSpacing.pageInsets(context).copyWith(bottom: ElaraSpacing.xl),
@@ -172,7 +171,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
         if (selectedDay != null) ...[
           const SizedBox(height: ElaraSpacing.xl),
           _DayPanel(
-            day: selectedDay!,
+            day: selectedDay,
             severity: result?.severity,
             cycleLength: timeline?.cycleLength,
           ),
@@ -841,8 +840,9 @@ class _SymptomList extends StatelessWidget {
     final onDay = symptoms.on(date);
     final tokens = context.elara;
     final type = context.type;
-    if (onDay.isEmpty)
+    if (onDay.isEmpty) {
       return Text('Nothing recorded.', style: type.body(tokens.textSecondaryStrong));
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -868,8 +868,9 @@ class _ReminderList extends StatelessWidget {
     final onDay = reminders.on(date);
     final tokens = context.elara;
     final type = context.type;
-    if (onDay.isEmpty)
+    if (onDay.isEmpty) {
       return Text(future ? 'Nothing planned yet.' : 'Nothing recorded.', style: type.body(tokens.textSecondaryStrong));
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

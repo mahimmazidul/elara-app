@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 import '../../models/elara_result.dart';
 import '../../providers/reminders_provider.dart';
 import '../../providers/symptoms_provider.dart';
-import '../../theme/elara_motion.dart';
 import '../../theme/elara_theme.dart';
 import '../../utils/moon_phase.dart';
 import '../../widgets/motion.dart';
@@ -149,7 +148,6 @@ class _PeekTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = context.elara;
     return ElaraPressable(
       onTap: onTap,
       scale: 0.96,

@@ -93,7 +93,6 @@ class _PhaseDialState extends State<PhaseDial>
 
   @override
   Widget build(BuildContext context) {
-    final tokens = context.elara;
     final type = context.type;
     final textScale = MediaQuery.textScalerOf(context).scale(1);
 
@@ -107,10 +106,8 @@ class _PhaseDialState extends State<PhaseDial>
     final size = (widget.diameter * textScale.clamp(1.0, 1.4))
         .clamp(120, 320)
         .toDouble();
-    final c = size / 2;
-    final r = c - 22;
 
-    final resolvedDay = usable ? day!.clamp(1, length) : 1;
+    final resolvedDay = usable ? day.clamp(1, length) : 1;
     final todayIdx =
         usable ? math.min(n - 1, ((resolvedDay - 1) / length * n).floor()) : 0;
     final todayPhase =

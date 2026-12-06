@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-import '../../data/partner_phases.dart';
 import '../../models/elara_result.dart';
 import '../../providers/climate_provider.dart';
 import '../../providers/cycle_provider.dart';

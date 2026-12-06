@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import '../../services/care_recommender.dart';
-import '../../theme/elara_motion.dart';
 import '../../theme/elara_theme.dart';
 import '../../utils/phase_timeline.dart';
 import '../../widgets/icons.dart';
@@ -12,7 +11,7 @@ import 'care_suggestions.dart';
 /// came from. Solid = something she said or reported. Dashed = an estimate.
 /// Below the row: a dots indicator. Tapping a card (or "See all") opens a
 /// sheet listing every suggestion (known then rest), general guidance with
-/// sources, and an "Open the <phase> guide" button. The swipe-to-dismiss
+/// sources, and an "Open the `<phase>` guide" button. The swipe-to-dismiss
 /// interaction is gone - it was an invention, not in the reference.
 class ProtoWays extends StatefulWidget {
   const ProtoWays({
@@ -324,8 +323,8 @@ class _WaysSheet extends StatelessWidget {
                   const SizedBox(height: ElaraSpacing.lg),
                   ProtoButton(
                     variant: ProtoButtonVariant.phase,
-                    child: Text('Open the $phaseLabel guide'),
                     onPressed: onOpenPhaseGuide!,
+                    child: Text('Open the $phaseLabel guide'),
                   ),
                 ],
               ],
