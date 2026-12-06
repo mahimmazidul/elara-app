@@ -1,5 +1,91 @@
+import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 import '../theme/elara_motion.dart';
+
+/// The redesign's `AutoHeight`: animates its own height to fit changing
+/// content, so a calendar day-panel or sheet body settles smoothly instead
+/// of jumping. The inner content measures itself with a LayoutBuilder and the
+/// height eases to the new value.
+class ElaraAutoHeight extends StatefulWidget {
+  const ElaraAutoHeight({
+    super.key,
+    required this.child,
+    this.duration,
+    this.curve,
+  });
+
+  final Widget child;
+  final Duration? duration;
+  final Curve? curve;
+
+  @override
+  State<ElaraAutoHeight> createState() => _ElaraAutoHeightState();
+}
+
+class _ElaraAutoHeightState extends State<ElaraAutoHeight> {
+  double? _height;
+
+  @override
+  Widget build(BuildContext context) {
+    final duration = widget.duration ?? const Duration(milliseconds: 380);
+    final curve = widget.curve ?? ElaraMotion.curve;
+    return LayoutBuilder(builder: (context, constraints) {
+      final child = widget.child;
+      return AnimatedContainer(
+        duration: ElaraMotion.reduceMotion(context) ? Duration.zero : duration,
+        curve: curve,
+        height: _height,
+        decoration: const BoxDecoration(),
+        child: _Measured(
+          onMeasured: (h) {
+            if ((_height ?? -1) != h.round()) {
+              setState(() => _height = h.round().toDouble());
+            }
+          },
+          child: child,
+        ),
+      );
+    });
+  }
+}
+
+class _Measured extends StatefulWidget {
+  const _Measured({required this.child, required this.onMeasured});
+  final Widget child;
+  final void Function(double height) onMeasured;
+
+  @override
+  State<_Measured> createState() => _MeasuredState();
+}
+
+class _MeasuredState extends State<_Measured> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _report();
+    });
+  }
+
+  @override
+  void didUpdateWidget(covariant _Measured oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _report();
+    });
+  }
+
+  void _report() {
+    final render = findRenderObject(context, ignoreNull: true) as RenderBox?;
+    if (render == null) return;
+    widget.onMeasured(render.size.height);
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
 
 class ElaraAnimatedColor extends StatelessWidget {
   const ElaraAnimatedColor({

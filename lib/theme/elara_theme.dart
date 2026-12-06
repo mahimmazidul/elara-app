@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
@@ -201,6 +202,56 @@ class ElaraPalette {
       onHero: onHero,
     );
   }
+
+  // color-mix(in oklab, a, b, pct): mix `a` toward `b` by `pct` (0..1) in
+  // oklab space. oklab is perceptually uniform, so the result matches the
+  // redesign's tints instead of a raw sRGB blend.
+  static Color oklabMix(Color a, Color b, double pct) {
+    final ca = _toOklab(a);
+    final cb = _toOklab(b);
+    return _fromOklab(
+      ca[0] + (cb[0] - ca[0]) * pct,
+      ca[1] + (cb[1] - ca[1]) * pct,
+      ca[2] + (cb[2] - ca[2]) * pct,
+      a.alpha,
+    );
+  }
+
+  static List<double> _toOklab(Color c) {
+    final r = c.r / 255;
+    final g = c.g / 255;
+    final b = c.b / 255;
+    final l = 0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b;
+    final m = 0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b;
+    final s = 0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b;
+    final v = math.sqrt(l);
+    final w = math.sqrt(m);
+    final y = math.sqrt(s);
+    return <double>[
+      0.2104542553 * v + 0.7936177850 * w - 0.0040720468 * y,
+      1.9779984951 * v - 2.4285922050 * w + 0.4505937099 * y,
+      0.0259040371 * v + 0.7827717662 * w - 0.8086757660 * y,
+    ];
+  }
+
+  static Color _fromOklab(double l, double a, double bb, int alpha) {
+    final v = l + a * 0.3963377774 + bb * 0.2158037573;
+    final w = l - a * 0.1055613458 - bb * 0.0638541728;
+    final y = l - a * 0.0894841775 - bb * 1.2914855480;
+    final v2 = v * v * v;
+    final w2 = w * w * w;
+    final y2 = y * y * y;
+    final r =
+        1.5976826351 * v2 - 1.1067982344 * w2 + 0.4511013955 * y2;
+    final g =
+        -0.0349222750 * v2 + 1.9789226742 * w2 + 0.0633019467 * y2;
+    final bb2 =
+        0.0390979294 * v2 - 0.2149408598 * w2 + 1.8232778448 * y2;
+    final rf = (r * 255).round().clamp(0, 255);
+    final gf = (g * 255).round().clamp(0, 255);
+    final bf = (bb2 * 255).round().clamp(0, 255);
+    return Color.fromARGB(alpha, rf, gf, bf);
+  }
 }
 
 class ElaraSpacing {
@@ -254,25 +305,39 @@ class ElaraSpacing {
 class ElaraRadii {
   const ElaraRadii._();
   static const double chip = 8;
-  static const double card = 14;
-  static const double sheet = 20;
+  // The redesign's radii, kept 1:1: cards and peek tiles are 28, the hero
+  // panel is 40, a way card is 30, and a sheet rounds its top to 34.
+  static const double card = 28;
+  static const double peek = 28;
+  static const double hero = 40;
+  static const double way = 30;
+  static const double sheet = 34;
   static const double bar = 6;
 
   static const double glass = 22;
-
-  static const double hero = 28;
 }
 
 class ElaraShadows {
   const ElaraShadows._();
+  // The redesign's three elevation levels, kept 1:1 with the CSS. Each is a
+  // ring (spreadRadius) plus a short contact shadow plus a long ambient, so
+  // a surface reads as lifted by depth rather than by a flat grey.
   static const List<BoxShadow> card = [
-    BoxShadow(color: Color(0x14000000), offset: Offset(0, 1), blurRadius: 3),
+    BoxShadow(
+      color: Color(0x0A231D1A),
+      offset: Offset(0, 0),
+      blurRadius: 0,
+      spreadRadius: 1,
+    ),
+    BoxShadow(color: Color(0x0D231D1A), offset: Offset(0, 1), blurRadius: 2),
+    BoxShadow(
+      color: Color(0x2E231D1A),
+      offset: Offset(0, 12),
+      blurRadius: 28,
+      spreadRadius: -16,
+    ),
   ];
 
-  // The redesign's three elevation levels, kept in one place: a flat card,
-  // a raised card, and the floating navigation bar. Each is a ring plus a
-  // short contact shadow plus a long ambient, so a surface reads as lifted
-  // by depth rather than by a flat grey.
   static const List<BoxShadow> lift = [
     BoxShadow(
       color: Color(0x0F231D1A),
@@ -571,6 +636,18 @@ class ElaraTokens extends ThemeExtension<ElaraTokens> {
 
   Color phaseWash(String phaseKey, {double opacity = 0.22}) =>
       phaseFill(phaseKey).withValues(alpha: opacity);
+
+  // The redesign's `tint(k, pct)` = color-mix(in oklab, dye p%, card): a
+  // soft, perceptually-mixed fill of the phase dye over the card colour.
+  // Solid alpha blends read muddy; oklab keeps the tint clean in light and
+  // dark. pct is 0..100 of the dye.
+  Color phaseTint(String phaseKey, {double pct = 18}) {
+    return ElaraPalette.oklabMix(
+      phaseFill(phaseKey),
+      palette.bgCard,
+      pct / 100,
+    );
+  }
 
   Color heroFill(String phaseKey) {
     switch (phaseKey) {

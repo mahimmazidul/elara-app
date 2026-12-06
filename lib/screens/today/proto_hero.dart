@@ -4,6 +4,7 @@ import '../../models/elara_result.dart';
 import '../../theme/elara_theme.dart';
 import '../../utils/date_format.dart';
 import '../../utils/history_quality.dart';
+import '../../widgets/hero_background.dart';
 import '../../widgets/icons.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/phase_dial.dart';
@@ -45,30 +46,30 @@ class ProtoHero extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(24, 20, 24, 28),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(40),
-        // The prototype's HERO_BG: a lit radial highlight at the top fading
-        // into a deep linear gradient, so the panel reads as one saturated
-        // object rather than a flat colour.
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            Color.alphaBlend(
-              Colors.white.withValues(alpha: 0.26),
-              tokens.heroFill(phaseKey),
-            ),
-            tokens.heroFill(phaseKey),
-            Color.alphaBlend(
-              Colors.black.withValues(alpha: 0.2),
-              tokens.heroFill(phaseKey),
-            ),
-          ],
-        ),
+        borderRadius: BorderRadius.circular(ElaraRadii.hero),
         boxShadow: ElaraShadows.lift,
       ),
       child: Stack(
         clipBehavior: Clip.antiAlias,
         children: [
+          // The prototype's HERO_BG: a lit radial highlight at the top fading
+          // into a deep linear gradient, painted as one lacquered surface.
+          CustomPaint(
+            painter: HeroBackgroundPainter(base: tokens.heroFill(phaseKey)),
+            child: const SizedBox.expand(),
+          ),
+          // The dyed-paper grain overlay.
+          Positioned.fill(
+            child: IgnorePointer(
+              child: CustomPaint(
+                painter: GrainPainter(
+                  color: tokens.onHero,
+                  opacity: 0.5,
+                  noise: ElaraGrain.noise,
+                ),
+              ),
+            ),
+          ),
           // The oversized pair of rings: the moon's orbit, cropped.
           Positioned(
             right: -80,
