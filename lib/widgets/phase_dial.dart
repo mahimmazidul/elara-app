@@ -4,7 +4,11 @@ import '../theme/elara_motion.dart';
 import '../theme/elara_theme.dart';
 import 'moon_glyph.dart';
 
-class PhaseDial extends StatelessWidget {
+/// The wheel: one tick per day of the cycle. Ticks in today's phase are
+/// long; elapsed ticks are bright; the dot is today and it travels to its
+/// place when the screen opens. Content (moon, phase name, "Day X of Y")
+/// is centred on top. This matches the redesign's PhaseDial tick-wheel.
+class PhaseDial extends StatefulWidget {
   const PhaseDial({
     super.key,
     required this.label,
@@ -12,8 +16,9 @@ class PhaseDial extends StatelessWidget {
     this.cycleDay,
     this.cycleLength,
     this.phaseKey = 'unknown',
-    this.diameter = 168,
+    this.diameter = 292,
     this.onHero = false,
+    this.bleedDays = 5,
   });
 
   final String label;
@@ -30,6 +35,8 @@ class PhaseDial extends StatelessWidget {
 
   final double diameter;
 
+  final int bleedDays;
+
   static double moonFractionFor(String phaseKey) {
     switch (phaseKey) {
       case 'menstrual':
@@ -45,33 +52,76 @@ class PhaseDial extends StatelessWidget {
     }
   }
 
+  /// The redesign's phaseForDay: which phase a given day of the cycle falls
+  /// in, so ticks in today's phase can be drawn long.
+  static String phaseForDay(int day, int cycleLength, int bleed) {
+    final ov = math.max(bleed + 4, cycleLength - 14);
+    if (day <= bleed) return 'menstrual';
+    if (day < ov - 5) return 'follicular';
+    if (day <= ov + 1) return 'ovulatory';
+    return 'luteal';
+  }
+
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) => _build(context, constraints),
-  );
-  Widget _build(BuildContext context, BoxConstraints constraints) {
+  State<PhaseDial> createState() => _PhaseDialState();
+}
+
+class _PhaseDialState extends State<PhaseDial>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 700),
+    );
+    // The painter's `reduce` flag collapses the animation to the final state
+    // when motion is reduced; otherwise the controller drives the dot's
+    // travel to its place.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _controller.forward();
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final tokens = context.elara;
     final type = context.type;
     final textScale = MediaQuery.textScalerOf(context).scale(1);
 
-    final available = constraints.maxWidth.isFinite
-        ? constraints.maxWidth
-        : MediaQuery.sizeOf(context).width - ElaraSpacing.lg * 2;
-    final size = (diameter * textScale.clamp(1.0, 1.6))
-        .clamp(math.min(diameter, available), available)
+    final length = widget.cycleLength ?? 0;
+    final day = widget.cycleDay;
+    final cream = widget.onHero ? widget.fill : widget.fill;
+    final usable = length >= 10 && day != null;
+
+    // The redesign caps the wheel at 60 ticks for readability.
+    final n = usable ? math.min(length, 60) : 0;
+    final size = (widget.diameter * textScale.clamp(1.0, 1.4))
+        .clamp(120, 320)
         .toDouble();
-    final day = cycleDay;
-    final length = cycleLength;
-    final progress = (day == null || length == null || length < 10)
-        ? null
-        : (day / length).clamp(0.0, 1.0);
-    final inner = size * 0.62;
+    final c = size / 2;
+    final r = c - 22;
+
+    final resolvedDay = usable ? day!.clamp(1, length) : 1;
+    final todayIdx =
+        usable ? math.min(n - 1, ((resolvedDay - 1) / length * n).floor()) : 0;
+    final todayPhase =
+        usable ? PhaseDial.phaseForDay(resolvedDay, length, widget.bleedDays) : '';
+    final target = usable ? ((todayIdx + 0.5) / n) * 2 * math.pi : 0;
 
     return Semantics(
       container: true,
       label: day == null
           ? '$label. No phase for today.'
-          : '$label, day $day${length == null ? '' : ' of $length'}',
+          : '$label, day $day${length == 0 ? '' : ' of $length'}',
       child: ExcludeSemantics(
         child: SizedBox(
           width: size,
@@ -80,73 +130,51 @@ class PhaseDial extends StatelessWidget {
             alignment: Alignment.center,
             children: [
               Positioned.fill(
-                child: TweenAnimationBuilder<double>(
-                  tween: Tween(begin: 0, end: progress ?? 0),
-                  duration: ElaraMotion.reduceMotion(context)
-                      ? Duration.zero
-                      : ElaraMotion.slow,
-                  curve: ElaraMotion.curve,
-                  builder: (context, value, _) => CustomPaint(
-                    painter: _DialPainter(
-                      progress: progress == null ? null : value,
-                      colour: onHero ? tokens.onHero : fill,
-                      track: onHero
-                          ? tokens.onHero.withValues(alpha: 0.22)
-                          : tokens.divider,
-                      surface: onHero
-                          ? tokens.heroFill(phaseKey)
-                          : tokens.bgCard,
-                      ring: onHero
-                          ? tokens.onHero.withValues(alpha: 0.9)
-                          : tokens.textSecondaryStrong,
-                      stroke: onHero ? 6 : 3.5,
-                      ticks: (day == null || length == null || length < 10)
-                          ? null
-                          : length.clamp(21, 40),
-                    ),
+                child: CustomPaint(
+                  painter: _TickWheelPainter(
+                    size: size,
+                    n: n,
+                    length: length,
+                    bleed: widget.bleedDays,
+                    todayIdx: todayIdx,
+                    todayPhase: todayPhase,
+                    cream: cream,
+                    dotAngle: _controller,
+                    targetAngle: target,
+                    reduce: ElaraMotion.reduceMotion(context),
                   ),
                 ),
               ),
               SizedBox(
-                width: inner,
+                width: size * 0.62,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     MoonGlyph(
-                      phaseFraction: moonFractionFor(phaseKey),
+                      phaseFraction: PhaseDial.moonFractionFor(widget.phaseKey),
                       size: size * 0.20,
-
-                      lit: onHero ? tokens.onHero : fill,
-                      shadow: (onHero ? tokens.onHero : fill).withValues(
-                        alpha: 0.16,
-                      ),
+                      lit: cream,
+                      shadow: cream.withValues(alpha: 0.16),
                     ),
                     SizedBox(height: size * 0.03),
                     Text(
-                      label,
+                      widget.label,
                       textAlign: TextAlign.center,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: type
-                          .subtitle(
-                            onHero ? tokens.onHero : tokens.textPrimary,
-                            size: 17,
-                          )
-                          .copyWith(height: 1.15),
+                          .display(cream, size: 35)
+                          .copyWith(height: 1.0),
                     ),
                     if (day != null) ...[
                       SizedBox(height: size * 0.02),
                       Text(
-                        length == null ? 'Day $day' : 'Day $day of $length',
+                        length == 0 ? 'Day $day' : 'Day $day of $length',
                         textAlign: TextAlign.center,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: type
-                            .caption(
-                              onHero
-                                  ? tokens.onHero.withValues(alpha: 0.72)
-                                  : tokens.textSecondaryStrong,
-                            )
+                            .caption(cream.withValues(alpha: 0.8))
                             .copyWith(
                               fontFeatures: const [
                                 FontFeature.tabularFigures(),
@@ -165,111 +193,92 @@ class PhaseDial extends StatelessWidget {
   }
 }
 
-class _DialPainter extends CustomPainter {
-  _DialPainter({
-    required this.progress,
-    required this.colour,
-    required this.track,
-    required this.surface,
-    required this.ring,
-    required this.stroke,
-    required this.ticks,
+class _TickWheelPainter extends CustomPainter {
+  _TickWheelPainter({
+    required this.size,
+    required this.n,
+    required this.length,
+    required this.bleed,
+    required this.todayIdx,
+    required this.todayPhase,
+    required this.cream,
+    required this.dotAngle,
+    required this.targetAngle,
+    required this.reduce,
   });
 
-  final double? progress;
-  final Color colour;
-  final Color track;
-  final Color surface;
-  final Color ring;
-  final double stroke;
+  final double size;
+  final int n;
+  final int length;
+  final int bleed;
+  final int todayIdx;
+  final String todayPhase;
+  final Color cream;
+  final Animation<double> dotAngle;
+  final double targetAngle;
+  final bool reduce;
 
-  final int? ticks;
   @override
-  void paint(Canvas canvas, Size size) {
-    final radius = size.shortestSide / 2 - stroke / 2 - 1;
-    final centre = size.center(Offset.zero);
-    final rect = Rect.fromCircle(center: centre, radius: radius);
-    final progress = this.progress;
-    final ticks = this.ticks;
-    if (ticks == null) {
-      canvas.drawCircle(
-        centre,
-        radius,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = stroke
-          ..color = track,
-      );
-    } else {
-      final reached = ((progress ?? 0) * ticks).round();
-      final tickLength = stroke * 2.2;
-      for (var i = 0; i < ticks; i++) {
-        final angle = -math.pi / 2 + (2 * math.pi * i) / ticks;
-        final done = i < reached;
-        final outer = Offset(
-          centre.dx + (radius + tickLength / 2) * math.cos(angle),
-          centre.dy + (radius + tickLength / 2) * math.sin(angle),
-        );
-        final inner = Offset(
-          centre.dx + (radius - tickLength / 2) * math.cos(angle),
-          centre.dy + (radius - tickLength / 2) * math.sin(angle),
-        );
-        canvas.drawLine(
-          inner,
-          outer,
-          Paint()
-            ..strokeCap = StrokeCap.round
-            ..strokeWidth = done ? stroke * 0.55 : stroke * 0.42
-            ..color = done ? colour : track,
-        );
-      }
-    }
-    if (progress == null || progress <= 0) return;
-    const start = -math.pi / 2;
-    final sweep = 2 * math.pi * progress;
-    if (ticks != null) {
-      final dot = Offset(
-        centre.dx + radius * math.cos(start + sweep),
-        centre.dy + radius * math.sin(start + sweep),
-      );
-      canvas.drawCircle(dot, stroke * 0.95, Paint()..color = colour);
-      return;
-    }
-    canvas.drawArc(
-      rect,
-      start,
-      sweep,
-      false,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = stroke
-        ..strokeCap = StrokeCap.round
-        ..color = colour,
-    );
+  void paint(Canvas canvas, Size canvasSize) {
+    final c = size / 2;
+    final r = c - 22;
+    final dotR = r + 17;
 
-    final dot = Offset(
-      centre.dx + radius * math.cos(start + sweep),
-      centre.dy + radius * math.sin(start + sweep),
-    );
-    canvas.drawCircle(dot, stroke * 2.1, Paint()..color = colour);
-    canvas.drawCircle(dot, stroke * 1.1, Paint()..color = surface);
+    if (n <= 0) return;
+
+    // The dot angle: animate from 0 to the target, so it travels to its
+    // place when the screen opens (the redesign's spring-in dot).
+    final t = reduce ? 1.0 : dotAngle.value;
+    final angle = targetAngle * t;
+
+    for (var i = 0; i < n; i++) {
+      final th = ((i + 0.5) / n) * 2 * math.pi;
+      final d = (i / n * length).floor() + 1;
+      final inPhase = PhaseDial.phaseForDay(d, length, bleed) == todayPhase;
+      final elapsed = i <= todayIdx;
+      final isToday = i == todayIdx;
+      final len = isToday ? 24 : (inPhase ? 17 : 10);
+      final r2 = r - len;
+      final sx = math.sin(th);
+      final sy = -math.cos(th);
+      final op = isToday
+          ? 1.0
+          : elapsed
+              ? (inPhase ? 0.95 : 0.62)
+              : (inPhase ? 0.5 : 0.24);
+      canvas.drawLine(
+        Offset(c + r * sx, c + r * sy),
+        Offset(c + r2 * sx, c + r2 * sy),
+        Paint()
+          ..color = cream.withValues(alpha: op)
+          ..strokeWidth = isToday ? 4 : (inPhase ? 3.4 : 2.6)
+          ..strokeCap = StrokeCap.round,
+      );
+    }
+
+    // Today's dot: a filled circle plus a faint ring, at the travelled angle.
+    final dx = c + dotR * math.sin(angle);
+    final dy = c - dotR * math.cos(angle);
+    canvas.drawCircle(Offset(dx, dy), 4.5, Paint()..color = cream);
     canvas.drawCircle(
-      dot,
-      stroke * 1.1,
+      Offset(dx, dy),
+      9,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.5
-        ..color = ring.withValues(alpha: 0.35),
+        ..strokeWidth = 1
+        ..color = cream.withValues(alpha: 0.35),
     );
   }
 
   @override
-  bool shouldRepaint(_DialPainter old) =>
-      old.progress != progress ||
-      old.stroke != stroke ||
-      old.ticks != ticks ||
-      old.colour != colour ||
-      old.track != track ||
-      old.surface != surface ||
-      old.ring != ring;
+  bool shouldRepaint(covariant _TickWheelPainter old) =>
+      old.size != size ||
+      old.n != n ||
+      old.length != length ||
+      old.bleed != bleed ||
+      old.todayIdx != todayIdx ||
+      old.todayPhase != todayPhase ||
+      old.cream != cream ||
+      old.targetAngle != targetAngle ||
+      old.reduce != reduce;
 }
