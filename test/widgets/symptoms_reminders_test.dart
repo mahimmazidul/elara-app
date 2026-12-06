@@ -56,7 +56,11 @@ void main() {
         ],
         child: MaterialApp(
           theme: ElaraTheme.light(),
-          home: Scaffold(body: SafeArea(child: screen)),
+          home: Scaffold(
+            body: SafeArea(
+              child: ListView(children: [screen]),
+            ),
+          ),
         ),
       ),
     );

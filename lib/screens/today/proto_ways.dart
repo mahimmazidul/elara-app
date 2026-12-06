@@ -272,7 +272,7 @@ class _WaysSheet extends StatelessWidget {
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.close),
+                  icon: const Icon(ElaraIcons.close),
                   onPressed: () => Navigator.of(context).pop(),
                 ),
               ],

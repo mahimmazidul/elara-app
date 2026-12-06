@@ -106,7 +106,11 @@ void main() {
         ],
         child: MaterialApp(
           theme: ElaraTheme.light(),
-          home: const Scaffold(body: CalendarScreen()),
+          home: Scaffold(
+            body: SafeArea(
+              child: ListView(children: [CalendarScreen()]),
+            ),
+          ),
         ),
       ),
     );

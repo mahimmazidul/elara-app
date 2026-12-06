@@ -48,7 +48,11 @@ void main() {
         ],
         child: MaterialApp(
           theme: ElaraTheme.light(),
-          home: const Scaffold(body: SafeArea(child: AboutSection())),
+          home: Scaffold(
+            body: SafeArea(
+              child: ListView(children: [AboutSection()]),
+            ),
+          ),
         ),
       ),
     );

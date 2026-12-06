@@ -93,9 +93,13 @@ class _Section extends StatelessWidget {
           children: [
             Icon(icon, size: 20, color: tokens.textPrimary),
             const SizedBox(width: ElaraSpacing.sm),
-            Text(
-              headline,
-              style: type.headline(tokens.textPrimary, size: 22),
+            Expanded(
+              child: Text(
+                headline,
+                style: type.headline(tokens.textPrimary, size: 22),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
           ],
         ),

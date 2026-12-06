@@ -40,7 +40,11 @@ void main() {
         value: cycles,
         child: MaterialApp(
           theme: ElaraTheme.light(),
-          home: const Scaffold(body: SafeArea(child: OnboardingCard())),
+          home: Scaffold(
+            body: SafeArea(
+              child: ListView(children: [OnboardingCard()]),
+            ),
+          ),
         ),
       ),
     );
