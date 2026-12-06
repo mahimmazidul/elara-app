@@ -168,7 +168,7 @@ class _ElaraRootState extends State<_ElaraRoot> with WidgetsBindingObserver {
     );
     final lightTheme = ElaraTheme.light(phaseKey: phaseKey);
     final darkTheme = ElaraTheme.dark(phaseKey: phaseKey);
-    return Provider<ValueNotifier<double>>.value(
+    return ListenableProvider<ValueNotifier<double>>.value(
       value: _shellProgress,
       child: MaterialApp(
         title: AppInfo.name,

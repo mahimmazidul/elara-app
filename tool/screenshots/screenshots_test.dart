@@ -396,8 +396,10 @@ void main() {
             create: (_) => UpdateProvider(),
           ),
           // RootScaffold watches the shell swipe progress, which main.dart
-          // provides; the headless render must supply it too.
-          Provider<ValueNotifier<double>>.value(
+          // provides; the headless render must supply it too. A ValueNotifier
+          // is a Listenable, so it needs ListenableProvider rather than a
+          // plain Provider.
+          ListenableProvider<ValueNotifier<double>>.value(
             value: ValueNotifier<double>(0),
           ),
         ],
