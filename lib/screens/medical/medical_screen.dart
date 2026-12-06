@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import '../../data/medical_content.dart';
+import '../../theme/elara_motion.dart';
 import '../../theme/elara_theme.dart';
 import '../../widgets/icons.dart';
+import '../../widgets/motion.dart';
 import '../../widgets/primitives.dart';
 import 'medical_topic_screen.dart';
 import '../../widgets/elara_route.dart';
@@ -11,54 +13,82 @@ class MedicalScreen extends StatelessWidget {
 
   static Route<void> route(BuildContext context) =>
       elaraRoute<void>(context, const MedicalScreen(), name: 'medical');
+
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final type = context.type;
     return Scaffold(
-      appBar: AppBar(title: const Text('Health information')),
+      backgroundColor: tokens.bgPrimary,
       body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              maxWidth: ElaraSpacing.readableWidth,
-            ),
-            child: ListView(
-              padding: ElaraSpacing.pageInsets(context),
-              children: [
-                Text(
-                  'General, educational information',
-                  style: type.title(tokens.textPrimary, size: 22),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: ElaraSpacing.readableWidth),
+          child: ListView(
+            padding: ElaraSpacing.pageInsets(context, underStatusBar: false),
+            children: [
+              ElaraRise(
+                child: ProtoSectionHeader(
+                  title: 'Health information',
+                  subtitle: 'General, educational information \u2014 the same for '
+                      'everyone who opens the app.',
                 ),
-                const SizedBox(height: ElaraSpacing.xs),
-                Text(
-                  medicalDisclaimer,
-                  style: type.body(tokens.textSecondaryStrong),
+              ),
+              ElaraRise(
+                child: ProtoCard(
+                  tone: ProtoCardTone.flat,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            ElaraIcons.medical,
+                            size: 18,
+                            color: tokens.textSecondaryStrong,
+                          ),
+                          const SizedBox(width: ElaraSpacing.sm),
+                          Expanded(
+                            child: Text(
+                              medicalDisclaimer,
+                              style: type.caption(tokens.textSecondaryStrong),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: ElaraSpacing.xs),
+                      Text(
+                        'Every topic below is written from the published '
+                        'sources listed on it. The suggestions on Today are '
+                        'different: those are based on what has been recorded '
+                        'here and are labelled as estimates.',
+                        style: type.caption(tokens.textSecondaryStrong),
+                      ),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: ElaraSpacing.sm),
-                Text(
-                  'Every topic below is written from the published sources '
-                  'listed on it, and is the same for everyone who opens the '
-                  'app. The suggestions on Today are different: those are '
-                  'based on what has been recorded here and are labelled as '
-                  'estimates.',
-                  style: type.caption(tokens.textSecondaryStrong),
+              ),
+              const SizedBox(height: ElaraSpacing.xl),
+
+              ElaraRise(
+                child: ProtoGroup(
+                  label: 'Topics',
+                  children: [
+                    for (final topic in medicalTopics)
+                      _TopicRow(topic: topic),
+                  ],
                 ),
-                const SizedBox(height: ElaraSpacing.xl),
-                for (final topic in medicalTopics) ...[
-                  _TopicRow(topic: topic),
-                  const Hairline(margin: 0),
-                ],
-                const SizedBox(height: ElaraSpacing.lg),
-                Text(
+              ),
+              const SizedBox(height: ElaraSpacing.lg),
+              ElaraRise(
+                child: Text(
                   'Sources checked $medicalSourcesChecked. Elara is not a '
                   'medical device, has not been clinically reviewed, and does '
                   'not replace advice from a qualified clinician.',
                   style: type.caption(tokens.textSecondaryStrong),
                 ),
-                const SizedBox(height: ElaraSpacing.xxl),
-              ],
-            ),
+              ),
+              const SizedBox(height: ElaraSpacing.xxl),
+            ],
           ),
         ),
       ),
@@ -73,40 +103,54 @@ class _TopicRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final type = context.type;
-    return InkWell(
-      borderRadius: BorderRadius.circular(ElaraRadii.chip),
-      onTap: () =>
-          Navigator.of(context).push(MedicalTopicScreen.route(context, topic)),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: ElaraSpacing.md),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    topic.title,
-                    style: type.bodyStrong(tokens.textPrimary, size: 16),
-                  ),
-                  const SizedBox(height: ElaraSpacing.xxs),
-                  Text(
-                    topic.summary,
-                    style: type.caption(tokens.textSecondaryStrong),
-                  ),
-                ],
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 38,
+          height: 38,
+          margin: const EdgeInsets.only(top: 1),
+          decoration: BoxDecoration(
+            color: tokens.divider.withValues(alpha: 0.28),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(
+            ElaraIcons.medical,
+            size: 18,
+            color: tokens.textSecondaryStrong,
+          ),
+        ),
+        const SizedBox(width: ElaraSpacing.md),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                topic.title,
+                style: type.bodyStrong(tokens.textPrimary, size: 15),
               ),
-            ),
-            const SizedBox(width: ElaraSpacing.sm),
-            Icon(
+              const SizedBox(height: 2),
+              Text(
+                topic.summary,
+                style: type.caption(tokens.textSecondaryStrong),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: ElaraSpacing.xs),
+        ElaraPressable(
+          onTap: () =>
+              Navigator.of(context).push(MedicalTopicScreen.route(context, topic)),
+          child: Padding(
+            padding: const EdgeInsets.only(left: ElaraSpacing.xs),
+            child: Icon(
               ElaraIcons.disclosure,
               size: 18,
               color: tokens.textSecondaryStrong,
             ),
-          ],
+          ),
         ),
-      ),
+      ],
     );
   }
 }
