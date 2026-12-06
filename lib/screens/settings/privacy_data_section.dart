@@ -9,6 +9,7 @@ import '../../providers/prediction_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../services/backup_service.dart';
 import '../../services/notification_service.dart';
+import '../../theme/elara_motion.dart';
 import '../../theme/elara_theme.dart';
 import '../../widgets/primitives.dart';
 import '../../widgets/icons.dart';
@@ -28,157 +29,193 @@ class _PrivacyDataSectionState extends State<PrivacyDataSection> {
     final consent = context.watch<ConsentProvider>();
     final cycles = context.watch<CycleProvider>();
     final settings = context.watch<SettingsProvider>();
-    return ElaraGlass(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // -- Consent -----------------------------------------------------------
+        ElaraRise(
+          child: ProtoGroup(
+            label: 'Consent',
+            footer: 'Withdraw consent and delete everything on this phone.',
             children: [
-              Expanded(
-                child: Text(
-                  'Consent',
-                  style: type.subtitle(tokens.textPrimary, size: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      consent.hasConsent ? 'Consent recorded' : 'No consent yet',
+                      style: type.subtitle(tokens.textPrimary, size: 15),
+                    ),
+                  ),
+                  const SizedBox(width: ElaraSpacing.sm),
+                  ProtoBadge(
+                    consent.hasConsent ? 'Recorded' : 'Not recorded',
+                    tone: consent.hasConsent
+                        ? ProtoBadgeTone.good
+                        : ProtoBadgeTone.warn,
+                  ),
+                ],
+              ),
+              if (consent.latest != null) ...[
+                const SizedBox(height: ElaraSpacing.xs),
+                Text(
+                  _consentSummary(consent),
+                  style: type.caption(tokens.textSecondaryStrong),
                 ),
-              ),
-              const SizedBox(width: ElaraSpacing.md),
-              _StatusPill(
-                label: consent.hasConsent ? 'Recorded' : 'Not recorded',
-                good: consent.hasConsent,
-              ),
+              ],
             ],
           ),
-          const SizedBox(height: ElaraSpacing.xs),
-          Text(
-            _consentSummary(consent),
-            style: type.caption(tokens.textSecondaryStrong),
-          ),
-          const SizedBox(height: ElaraSpacing.md),
+        ),
+        const SizedBox(height: ElaraSpacing.lg),
 
-          Text(
-            'Withdraw consent and delete everything',
-            style: type.bodyStrong(tokens.dangerText, size: 14),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            'Deletes every recorded period, the settings and the consent '
-            'record on this phone. This can\u2019t be undone.',
-            style: type.caption(tokens.textSecondaryStrong),
-          ),
-          const SizedBox(height: ElaraSpacing.sm),
-          SizedBox(
-            width: double.infinity,
-            height: 46,
-            child: FilledButton.icon(
-              onPressed: _working ? null : () => _revoke(context),
-              icon: const Icon(ElaraIcons.delete, size: 18),
-              label: const Text('Delete everything'),
-              style: FilledButton.styleFrom(
-                backgroundColor: tokens.dangerText,
-                foregroundColor: tokens.bgCard,
-                disabledBackgroundColor: tokens.divider,
-                textStyle: const TextStyle(
-                  fontFamily: 'Hind Siliguri',
-                  fontWeight: FontWeight.w600,
-                  fontSize: 14,
+        ElaraRise(
+          child: ProtoCard(
+            tone: ProtoCardTone.sunken,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Withdraw consent and delete everything',
+                  style: type.bodyStrong(tokens.dangerText, size: 14),
                 ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(ElaraRadii.chip),
+                const SizedBox(height: 2),
+                Text(
+                  'Deletes every recorded period, the settings and the '
+                  'consent record on this phone. This can\u2019t be undone.',
+                  style: type.caption(tokens.textSecondaryStrong),
                 ),
-              ),
+                const SizedBox(height: ElaraSpacing.md),
+                ProtoButton(
+                  icon: ElaraIcons.delete,
+                  variant: ProtoButtonVariant.danger,
+                  onPressed: _working ? null : () => _revoke(context),
+                  full: true,
+                  child: const Text('Delete everything'),
+                ),
+              ],
             ),
           ),
-          const _Hairline(),
+        ),
+        const SizedBox(height: ElaraSpacing.lg),
 
-          Text(
-            'Notification privacy',
-            style: type.subtitle(tokens.textPrimary, size: 14),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            settings.notifyPreviewDetails
-                ? 'Reminders can say the phase and which day of the cycle it is.'
-                : 'Reminders just say a note is waiting.',
-            style: type.caption(tokens.textSecondaryStrong),
-          ),
-          const SizedBox(height: ElaraSpacing.sm),
-          Row(
+        // -- Notification privacy ---------------------------------------------
+        ElaraRise(
+          child: ProtoGroup(
+            label: 'Notification privacy',
+            footer: settings.notifyPreviewDetails
+                ? 'Reminders can say the phase and which day of the cycle it '
+                  'is. Off by default. Android is also told to treat every '
+                  'reminder as private, so the text stays off the lock screen '
+                  'no matter what.'
+                : 'Reminders just say a note is waiting. Off by default. '
+                  'Android is also told to treat every reminder as private, so '
+                  'the text stays off the lock screen no matter what.',
             children: [
-              Expanded(
-                child: Text(
-                  'Show cycle details in reminders',
-                  style: type.body(tokens.textPrimary, size: 14),
-                ),
-              ),
-              const SizedBox(width: ElaraSpacing.md),
-              Switch.adaptive(
-                value: settings.notifyPreviewDetails,
-                onChanged: (value) async {
-                  await context
-                      .read<SettingsProvider>()
-                      .setNotifyPreviewDetails(value);
-                  if (!context.mounted) return;
-
-                  await _reschedule(context);
-                },
-                activeTrackColor: tokens.accent,
-                activeThumbColor: tokens.bgCard,
-                inactiveTrackColor: tokens.track,
-                inactiveThumbColor: tokens.textSecondary,
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Show cycle details in reminders',
+                      style: type.bodyStrong(tokens.textPrimary, size: 15),
+                    ),
+                  ),
+                  const SizedBox(width: ElaraSpacing.md),
+                  ProtoToggle(
+                    checked: settings.notifyPreviewDetails,
+                    onChanged: (value) async {
+                      await context
+                          .read<SettingsProvider>()
+                          .setNotifyPreviewDetails(value);
+                      if (!context.mounted) return;
+                      await _reschedule(context);
+                    },
+                    label: 'Notification privacy',
+                  ),
+                ],
               ),
             ],
           ),
-          const SizedBox(height: ElaraSpacing.xs),
-          Text(
-            'Off by default. Android is also told to treat every reminder as '
-            'private, so the text stays off the lock screen no matter what.',
-            style: type.caption(tokens.textSecondaryStrong),
-          ),
-          const _Hairline(),
+        ),
+        const SizedBox(height: ElaraSpacing.lg),
 
-          Text('Backup', style: type.subtitle(tokens.textPrimary, size: 14)),
-          const SizedBox(height: 2),
-          Text(
-            'Saves ${_periodCount(cycles.count)} to an encrypted file. Just '
-            'the dates \u2014 no location, no settings.',
-            style: type.caption(tokens.textSecondaryStrong),
-          ),
-          const SizedBox(height: ElaraSpacing.md),
-          Row(
+        // -- Backup ------------------------------------------------------------
+        ElaraRise(
+          child: ProtoGroup(
+            label: 'Backup',
             children: [
-              Expanded(
-                child: FilledButton(
-                  onPressed: _working || cycles.isEmpty
-                      ? null
-                      : () => _export(context),
-                  child: const Text('Export'),
-                ),
+              Text(
+                'Saves ${_periodCount(cycles.count)} to an encrypted file. '
+                'Just the dates \u2014 no location, no settings.',
+                style: type.body(tokens.textPrimary, size: 15),
               ),
-              const SizedBox(width: ElaraSpacing.sm),
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: _working ? null : () => _restore(context),
-                  child: const Text('Restore'),
-                ),
+              const SizedBox(height: ElaraSpacing.md),
+              Row(
+                children: [
+                  Expanded(
+                    child: ProtoButton(
+                      icon: ElaraIcons.download,
+                      variant: ProtoButtonVariant.primary,
+                      onPressed: _working || cycles.isEmpty
+                          ? null
+                          : () => _export(context),
+                      full: true,
+                      child: const Text('Export'),
+                    ),
+                  ),
+                  const SizedBox(width: ElaraSpacing.sm),
+                  Expanded(
+                    child: ProtoButton(
+                    icon: ElaraIcons.undo,
+                    variant: ProtoButtonVariant.secondary,
+                      onPressed: _working ? null : () => _restore(context),
+                      full: true,
+                      child: const Text('Restore'),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
-          const _Hairline(),
+        ),
+        const SizedBox(height: ElaraSpacing.lg),
 
-          Text(
-            'On this phone',
-            style: type.subtitle(tokens.textPrimary, size: 14),
+        // -- On this phone -----------------------------------------------------
+        ElaraRise(
+          child: ProtoCard(
+            tone: ProtoCardTone.flat,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      ElaraIcons.privacy,
+                      size: 18,
+                      color: tokens.textSecondaryStrong,
+                    ),
+                    const SizedBox(width: ElaraSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        'On this phone',
+                        style: type.subtitle(tokens.textPrimary, size: 15),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: ElaraSpacing.xs),
+                Text(
+                  'The database on this phone isn\u2019t encrypted at rest \u2014 '
+                  'it relies on the phone\u2019s own app sandbox and device '
+                  'encryption. That keeps out other apps and a stolen, locked '
+                  'phone, but not someone holding this phone unlocked. '
+                  'Exports are encrypted; the stored history isn\u2019t.',
+                  style: type.caption(tokens.textSecondaryStrong),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 2),
-          Text(
-            'The database on this phone isn\u2019t encrypted at rest \u2014 it '
-            'relies on the phone\u2019s own app sandbox and device encryption. '
-            'That keeps out other apps and a stolen, locked phone, but not '
-            'someone holding this phone unlocked. Exports are encrypted; the '
-            'stored history isn\u2019t.',
-            style: type.caption(tokens.textSecondaryStrong),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -192,9 +229,9 @@ class _PrivacyDataSectionState extends State<PrivacyDataSection> {
       ConsentAction.granted =>
         'You confirmed on $when that she knows about Elara.',
       ConsentAction.acknowledgedLegacy =>
-        'On $when you confirmed you\u2019d spoken with her about Elara. That\u2019s '
-            'your acknowledgement that the conversation happened; whether she '
-            'agreed is between the two of you.',
+        'On $when you confirmed you\u2019d spoken with her about Elara. '
+        'That\u2019s your acknowledgement that the conversation happened; '
+        'whether she agreed is between the two of you.',
       ConsentAction.revoked =>
         'Consent was withdrawn on $when and the data was deleted.',
     };
@@ -338,45 +375,6 @@ class _PrivacyDataSectionState extends State<PrivacyDataSection> {
   }
 }
 
-class _StatusPill extends StatelessWidget {
-  const _StatusPill({required this.label, required this.good});
-  final String label;
-  final bool good;
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.elara;
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: ElaraSpacing.sm,
-        vertical: ElaraSpacing.xxs,
-      ),
-      decoration: BoxDecoration(
-        color: tokens.bgPrimary,
-        borderRadius: BorderRadius.circular(ElaraRadii.chip),
-        border: Border.all(color: tokens.divider),
-      ),
-      child: Text(
-        label,
-        style: context.type.label(
-          good ? tokens.successText : tokens.warningText,
-        ),
-      ),
-    );
-  }
-}
-
-class _Hairline extends StatelessWidget {
-  const _Hairline();
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 1,
-      margin: const EdgeInsets.symmetric(vertical: ElaraSpacing.md),
-      color: context.elara.divider,
-    );
-  }
-}
-
 class _PassphraseDialog extends StatefulWidget {
   const _PassphraseDialog();
   @override
@@ -428,9 +426,9 @@ class _PassphraseDialogState extends State<_PassphraseDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'The file holds dates, so it\u2019s encrypted. Elara doesn\u2019t keep '
-              'this passphrase \u2014 if it\u2019s lost, the backup can\u2019t be '
-              'opened.',
+              'The file holds dates, so it\u2019s encrypted. Elara doesn\u2019t '
+              'keep this passphrase \u2014 if it\u2019s lost, the backup can\u2019t '
+              'be opened.',
               style: type.body(tokens.textSecondaryStrong),
             ),
             const SizedBox(height: ElaraSpacing.md),
