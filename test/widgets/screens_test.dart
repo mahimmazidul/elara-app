@@ -282,19 +282,25 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.text('Insights'), findsOneWidget);
 
-      // Summary first, then the inline chart and the method - no rows to
-      // tap, everything is on the screen.
+      // Summary first: the stat card and the length chart are on screen.
       expect(find.text('Average cycle'), findsOneWidget);
       expect(find.text('Steady'), findsOneWidget);
       expect(find.text('Forecast score'), findsOneWidget);
-      expect(find.text('Cycle length'), findsOneWidget);
-      expect(find.text('The estimate'), findsOneWidget);
-      expect(find.text('How the prediction was made'), findsOneWidget);
-      expect(find.text('Around her'), findsOneWidget);
+      expect(find.text('CYCLE LENGTH'), findsOneWidget);
 
       // One recorded start and no completed cycle: the chart says so plainly
       // instead of drawing an empty axis.
       expect(find.text('Not enough cycles yet'), findsOneWidget);
+
+      // The estimate and the heat chart sit below the fold, so scroll to them
+      // rather than opening anything.
+      await tester.scrollUntilVisible(find.text('THE ESTIMATE'), 240);
+      await tester.pump();
+      expect(find.text('THE ESTIMATE'), findsOneWidget);
+      expect(find.text('How the prediction was made'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('AROUND HER'), 240);
+      await tester.pump();
+      expect(find.text('AROUND HER'), findsOneWidget);
     });
 
     testWidgets('the cycle-length page shows the chart and its empty state', (
@@ -332,9 +338,12 @@ void main() {
       // The length chart and the estimate both render inline, with the
       // headline naming the next period and its window.
       expect(tester.takeException(), isNull);
-      expect(find.text('Cycle length'), findsOneWidget);
-      expect(find.text('The estimate'), findsOneWidget);
-      await tester.scrollUntilVisible(find.text('The estimate'), 240);
+      expect(find.text('CYCLE LENGTH'), findsOneWidget);
+      // The estimate sits below the fold once cycles are recorded, so scroll
+      // to it before inspecting its contents.
+      await tester.scrollUntilVisible(find.text('THE ESTIMATE'), 240);
+      await tester.pump();
+      expect(find.text('THE ESTIMATE'), findsOneWidget);
       expect(find.textContaining('Next period'), findsOneWidget);
       expect(find.text('Fused estimate'), findsOneWidget);
     });

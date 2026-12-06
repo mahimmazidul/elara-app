@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../data/models/preference.dart';
 import '../../providers/preferences_provider.dart';
 import '../../theme/elara_theme.dart';
+import '../../widgets/elara_screen.dart';
 import '../../widgets/icons.dart';
 import '../../widgets/primitives.dart';
 import '../../widgets/elara_route.dart';
@@ -14,109 +15,39 @@ class PreferencesScreen extends StatelessWidget {
       elaraRoute<void>(context, const PreferencesScreen(), name: 'preferences');
   @override
   Widget build(BuildContext context) {
-    final tokens = context.elara;
-    final type = context.type;
     final prefs = context.watch<PreferencesProvider>();
-    return Scaffold(
-      backgroundColor: tokens.bgPrimary,
-      appBar: AppBar(
-        title: const Text('Preferences'),
-        backgroundColor: tokens.bgPrimary,
-      ),
-      body: ListView(
-        padding: ElaraSpacing.pageInsets(context, underStatusBar: false),
-        children: [
-          Text(
-            'Two lists. What she has told you weighs more than what '
-            'you\u2019ve noticed, and the suggestions on Today show which one '
-            'they\u2019re drawing from.',
-            style: type.body(tokens.textSecondaryStrong),
-          ),
-          const SizedBox(height: ElaraSpacing.xl),
-
-          ElaraSection(
-            title: 'What she has said',
-            icon: ElaraIcons.talk,
-            children: [
-              Text(
-                'She fills this in herself, and only if she wants to. Each '
-                'answer can stay private, and unshared ones stay out of the '
-                'suggestions. It all lives on this phone, so whoever holds it '
-                'can open this screen. Elara keeps it out of sight and says so '
-                'here rather than pretending otherwise.',
-                style: type.caption(tokens.textSecondaryStrong),
-              ),
-              const SizedBox(height: ElaraSpacing.md),
-              if (prefs.herAnswers.isEmpty)
-                _Empty(
-                  message:
-                      'Answers land here. Hand her the phone, or open the '
-                      'questionnaire together.',
-                )
-              else
-                for (final preference in prefs.herAnswers) ...[
-                  _PreferenceRow(preference: preference, herPerspective: true),
-                  const Hairline(margin: 0),
-                ],
-              const SizedBox(height: ElaraSpacing.sm),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  onPressed: () =>
-                      _openEditor(context, source: PreferenceSource.herAnswer),
-                  icon: const Icon(ElaraIcons.plus, size: ElaraIcons.size),
-                  label: const Text('Add an answer she gave'),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: ElaraSpacing.xxl),
-
-          ElaraSection(
-            title: 'What you have noticed',
-            icon: ElaraIcons.observation,
-            children: [
-              Text(
-                'Your own notes. These are observations you\u2019ve made, not '
-                'facts about her. She decides whether they\u2019re true, and '
-                'they rank below anything she has said.',
-                style: type.caption(tokens.textSecondaryStrong),
-              ),
-              const SizedBox(height: ElaraSpacing.md),
-              if (prefs.observations.isEmpty)
-                _Empty(
-                  message:
-                      'Nothing recorded yet. Foods she likes, comforts that '
-                      'help, small gestures, things to avoid. Anything you '
-                      'have noticed.',
-                )
-              else
-                for (final preference in prefs.observations) ...[
-                  _PreferenceRow(preference: preference, herPerspective: false),
-                  const Hairline(margin: 0),
-                ],
-              const SizedBox(height: ElaraSpacing.sm),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  onPressed: () => _openEditor(
-                    context,
-                    source: PreferenceSource.partnerObservation,
-                  ),
-                  icon: const Icon(ElaraIcons.plus, size: ElaraIcons.size),
-                  label: const Text('Add an observation'),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: ElaraSpacing.xxl),
-          Text(
-            'Elara uses these only to suggest things to do. Nothing here is '
-            'scored, and no answer changes what the calendar shows.',
-            style: type.caption(tokens.textSecondaryStrong),
-          ),
-        ],
-      ),
+    return ElaraScreen(
+      back: true,
+      title: 'Preferences',
+      subtitle:
+          'Two lists. What she has told you carries more weight than what '
+          'you have noticed, and Today says which it used.',
+      children: [
+        _Section(
+          icon: ElaraIcons.talk,
+          headline: 'What she has said',
+          body: 'She fills this in herself, if she wants to. Each answer can '
+              'be kept private. Everything is stored on this phone, and '
+              'whoever holds it can open this screen.',
+          rows: prefs.herAnswers,
+          herPerspective: true,
+          addLabel: 'Add an answer she gave',
+          onAdd: () =>
+              _openEditor(context, source: PreferenceSource.herAnswer),
+        ),
+        const SizedBox(height: ElaraSpacing.xxl),
+        _Section(
+          icon: ElaraIcons.observation,
+          headline: 'What you have noticed',
+          body: 'Your own notes. They are treated as observations, not facts, '
+              'and they rank below anything she has said.',
+          rows: prefs.observations,
+          herPerspective: false,
+          addLabel: 'Add something you noticed',
+          onAdd: () =>
+              _openEditor(context, source: PreferenceSource.partnerObservation),
+        ),
+      ],
     );
   }
 
@@ -134,13 +65,61 @@ class PreferencesScreen extends StatelessWidget {
   }
 }
 
-class _Empty extends StatelessWidget {
-  const _Empty({required this.message});
-  final String message;
+class _Section extends StatelessWidget {
+  const _Section({
+    required this.icon,
+    required this.headline,
+    required this.body,
+    required this.rows,
+    required this.herPerspective,
+    required this.addLabel,
+    required this.onAdd,
+  });
+  final IconData icon;
+  final String headline;
+  final String body;
+  final List<Preference> rows;
+  final bool herPerspective;
+  final String addLabel;
+  final VoidCallback onAdd;
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
-    return Text(message, style: context.type.body(tokens.textSecondaryStrong));
+    final type = context.type;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(icon, size: 20, color: tokens.textPrimary),
+            const SizedBox(width: ElaraSpacing.sm),
+            Text(
+              headline,
+              style: type.headline(tokens.textPrimary, size: 22),
+            ),
+          ],
+        ),
+        const SizedBox(height: ElaraSpacing.sm),
+        Text(body, style: type.body(tokens.textSecondaryStrong, size: 14.5)),
+        const SizedBox(height: ElaraSpacing.md),
+        ElaraGlassGroup(
+          children: [
+            for (final preference in rows) ...[
+              _PreferenceRow(
+                preference: preference,
+                herPerspective: herPerspective,
+              ),
+              const Hairline(margin: 0),
+            ],
+            ElaraListRow(
+              title: addLabel,
+              icon: ElaraIcons.plus,
+              onTap: onAdd,
+            ),
+          ],
+        ),
+      ],
+    );
   }
 }
 
@@ -153,82 +132,23 @@ class _PreferenceRow extends StatelessWidget {
   final bool herPerspective;
   @override
   Widget build(BuildContext context) {
-    final tokens = context.elara;
-    final prefs = context.read<PreferencesProvider>();
-
-    final status = preference.isHerOwn
-        ? (preference.shared ? 'Shared with you' : 'Kept private')
-        : preference.status.label;
+    final subtitle = preference.isHerOwn
+        ? '${preference.category.label} · '
+            '${preference.shared ? 'Shared with you' : 'Kept private'}'
+        : '${preference.category.label} · '
+            '${preference.status == PreferenceStatus.confirmed
+                ? 'She confirmed'
+                : 'Unconfirmed'}';
     return ElaraListRow(
       title: preference.value,
-      subtitle:
-          '${preference.category.label} · ${preference.source.label} · '
-          '$status',
+      subtitle: subtitle,
       icon: herPerspective ? ElaraIcons.confirmed : ElaraIcons.observation,
       onTap: () => PreferencesScreen._openEditor(
         context,
         source: preference.source,
         existing: preference,
       ),
-      trailing: PopupMenuButton<String>(
-        tooltip: 'More',
-        icon: Icon(
-          ElaraIcons.more,
-          size: ElaraIcons.rowSize,
-          color: tokens.textSecondaryStrong,
-        ),
-        onSelected: (action) async {
-          switch (action) {
-            case 'share':
-              await prefs.setShared(preference, !preference.shared);
-            case 'confirm':
-              await prefs.confirm(preference);
-            case 'delete':
-              final confirmed = await _confirmDelete(context);
-              if (confirmed) await prefs.delete(preference.id!);
-          }
-        },
-        itemBuilder: (_) => [
-          if (preference.isHerOwn)
-            PopupMenuItem(
-              value: 'share',
-              child: Text(
-                preference.shared ? 'Keep private' : 'Share with you',
-              ),
-            ),
-          if (!preference.isHerOwn &&
-              preference.status == PreferenceStatus.unconfirmed)
-            const PopupMenuItem(
-              value: 'confirm',
-              child: Text('She confirmed this'),
-            ),
-          const PopupMenuItem(value: 'delete', child: Text('Remove')),
-        ],
-      ),
     );
-  }
-
-  static Future<bool> _confirmDelete(BuildContext context) async {
-    final result = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Remove this?'),
-        content: const Text(
-          'It will stop being used for suggestions. This cannot be undone.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Keep'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Remove'),
-          ),
-        ],
-      ),
-    );
-    return result ?? false;
   }
 }
 
@@ -336,7 +256,7 @@ class _PreferenceEditorState extends State<_PreferenceEditor> {
                 editing
                     ? 'Edit'
                     : _isHerAnswer
-                    ? 'An answer from her'
+                    ? 'An answer she gave'
                     : 'Something you noticed',
                 style: type.title(tokens.textPrimary, size: 20),
               ),
@@ -344,25 +264,13 @@ class _PreferenceEditorState extends State<_PreferenceEditor> {
               Text(
                 _isHerAnswer
                     ? 'Only write what she actually said. You can mark it '
-                          'private if she does not want it used.'
-                    : 'Phrase it as something you observed. Whether it is true '
-                          'is for her to say.',
+                        'private if she does not want it used.'
+                    : 'Phrase it as something you observed. Whether it is '
+                        'true is for her to say.',
                 style: type.caption(tokens.textSecondaryStrong),
               ),
               const SizedBox(height: ElaraSpacing.lg),
-              TextField(
-                controller: _controller,
-                autofocus: !editing,
-                textCapitalization: TextCapitalization.sentences,
-                maxLength: 120,
-                decoration: InputDecoration(
-                  labelText: 'What it is',
-                  hintText: _hintFor(_category),
-                  errorText: _error,
-                ),
-              ),
-              const SizedBox(height: ElaraSpacing.sm),
-              Text('Kind', style: type.label(tokens.textSecondaryStrong)),
+              Text('About', style: type.label(tokens.textSecondaryStrong)),
               const SizedBox(height: ElaraSpacing.sm),
               Wrap(
                 spacing: ElaraSpacing.sm,
@@ -377,42 +285,84 @@ class _PreferenceEditorState extends State<_PreferenceEditor> {
                 ],
               ),
               const SizedBox(height: ElaraSpacing.lg),
-              if (_isHerAnswer)
-                SwitchListTile.adaptive(
-                  contentPadding: EdgeInsets.zero,
-                  value: _shared,
-                  onChanged: (value) => setState(() => _shared = value),
-                  title: const Text('Share this with you'),
-                  subtitle: const Text(
-                    'Off means Elara will not use it for suggestions.',
-                  ),
-                )
-              else
-                SwitchListTile.adaptive(
-                  contentPadding: EdgeInsets.zero,
-                  value: _confirmed,
-                  onChanged: (value) => setState(() => _confirmed = value),
-                  title: const Text('She confirmed this'),
-                  subtitle: const Text(
-                    'Only switch this on if she has actually agreed with it.',
-                  ),
+              Text(
+                'In their own words',
+                style: type.label(tokens.textSecondaryStrong),
+              ),
+              const SizedBox(height: ElaraSpacing.sm),
+              TextField(
+                controller: _controller,
+                autofocus: !editing,
+                textCapitalization: TextCapitalization.sentences,
+                maxLength: 120,
+                decoration: InputDecoration(
+                  labelText: 'What it is',
+                  hintText: _hintFor(_category),
+                  errorText: _error,
                 ),
-              const SizedBox(height: ElaraSpacing.md),
+              ),
+              const SizedBox(height: ElaraSpacing.lg),
+              Container(
+                padding: const EdgeInsets.all(ElaraSpacing.md),
+                decoration: BoxDecoration(
+                  color: tokens.bgCard,
+                  borderRadius: BorderRadius.circular(ElaraRadii.card - 6),
+                  border: Border.all(color: tokens.divider),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _isHerAnswer
+                                ? 'Happy to shape suggestions'
+                                : 'She has confirmed this',
+                            style: type.bodyStrong(tokens.textPrimary),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            _isHerAnswer
+                                ? 'Off keeps it here without using it on '
+                                    'Today.'
+                                : 'Only she can make it a fact.',
+                            style: type.caption(
+                                tokens.textSecondaryStrong, size: 13.5),
+                          ),
+                        ],
+                      ),
+                    ),
+                    ProtoToggle(
+                      checked: _isHerAnswer ? _shared : _confirmed,
+                      onChanged: (value) => setState(() {
+                        if (_isHerAnswer) {
+                          _shared = value;
+                        } else {
+                          _confirmed = value;
+                        }
+                      }),
+                      label: _isHerAnswer ? 'Share' : 'Confirmed',
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: ElaraSpacing.lg),
               Row(
                 children: [
                   if (editing) ...[
-                    TextButton(
+                    ProtoButton(
                       onPressed: _delete,
-                      child: Text(
-                        'Remove',
-                        style: TextStyle(color: tokens.dangerText),
-                      ),
+                      variant: ProtoButtonVariant.danger,
+                      child: const Text('Remove'),
                     ),
                     const SizedBox(width: ElaraSpacing.sm),
                   ],
                   Expanded(
-                    child: FilledButton(
+                    child: ProtoButton(
                       onPressed: _save,
+                      variant: ProtoButtonVariant.phase,
+                      full: true,
                       child: Text(editing ? 'Save' : 'Add'),
                     ),
                   ),

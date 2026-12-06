@@ -47,6 +47,12 @@ class ElaraIcons {
 
   static const IconData water = Icons.water_drop_outlined;
 
+  static const IconData drop = Icons.water_drop_rounded;
+
+  static const IconData bandage = Icons.healing_outlined;
+
+  static const IconData notes = Icons.sticky_note_2_outlined;
+
   static const IconData other = Icons.circle_outlined;
 
   static const IconData timeline = Icons.timeline_outlined;

@@ -103,12 +103,13 @@ void main() {
     await pump(tester);
 
     expect(find.textContaining('Unconfirmed'), findsOneWidget);
-    expect(find.textContaining('not facts about her'), findsOneWidget);
+    expect(find.textContaining('they rank below anything she has said'),
+        findsOneWidget);
 
     // Confirming is a separate, explicit act.
     await tester.runAsync(() => prefs.confirm(prefs.observations.single));
     await tester.pump();
-    expect(find.textContaining('Confirmed'), findsWidgets);
+    expect(find.textContaining('She confirmed'), findsWidgets);
   });
 
   testWidgets('editing changes the value and persists it', (tester) async {

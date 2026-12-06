@@ -115,13 +115,13 @@ class _PhaseDialState extends State<PhaseDial>
         usable ? math.min(n - 1, ((resolvedDay - 1) / length * n).floor()) : 0;
     final todayPhase =
         usable ? PhaseDial.phaseForDay(resolvedDay, length, widget.bleedDays) : '';
-    final target = usable ? ((todayIdx + 0.5) / n) * 2 * math.pi : 0;
+    final target = usable ? ((todayIdx + 0.5) / n) * 2 * math.pi : 0.0;
 
     return Semantics(
       container: true,
       label: day == null
-          ? '$label. No phase for today.'
-          : '$label, day $day${length == 0 ? '' : ' of $length'}',
+          ? '${widget.label}. No phase for today.'
+          : '${widget.label}, day $day${length == 0 ? '' : ' of $length'}',
       child: ExcludeSemantics(
         child: SizedBox(
           width: size,

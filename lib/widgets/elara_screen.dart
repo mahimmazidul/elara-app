@@ -72,7 +72,13 @@ class _ElaraScreenState extends State<ElaraScreen> {
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, child) {
-        final opacity = _barOpacity(_controller.offset);
+        // The controller has no scroll view attached on its very first build
+        // pass, before the CustomScrollView below lays out; reading offset then
+        // throws. Treat that first frame as not-scrolled.
+        final offset = _controller.hasClients
+            ? _controller.offset.toDouble()
+            : 0.0;
+        final opacity = _barOpacity(offset);
         return Stack(
           children: [
             // The scrollable content.
@@ -80,16 +86,14 @@ class _ElaraScreenState extends State<ElaraScreen> {
               controller: _controller,
               slivers: [
                 SliverToBoxAdapter(
-                  child: SizedBox(
-                    height: double.infinity,
-                    child: SingleChildScrollView(
-                      padding: EdgeInsets.fromLTRB(
-                        ElaraSpacing.lg,
-                        headerTop,
-                        ElaraSpacing.lg,
-                        contentBottom,
-                      ),
-                      child: Column(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      ElaraSpacing.lg,
+                      headerTop,
+                      ElaraSpacing.lg,
+                      contentBottom,
+                    ),
+                    child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           if (widget.eyebrow != null) ...[
@@ -128,7 +132,6 @@ class _ElaraScreenState extends State<ElaraScreen> {
                       ),
                     ),
                   ),
-                ),
               ],
             ),
             // The compact bar: fades in once the large title has scrolled away.

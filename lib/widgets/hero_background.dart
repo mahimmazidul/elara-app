@@ -62,13 +62,15 @@ class HeroBackgroundPainter extends CustomPainter {
 /// one saturated panel its dyed-paper texture. The noise is a deterministic
 /// fractal-ish value noise (summed octaves), baked into a small image once
 /// and tiled, blended with `softLight` at ~0.5 opacity.
-class ElaraGrain extends StatelessWidget {
+class ElaraGrain extends StatefulWidget {
   const ElaraGrain({super.key, required this.color, this.opacity = 0.5});
 
   final Color color;
   final double opacity;
 
-  static final Uint8List noise = _buildNoise(160);
+  static const int _noiseSize = 160;
+
+  static final Uint8List noise = _buildNoise(_noiseSize);
 
   static Uint8List _buildNoise(int size) {
     final data = Uint8List(size * size * 4);
@@ -98,41 +100,87 @@ class ElaraGrain extends StatelessWidget {
   }
 
   @override
+  State<ElaraGrain> createState() => _ElaraGrainState();
+}
+
+/// Builds the baked noise into a `ui.Image` once (dart:ui's `Image.fromPixels`
+/// was removed from this SDK and `Picture.toImage` is async), then paints it
+/// tiled with a soft-light blend.
+class _ElaraGrainState extends State<ElaraGrain> {
+  ui.Image? _image;
+
+  @override
+  void initState() {
+    super.initState();
+    _build();
+  }
+
+  Future<void> _build() async {
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
+    final paint = Paint();
+    for (var y = 0; y < ElaraGrain._noiseSize; y++) {
+      for (var x = 0; x < ElaraGrain._noiseSize; x++) {
+        final idx = (y * ElaraGrain._noiseSize + x) * 4;
+        final v = ElaraGrain.noise[idx];
+        paint.color = Color.fromRGBO(v, v, v, 255);
+        canvas.drawRect(
+          Rect.fromLTWH(x.toDouble(), y.toDouble(), 1.0, 1.0),
+          paint,
+        );
+      }
+    }
+    final picture = recorder.endRecording();
+    final image = await picture.toImage(ElaraGrain._noiseSize, ElaraGrain._noiseSize);
+    if (!mounted) {
+      image.dispose();
+      return;
+    }
+    setState(() => _image = image);
+  }
+
+  @override
+  void dispose() {
+    _image?.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final image = _image;
+    if (image == null) return const SizedBox.shrink();
     return CustomPaint(
-      size: const Size(160, 160),
-      painter: GrainPainter(color: color, opacity: opacity, noise: noise),
+      painter: GrainPainter(
+        image: image,
+        color: widget.color,
+        opacity: widget.opacity,
+      ),
     );
   }
 }
 
+
 class GrainPainter extends CustomPainter {
-  const _GrainPainter({
+  GrainPainter({
+    required this.image,
     required this.color,
     required this.opacity,
-    required this.noise,
   });
 
+  final ui.Image image;
   final Color color;
   final double opacity;
-  final Uint8List noise;
 
   static const int _tile = 160;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final image = ui.Image.fromPixels(
-      noise,
-      _tile,
-      _tile,
-      ui.PixelFormat.rgba8888,
-    );
     final paint = Paint()
       ..color = color.withValues(alpha: opacity)
       ..blendMode = BlendMode.softLight;
-    // Tile the 160x160 noise across the canvas.
-    for (var y = 0; y < size.height; y += _tile) {
-      for (var x = 0; x < size.width; x += _tile) {
+    // Tile the 160x160 noise image across the canvas.
+    for (var y = 0.0; y < size.height; y += _tile) {
+      for (var x = 0.0; x < size.width; x += _tile) {
         final w = math.min(_tile.toDouble(), size.width - x);
         final h = math.min(_tile.toDouble(), size.height - y);
         final srcRect = Rect.fromLTWH(0, 0, w, h);
@@ -140,10 +188,9 @@ class GrainPainter extends CustomPainter {
         canvas.drawImageRect(image, srcRect, dstRect, paint);
       }
     }
-    image.dispose();
   }
 
   @override
   bool shouldRepaint(covariant GrainPainter old) =>
-      old.color != color || old.opacity != opacity;
+      old.image != image || old.color != color || old.opacity != opacity;
 }

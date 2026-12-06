@@ -312,7 +312,6 @@ class _TodayContent extends StatelessWidget {
                             style: type.displayNumber(
                               tokens.textPrimary,
                               size: 28,
-                              weight: FontWeight.w500,
                             ),
                           ),
                           const SizedBox(height: ElaraSpacing.xs),

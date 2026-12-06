@@ -239,7 +239,7 @@ class _WaysSheet extends StatelessWidget {
     final tokens = context.elara;
     final type = context.type;
     final isCycle = ElaraTheme.isCyclePhase(phaseKey);
-    final phaseLabel = isCycle ? phaseLabelOf(phaseKey) : null;
+    final phaseLabel = isCycle ? phaseLabelForKey(phaseKey) : null;
 
     final known = suggestions.where((s) => s.basis.isKnown).toList();
     final rest = suggestions.where((s) => !s.basis.isKnown).toList();
@@ -324,8 +324,8 @@ class _WaysSheet extends StatelessWidget {
                   const SizedBox(height: ElaraSpacing.lg),
                   ProtoButton(
                     variant: ProtoButtonVariant.phase,
-                    label: 'Open the $phaseLabel guide',
-                    onTap: onOpenPhaseGuide!,
+                    child: Text('Open the $phaseLabel guide'),
+                    onPressed: onOpenPhaseGuide!,
                   ),
                 ],
               ],
@@ -423,7 +423,7 @@ class _GeneralItem extends StatelessWidget {
         ),
         if (suggestion.source != null) ...[
           const SizedBox(height: ElaraSpacing.sm),
-          ProtoBadge(label: suggestion.source!),
+          ProtoBadge(suggestion.source!),
         ],
       ],
     );

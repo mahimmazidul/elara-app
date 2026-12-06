@@ -1,4 +1,3 @@
-import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 import '../theme/elara_motion.dart';
 
@@ -78,7 +77,7 @@ class _MeasuredState extends State<_Measured> {
   }
 
   void _report() {
-    final render = findRenderObject(context, ignoreNull: true) as RenderBox?;
+    final render = context.findRenderObject() as RenderBox?;
     if (render == null) return;
     widget.onMeasured(render.size.height);
   }

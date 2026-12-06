@@ -17,7 +17,7 @@ import '../../widgets/moon_glyph.dart';
 import '../../widgets/primitives.dart';
 import '../reminders/care_reminder_editor.dart';
 import '../symptoms/symptom_editor.dart';
-import 'period_start_flow.dart';
+import 'period_start_flow.dart' hide formatShortDate;
 
 /// The redesign's Calendar: filled means recorded, dashed means projected,
 /// and the selected day opens a panel underneath the grid so the space below
@@ -32,7 +32,7 @@ class CalendarScreen extends StatefulWidget {
 
 class _CalendarScreenState extends State<CalendarScreen> {
   late DateTime _visibleMonth;
-  DateTime _selected;
+  late DateTime _selected;
 
   @override
   void initState() {
@@ -174,6 +174,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
           _DayPanel(
             day: selectedDay!,
             severity: result?.severity,
+            cycleLength: timeline?.cycleLength,
           ),
         ],
       ],
@@ -595,9 +596,14 @@ class _Legend extends StatelessWidget {
 /// reported symptoms and plans, and the action buttons. Replaces the modal
 /// day-detail sheet so the space below the grid is never empty.
 class _DayPanel extends StatelessWidget {
-  const _DayPanel({required this.day, required this.severity});
+  const _DayPanel({
+    required this.day,
+    required this.severity,
+    this.cycleLength,
+  });
   final PhaseDay day;
   final core.SeverityResult? severity;
+  final int? cycleLength;
 
   @override
   Widget build(BuildContext context) {
@@ -630,16 +636,15 @@ class _DayPanel extends StatelessWidget {
                       style: type.displayNumber(
                         tokens.textPrimary,
                         size: 30,
-                        weight: FontWeight.w500,
                       ),
                     ),
                   ],
                 ),
               ),
               if (day.isRecorded)
-                ProtoBadge(label: 'Recorded start', tone: ProtoBadgeTone.phase)
-              Else if (day.phaseResult != null && !day.isRecorded)
-                ProtoBadge(label: 'Projected start'),
+                ProtoBadge('Recorded start', tone: ProtoBadgeTone.phase)
+              else if (day.phaseResult != null && !day.isRecorded)
+                ProtoBadge('Projected start'),
             ],
           ),
           const SizedBox(height: ElaraSpacing.lg),
@@ -666,15 +671,19 @@ class _DayPanel extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: ElaraSpacing.sm),
-                    Text(
-                      day.label,
-                      style: type.bodyStrong(tokens.phaseText(phaseKey)),
+                    Flexible(
+                      child: Text(
+                        day.label,
+                        style: type.bodyStrong(tokens.phaseText(phaseKey)),
+                      ),
                     ),
                     const SizedBox(width: ElaraSpacing.sm),
-                    Text(
-                      'day ${day.cycleDay} of ${day.phaseResult?.cycleLength ?? day.cycleDay} · '
-                      '${day.isRecorded ? 'recorded cycle' : 'projected'}',
-                      style: type.caption(tokens.textSecondaryStrong),
+                    Flexible(
+                      child: Text(
+                        'day ${day.cycleDay} of ${cycleLength ?? day.cycleDay} · '
+                        '${day.isRecorded ? 'recorded cycle' : 'projected'}',
+                        style: type.caption(tokens.textSecondaryStrong),
+                      ),
                     ),
                   ],
                 )
@@ -694,9 +703,11 @@ class _DayPanel extends StatelessWidget {
                     solid: true,
                   ),
                   const SizedBox(width: ElaraSpacing.sm),
-                  Text(
-                    '${moon.name} · ${hijri.text}',
-                    style: type.caption(tokens.textSecondaryStrong),
+                  Flexible(
+                    child: Text(
+                      '${moon.name} · ${hijri.formatted}',
+                      style: type.caption(tokens.textSecondaryStrong),
+                    ),
                   ),
                 ],
               ),
@@ -774,9 +785,9 @@ class _DayPanel extends StatelessWidget {
       lastDate: today,
       helpText: 'Move this period start',
     );
-    if (picked == null || !mounted) return;
+    if (picked == null || !context.mounted) return;
     final ok = await cycles.moveStartDate(entry.id!, dateOnly(picked));
-    if (!mounted) return;
+    if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(ok ? 'Moved to ${formatShortDate(dateOnly(picked))}.' : (cycles.lastError ?? 'Could not move that date.'))),
     );
@@ -799,16 +810,16 @@ class _DayPanel extends StatelessWidget {
         ],
       ),
     );
-    if (confirmed != true || !mounted) return;
+    if (confirmed != true || !context.mounted) return;
     final ok = await cycles.deleteCycle(entry.id!);
-    if (!mounted) return;
+    if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ok ? 'Removed.' : (cycles.lastError ?? 'Could not remove it.'))));
   }
 
   Future<void> _logStartOnDay(BuildContext context, DateTime date) async {
     final cycles = context.read<CycleProvider>();
     final entry = await cycles.addCycle(startDate: dateOnly(date));
-    if (!mounted) return;
+    if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(

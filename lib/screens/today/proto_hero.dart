@@ -54,19 +54,17 @@ class ProtoHero extends StatelessWidget {
         children: [
           // The prototype's HERO_BG: a lit radial highlight at the top fading
           // into a deep linear gradient, painted as one lacquered surface.
-          CustomPaint(
-            painter: HeroBackgroundPainter(base: tokens.heroFill(phaseKey)),
-            child: const SizedBox.expand(),
+          Positioned.fill(
+            child: CustomPaint(
+              painter: HeroBackgroundPainter(base: tokens.heroFill(phaseKey)),
+            ),
           ),
           // The dyed-paper grain overlay.
           Positioned.fill(
             child: IgnorePointer(
-              child: CustomPaint(
-                painter: GrainPainter(
-                  color: tokens.onHero,
-                  opacity: 0.5,
-                  noise: ElaraGrain.noise,
-                ),
+              child: ElaraGrain(
+                color: tokens.onHero,
+                opacity: 0.5,
               ),
             ),
           ),

@@ -512,11 +512,19 @@ class ElaraListRow extends StatelessWidget {
     );
     if (onTap == null) return row;
 
+    // InkWell needs a Material ancestor for its ink splash. Screens reached
+    // through the RootScaffold get it from the Scaffold, but a pushed screen
+    // (or a widget test rendering it directly under MaterialApp) has none —
+    // so each tappable row carries its own transparent Material, as ListTile
+    // does.
     return ElaraPressable(
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(ElaraRadii.chip),
-        child: row,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(ElaraRadii.chip),
+          child: row,
+        ),
       ),
     );
   }

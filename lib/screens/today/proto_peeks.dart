@@ -54,7 +54,6 @@ class ProtoPeeks extends StatelessWidget {
                       style: context.type.displayNumber(
                         tokens.textPrimary,
                         size: 44,
-                        weight: FontWeight.w500,
                       ),
                     ),
                     const SizedBox(height: ElaraSpacing.xs),
@@ -83,7 +82,6 @@ class ProtoPeeks extends StatelessWidget {
                           style: context.type.displayNumber(
                             tokens.textPrimary,
                             size: 44,
-                            weight: FontWeight.w500,
                           ),
                         ),
                         const SizedBox(width: 2),
@@ -92,7 +90,6 @@ class ProtoPeeks extends StatelessWidget {
                           style: context.type.displayNumber(
                             tokens.textPrimary,
                             size: 26,
-                            weight: FontWeight.w500,
                           ),
                         ),
                       ],
@@ -123,7 +120,7 @@ class ProtoPeeks extends StatelessWidget {
                     ),
                     const SizedBox(height: ElaraSpacing.sm),
                     Text(
-                      '${moon.name} · ${moon.percent.toStringAsFixed(0)}%',
+                      '${moon.name} · ${moon.illuminationPercent}%',
                       style: context.type.caption(tokens.textSecondaryStrong),
                     ),
                   ],

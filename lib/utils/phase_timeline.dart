@@ -40,6 +40,24 @@ String phaseLabelOf(core.CyclePhase phase) {
   }
 }
 
+/// The label for an app-level phase *key* (the string vocabulary used by the
+/// theme: 'menstrual', 'follicular', 'ovulatory', 'luteal', 'unknown'), which
+/// is broader than `core.CyclePhase` — 'luteal' covers both luteal subphases.
+String phaseLabelForKey(String? key) {
+  switch (key) {
+    case 'menstrual':
+      return 'Menstrual';
+    case 'follicular':
+      return 'Follicular';
+    case 'ovulatory':
+      return 'Ovulatory';
+    case 'luteal':
+      return 'Luteal';
+    default:
+      return 'Not classified';
+  }
+}
+
 class PhaseDay {
   const PhaseDay({
     required this.date,
