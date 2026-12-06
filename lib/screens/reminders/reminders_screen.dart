@@ -3,8 +3,10 @@ import 'package:provider/provider.dart';
 import '../../data/date_keys.dart';
 import '../../data/models/care_reminder.dart';
 import '../../providers/reminders_provider.dart';
+import '../../theme/elara_motion.dart';
 import '../../theme/elara_theme.dart';
 import '../../widgets/icons.dart';
+import '../../widgets/motion.dart';
 import '../../widgets/primitives.dart';
 import 'care_reminder_editor.dart';
 import '../../widgets/elara_route.dart';
@@ -14,6 +16,7 @@ class RemindersScreen extends StatelessWidget {
 
   static Route<void> route(BuildContext context) =>
       elaraRoute<void>(context, const RemindersScreen(), name: 'reminders');
+
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
@@ -25,81 +28,115 @@ class RemindersScreen extends StatelessWidget {
     final done = all.where((r) => r.done).toList();
     final past = pending.where((r) => r.date.isBefore(today)).toList();
     final upcoming = pending.where((r) => !r.date.isBefore(today)).toList();
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Care reminders')),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => CareReminderEditor.show(context, initialDate: today),
-        icon: const Icon(ElaraIcons.plus),
-        label: const Text('Plan something'),
-      ),
+      backgroundColor: tokens.bgPrimary,
       body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              maxWidth: ElaraSpacing.readableWidth,
-            ),
-            child: ListView(
-              padding: ElaraSpacing.pageInsets(
-                context,
-              ).copyWith(bottom: ElaraSpacing.xxl),
-              children: [
-                Text(
-                  'Small, useful things: supplies before they run out, an '
-                  'errand, an evening she\u2019d enjoy. Just notes for a day, '
-                  'kept apart from anything the app estimates.',
-                  style: type.caption(tokens.textSecondaryStrong),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: ElaraSpacing.readableWidth),
+          child: ListView(
+            padding: ElaraSpacing.pageInsets(context, underStatusBar: false)
+                .copyWith(bottom: ElaraSpacing.xxl),
+            children: [
+              ElaraRise(
+                child: ProtoSectionHeader(
+                  title: 'Care reminders',
+                  subtitle:
+                      'Small, useful things: supplies before they run out, an '
+                      'errand, an evening she\u2019d enjoy. Just notes for a day, '
+                      'kept apart from anything the app estimates.',
+                  action: 'Plan',
+                  onAction: () =>
+                      CareReminderEditor.show(context, initialDate: today),
                 ),
-                const SizedBox(height: ElaraSpacing.lg),
-                if (all.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: ElaraSpacing.xl),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+              ),
+
+              const SizedBox(height: ElaraSpacing.lg),
+              ElaraRise(
+                child: ProtoCard(
+                  tone: ProtoCardTone.flat,
+                  child: Row(
+                    children: [
+                      Icon(
+                        ElaraIcons.notification,
+                        size: 18,
+                        color: tokens.textSecondaryStrong,
+                      ),
+                      const SizedBox(width: ElaraSpacing.sm),
+                      Expanded(
+                        child: Text(
+                          provider.summary,
+                          style: type.caption(tokens.textSecondaryStrong),
+                        ),
+                      ),
+                      if (pending.isNotEmpty)
+                        ProtoBadge(
+                          '${pending.length} pending',
+                          tone: ProtoBadgeTone.warn,
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: ElaraSpacing.xl),
+              if (all.isEmpty)
+                ElaraRise(
+                  child: EmptyState(
+                    icon: ElaraIcons.notification,
+                    title: 'Nothing planned yet',
+                    message:
+                        'Adding something is up to you. If you\u2019d rather not '
+                        'plan ahead, Elara works the same without it.',
+                  ),
+                )
+              else ...[
+                if (past.isNotEmpty) ...[
+                  ElaraRise(
+                    child: ProtoGroup(
+                      label: 'Past',
                       children: [
-                        Text(
-                          'Nothing planned yet.',
-                          style: type.title(tokens.textPrimary, size: 18),
-                        ),
-                        const SizedBox(height: ElaraSpacing.xs),
-                        Text(
-                          'Adding something is up to you. If you\u2019d rather '
-                          'not plan ahead, Elara works the same without it.',
-                          style: type.body(tokens.textSecondaryStrong),
-                        ),
+                        for (final reminder in past)
+                          _ReminderRow(
+                            reminder: reminder,
+                            dateLabel: _pastLabel(reminder.date, today),
+                          ),
                       ],
                     ),
                   ),
-                if (past.isNotEmpty) ...[
-                  const ElaraOverline('Past'),
-                  const SizedBox(height: ElaraSpacing.xs),
-                  for (final reminder in past)
-                    _ReminderRow(
-                      reminder: reminder,
-                      dateLabel: _pastLabel(reminder.date, today),
-                    ),
                   const SizedBox(height: ElaraSpacing.lg),
                 ],
                 if (upcoming.isNotEmpty) ...[
-                  const ElaraOverline('Coming up'),
-                  const SizedBox(height: ElaraSpacing.xs),
-                  for (final reminder in upcoming)
-                    _ReminderRow(
-                      reminder: reminder,
-                      dateLabel: _upcomingLabel(reminder.date, today),
+                  ElaraRise(
+                    child: ProtoGroup(
+                      label: 'Coming up',
+                      children: [
+                        for (final reminder in upcoming)
+                          _ReminderRow(
+                            reminder: reminder,
+                            dateLabel:
+                                _upcomingLabel(reminder.date, today),
+                          ),
+                      ],
                     ),
+                  ),
                   const SizedBox(height: ElaraSpacing.lg),
                 ],
-                if (done.isNotEmpty) ...[
-                  const ElaraOverline('Done'),
-                  const SizedBox(height: ElaraSpacing.xs),
-                  for (final reminder in done)
-                    _ReminderRow(
-                      reminder: reminder,
-                      dateLabel: _pastLabel(reminder.date, today),
+                if (done.isNotEmpty)
+                  ElaraRise(
+                    child: ProtoGroup(
+                      label: 'Done',
+                      children: [
+                        for (final reminder in done)
+                          _ReminderRow(
+                            reminder: reminder,
+                            dateLabel: _pastLabel(reminder.date, today),
+                          ),
+                      ],
                     ),
-                ],
+                  ),
               ],
-            ),
+            ],
           ),
         ),
       ),
@@ -141,27 +178,63 @@ class _ReminderRow extends StatelessWidget {
     final tokens = context.elara;
     final provider = context.read<RemindersProvider>();
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        IconButton(
-          tooltip: reminder.done ? 'Mark as not done' : 'Mark as done',
-          onPressed: () => provider.setDone(reminder, !reminder.done),
-          icon: Icon(
-            reminder.done ? ElaraIcons.confirmed : ElaraIcons.pending,
-            size: 20,
-            color: reminder.done ? tokens.accent : tokens.textSecondaryStrong,
+        ProtoCheckCircle(
+          checked: reminder.done,
+          onChanged: (value) =>
+              provider.setDone(reminder, value),
+        ),
+        const SizedBox(width: ElaraSpacing.md),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      reminder.title,
+                      style: context.type.subtitle(
+                        reminder.done
+                            ? tokens.textSecondaryStrong
+                            : tokens.textPrimary,
+                        size: 15,
+                      ),
+                    ),
+                  ),
+                  if (reminder.done)
+                    ProtoBadge('Done', tone: ProtoBadgeTone.good),
+                ],
+              ),
+              if (reminder.note != null) ...[
+                const SizedBox(height: 2),
+                Text(
+                  reminder.note!,
+                  style: context.type.caption(tokens.textSecondaryStrong),
+                ),
+              ],
+              const SizedBox(height: 2),
+              Text(
+                dateLabel,
+                style: context.type.caption(tokens.textSecondaryStrong),
+              ),
+            ],
           ),
         ),
-        Expanded(
-          child: ElaraListRow(
-            title: reminder.title,
-            subtitle: reminder.note == null
-                ? dateLabel
-                : '$dateLabel · ${reminder.note}',
-            onTap: () => CareReminderEditor.show(
-              context,
-              initialDate: reminder.date,
-              existing: reminder,
+        const SizedBox(width: ElaraSpacing.xs),
+        ElaraPressable(
+          onTap: () => CareReminderEditor.show(
+            context,
+            initialDate: reminder.date,
+            existing: reminder,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.only(left: ElaraSpacing.xs),
+            child: Icon(
+              ElaraIcons.disclosure,
+              size: 18,
+              color: tokens.textSecondaryStrong,
             ),
           ),
         ),

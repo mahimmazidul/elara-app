@@ -5,7 +5,9 @@ import '../../data/models/care_reminder.dart';
 import '../../providers/reminders_provider.dart';
 import '../../theme/elara_theme.dart';
 import '../../widgets/icons.dart';
+import '../../widgets/motion.dart';
 import '../../widgets/primitives.dart';
+import '../../widgets/prototype_ui.dart';
 
 class CareReminderEditor extends StatefulWidget {
   const CareReminderEditor({
@@ -24,6 +26,7 @@ class CareReminderEditor extends StatefulWidget {
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
+      backgroundColor: Colors.transparent,
       builder: (_) =>
           CareReminderEditor(initialDate: initialDate, existing: existing),
     );
@@ -113,119 +116,175 @@ class _CareReminderEditorState extends State<CareReminderEditor> {
         constraints: BoxConstraints(
           maxHeight: MediaQuery.sizeOf(context).height * 0.85,
         ),
-        child: SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(
-            ElaraSpacing.lg,
-            0,
-            ElaraSpacing.lg,
-            ElaraSpacing.lg + MediaQuery.viewInsetsOf(context).bottom,
+        child: Container(
+          decoration: const BoxDecoration(
+            color: Color(0xFFFFFEFB),
+            borderRadius: BorderRadius.vertical(
+              top: Radius.circular(34),
+            ),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                _editing ? 'Edit this plan' : 'Plan something',
-                style: type.title(tokens.textPrimary, size: 20),
-              ),
-              const SizedBox(height: ElaraSpacing.xs),
-              Text(
-                'A note for one day. Elara will not send this anywhere or draw '
-                'any conclusion from it.',
-                style: type.caption(tokens.textSecondaryStrong),
-              ),
-              const SizedBox(height: ElaraSpacing.lg),
-              ElaraListRow(
-                title: _formatDate(_date),
-                subtitle: 'Tap to change the day',
-                icon: ElaraIcons.calendar,
-                onTap: _pickDate,
-              ),
-              const Hairline(margin: 0),
-              const SizedBox(height: ElaraSpacing.md),
-              TextField(
-                controller: _title,
-                autofocus: !_editing,
-                maxLength: 80,
-                textCapitalization: TextCapitalization.sentences,
-                textInputAction: TextInputAction.next,
-                decoration: InputDecoration(
-                  labelText: 'What to remember',
-                  hintText: 'Restock supplies',
-                  errorText: _error,
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(
+              ElaraSpacing.xl,
+              ElaraSpacing.lg,
+              ElaraSpacing.xl,
+              ElaraSpacing.lg + MediaQuery.viewInsetsOf(context).bottom,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  _editing ? 'Edit this plan' : 'Plan something',
+                  style: type.displayHeading(tokens.textPrimary),
                 ),
-              ),
-              const SizedBox(height: ElaraSpacing.xs),
-              Wrap(
-                spacing: ElaraSpacing.sm,
-                runSpacing: ElaraSpacing.sm,
-                children: [
-                  for (final suggestion in _suggestions)
-                    ActionChip(
-                      label: Text(suggestion),
-                      onPressed: () => setState(() {
-                        _title.text = suggestion;
-                        _title.selection = TextSelection.collapsed(
-                          offset: suggestion.length,
-                        );
-                      }),
-                    ),
-                ],
-              ),
-              const SizedBox(height: ElaraSpacing.md),
-              TextField(
-                controller: _note,
-                maxLength: 140,
-                maxLines: 2,
-                minLines: 1,
-                textCapitalization: TextCapitalization.sentences,
-                textInputAction: TextInputAction.done,
-                onSubmitted: (_) => _save(),
-                decoration: const InputDecoration(
-                  labelText: 'Any detail (optional)',
-                  hintText: 'The one from the shop on the corner',
+                const SizedBox(height: ElaraSpacing.xxs),
+                Text(
+                  'A note for one day. Elara will not send this anywhere or '
+                  'draw any conclusion from it.',
+                  style: type.caption(tokens.textSecondaryStrong),
                 ),
-              ),
-              if (_editing)
-                SwitchListTile.adaptive(
-                  contentPadding: EdgeInsets.zero,
-                  value: _done,
-                  onChanged: (value) => setState(() => _done = value),
-                  title: const Text('Already done'),
-                  subtitle: const Text(
-                    'Kept on the day so it is clear it was handled.',
-                  ),
-                ),
-              const SizedBox(height: ElaraSpacing.md),
-              Row(
-                children: [
-                  if (_editing) ...[
-                    TextButton(
-                      onPressed: _delete,
-                      child: Text(
-                        'Remove',
-                        style: TextStyle(color: tokens.dangerText),
+                const SizedBox(height: ElaraSpacing.lg),
+
+                ProtoField(
+                  label: 'Which day',
+                  children: ElaraPressable(
+                    onTap: _pickDate,
+                    child: Container(
+                      height: 48,
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      decoration: BoxDecoration(
+                        color: tokens.bgCard,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: tokens.divider.withValues(alpha: 0.5),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            ElaraIcons.calendar,
+                            size: 18,
+                            color: tokens.textSecondaryStrong,
+                          ),
+                          const SizedBox(width: ElaraSpacing.sm),
+                          Expanded(
+                            child: Text(
+                              _formatDate(_date),
+                              style: type.bodyStrong(tokens.textPrimary, size: 15),
+                            ),
+                          ),
+                          Icon(
+                            ElaraIcons.disclosure,
+                            size: 16,
+                            color: tokens.textSecondaryStrong,
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(width: ElaraSpacing.sm),
+                  ),
+                ),
+                const SizedBox(height: ElaraSpacing.lg),
+
+                TextField(
+                  controller: _title,
+                  autofocus: !_editing,
+                  maxLength: 80,
+                  textCapitalization: TextCapitalization.sentences,
+                  textInputAction: TextInputAction.next,
+                  decoration: InputDecoration(
+                    labelText: 'What to remember',
+                    hintText: 'Restock supplies',
+                    errorText: _error,
+                    border: InputBorder.none,
+                  ),
+                  style: type.body(tokens.textPrimary),
+                ),
+                const SizedBox(height: ElaraSpacing.xs),
+                Wrap(
+                  spacing: ElaraSpacing.sm,
+                  runSpacing: ElaraSpacing.sm,
+                  children: [
+                    for (final suggestion in _suggestions)
+                      ProtoChip(
+                        label: suggestion,
+                        onTap: () => setState(() {
+                          _title.text = suggestion;
+                          _title.selection = TextSelection.collapsed(
+                            offset: suggestion.length,
+                          );
+                        }),
+                      ),
                   ],
-                  Expanded(
-                    child: FilledButton(
-                      onPressed: _save,
-                      child: Text(_editing ? 'Save' : 'Add'),
-                    ),
+                ),
+                const SizedBox(height: ElaraSpacing.lg),
+                TextField(
+                  controller: _note,
+                  maxLength: 140,
+                  maxLines: 2,
+                  minLines: 1,
+                  textCapitalization: TextCapitalization.sentences,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => _save(),
+                  decoration: const InputDecoration(
+                    labelText: 'Any detail (optional)',
+                    hintText: 'The one from the shop on the corner',
+                    border: InputBorder.none,
+                  ),
+                  style: type.body(tokens.textPrimary),
+                ),
+                if (_editing) ...[
+                  const SizedBox(height: ElaraSpacing.lg),
+                  Row(
+                    children: [
+                      ProtoToggle(
+                        checked: _done,
+                        onChanged: (value) => setState(() => _done = value),
+                        label: 'Already done',
+                      ),
+                      const SizedBox(width: ElaraSpacing.md),
+                      Expanded(
+                        child: Text(
+                          'Kept on the day so it is clear it was handled.',
+                          style: type.caption(tokens.textSecondaryStrong),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
-              ),
-              const SizedBox(height: ElaraSpacing.xs),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: const Text('Cancel'),
+                const SizedBox(height: ElaraSpacing.lg),
+                Row(
+                  children: [
+                    if (_editing) ...[
+                      TextButton(
+                        onPressed: _delete,
+                        child: Text(
+                          'Remove',
+                          style: TextStyle(color: tokens.dangerText),
+                        ),
+                      ),
+                      const SizedBox(width: ElaraSpacing.sm),
+                    ],
+                    Expanded(
+                      child: ProtoButton(
+                        icon: ElaraIcons.plus,
+                        onPressed: _save,
+                        full: true,
+                        child: Text(_editing ? 'Save' : 'Add'),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-            ],
+                const SizedBox(height: ElaraSpacing.xs),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: const Text('Cancel'),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

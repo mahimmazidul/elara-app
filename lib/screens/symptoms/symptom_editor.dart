@@ -5,7 +5,9 @@ import '../../data/models/symptom.dart';
 import '../../providers/symptoms_provider.dart';
 import '../../theme/elara_theme.dart';
 import '../../widgets/icons.dart';
+import '../../widgets/motion.dart';
 import '../../widgets/primitives.dart';
+import '../../widgets/prototype_ui.dart';
 
 IconData iconForSymptom(SymptomKind kind) {
   switch (kind) {
@@ -49,6 +51,7 @@ class SymptomEditor extends StatefulWidget {
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
+      backgroundColor: Colors.transparent,
       builder: (_) => SymptomEditor(
         existing: existing,
         initialDate: initialDate,
@@ -89,7 +92,6 @@ class _SymptomEditorState extends State<SymptomEditor> {
     final picked = await showDatePicker(
       context: context,
       initialDate: _date,
-
       firstDate: today.subtract(const Duration(days: 365)),
       lastDate: today,
       helpText: 'Which day?',
@@ -131,119 +133,166 @@ class _SymptomEditorState extends State<SymptomEditor> {
         constraints: BoxConstraints(
           maxHeight: MediaQuery.sizeOf(context).height * 0.9,
         ),
-        child: SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(
-            ElaraSpacing.lg,
-            0,
-            ElaraSpacing.lg,
-            ElaraSpacing.lg + MediaQuery.viewInsetsOf(context).bottom,
+        child: Container(
+          decoration: const BoxDecoration(
+            color: Color(0xFFFFFEFB),
+            borderRadius: BorderRadius.vertical(
+              top: Radius.circular(34),
+            ),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                _editing ? 'Edit this record' : 'Record a symptom',
-                style: type.title(tokens.textPrimary, size: 20),
-              ),
-              const SizedBox(height: ElaraSpacing.xs),
-              Text(
-                'Optional. A note of what she reported, kept as what was '
-                'said \u2014 not as an assessment. Elara won\u2019t guess at a '
-                'cause.',
-                style: type.caption(tokens.textSecondaryStrong),
-              ),
-              const SizedBox(height: ElaraSpacing.lg),
-
-              ElaraListRow(
-                title: _formatDate(_date),
-                subtitle: 'Tap to change the day',
-                icon: ElaraIcons.calendar,
-                onTap: _pickDate,
-              ),
-              const Hairline(margin: 0),
-              const SizedBox(height: ElaraSpacing.md),
-              ElaraOverline('What'),
-              const SizedBox(height: ElaraSpacing.sm),
-              Wrap(
-                spacing: ElaraSpacing.sm,
-                runSpacing: ElaraSpacing.sm,
-                children: [
-                  for (final kind in SymptomKind.values)
-                    ChoiceChip(
-                      avatar: Icon(iconForSymptom(kind), size: 16),
-                      label: Text(kind.label),
-                      selected: _kind == kind,
-                      onSelected: (_) => setState(() => _kind = kind),
-                    ),
-                ],
-              ),
-              const SizedBox(height: ElaraSpacing.lg),
-              ElaraOverline(_kind.isFlow ? 'How heavy' : 'How bad'),
-              const SizedBox(height: ElaraSpacing.sm),
-              Wrap(
-                spacing: ElaraSpacing.sm,
-                children: [
-                  for (final (value, label) in [
-                    (1, _kind.scaleLow),
-                    (2, _kind.scaleMid),
-                    (3, _kind.scaleHigh),
-                  ])
-                    ChoiceChip(
-                      label: Text(label),
-                      selected: _severity == value,
-                      onSelected: (_) => setState(() => _severity = value),
-                    ),
-                ],
-              ),
-              const SizedBox(height: ElaraSpacing.lg),
-              TextField(
-                controller: _note,
-                maxLength: 140,
-                maxLines: 2,
-                minLines: 1,
-                textCapitalization: TextCapitalization.sentences,
-                textInputAction: TextInputAction.done,
-                onSubmitted: (_) => _save(),
-                decoration: const InputDecoration(
-                  labelText: 'A note (optional)',
-                  hintText: 'Worse in the evening, helped by a hot pad',
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(
+              ElaraSpacing.xl,
+              ElaraSpacing.lg,
+              ElaraSpacing.xl,
+              ElaraSpacing.lg + MediaQuery.viewInsetsOf(context).bottom,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  _editing ? 'Edit this record' : 'Record a symptom',
+                  style: type.displayHeading(tokens.textPrimary),
                 ),
-              ),
-              if (_error != null) ...[
-                const SizedBox(height: ElaraSpacing.xs),
-                Text(_error!, style: type.caption(tokens.dangerText)),
-              ],
-              const SizedBox(height: ElaraSpacing.md),
-              Row(
-                children: [
-                  if (_editing) ...[
-                    TextButton(
-                      onPressed: _delete,
-                      child: Text(
-                        'Remove',
-                        style: TextStyle(color: tokens.dangerText),
+                const SizedBox(height: ElaraSpacing.xxs),
+                Text(
+                  'Optional. A note of what she reported, kept as what was '
+                  'said \u2014 not as an assessment. Elara won\u2019t guess at a '
+                  'cause.',
+                  style: type.caption(tokens.textSecondaryStrong),
+                ),
+                const SizedBox(height: ElaraSpacing.lg),
+
+                ProtoField(
+                  label: 'Which day',
+                  children: ElaraPressable(
+                    onTap: _pickDate,
+                    child: Container(
+                      height: 48,
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      decoration: BoxDecoration(
+                        color: tokens.bgCard,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: tokens.divider.withValues(alpha: 0.5),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            ElaraIcons.calendar,
+                            size: 18,
+                            color: tokens.textSecondaryStrong,
+                          ),
+                          const SizedBox(width: ElaraSpacing.sm),
+                          Expanded(
+                            child: Text(
+                              _formatDate(_date),
+                              style: type.bodyStrong(tokens.textPrimary, size: 15),
+                            ),
+                          ),
+                          Icon(
+                            ElaraIcons.disclosure,
+                            size: 16,
+                            color: tokens.textSecondaryStrong,
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(width: ElaraSpacing.sm),
+                  ),
+                ),
+                const SizedBox(height: ElaraSpacing.lg),
+
+                ElaraOverline('What'),
+                const SizedBox(height: ElaraSpacing.sm),
+                Wrap(
+                  spacing: ElaraSpacing.sm,
+                  runSpacing: ElaraSpacing.sm,
+                  children: [
+                    for (final kind in SymptomKind.values)
+                      ProtoChip(
+                        label: kind.label,
+                        icon: iconForSymptom(kind),
+                        selected: _kind == kind,
+                        onTap: () => setState(() => _kind = kind),
+                      ),
                   ],
-                  Expanded(
-                    child: FilledButton(
-                      onPressed: _save,
-                      child: Text(_editing ? 'Save' : 'Record'),
-                    ),
+                ),
+                const SizedBox(height: ElaraSpacing.lg),
+                ElaraOverline(_kind.isFlow ? 'How heavy' : 'How bad'),
+                const SizedBox(height: ElaraSpacing.sm),
+                Wrap(
+                  spacing: ElaraSpacing.sm,
+                  children: [
+                    for (final (value, label) in [
+                      (1, _kind.scaleLow),
+                      (2, _kind.scaleMid),
+                      (3, _kind.scaleHigh),
+                    ])
+                      ProtoChip(
+                        label: label,
+                        selected: _severity == value,
+                        onTap: () => setState(() => _severity = value),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: ElaraSpacing.lg),
+                TextField(
+                  controller: _note,
+                  maxLength: 140,
+                  maxLines: 2,
+                  minLines: 1,
+                  textCapitalization: TextCapitalization.sentences,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => _save(),
+                  decoration: const InputDecoration(
+                    labelText: 'A note (optional)',
+                    hintText: 'Worse in the evening, helped by a hot pad',
+                    border: InputBorder.none,
+                  ),
+                  style: type.body(tokens.textPrimary),
+                ),
+                if (_error != null) ...[
+                  const SizedBox(height: ElaraSpacing.xs),
+                  Text(
+                    _error!,
+                    style: type.caption(tokens.dangerText),
                   ),
                 ],
-              ),
-              const SizedBox(height: ElaraSpacing.xs),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: const Text('Not now'),
+                const SizedBox(height: ElaraSpacing.md),
+                Row(
+                  children: [
+                    if (_editing) ...[
+                      TextButton(
+                        onPressed: _delete,
+                        child: Text(
+                          'Remove',
+                          style: TextStyle(color: tokens.dangerText),
+                        ),
+                      ),
+                      const SizedBox(width: ElaraSpacing.sm),
+                    ],
+                    Expanded(
+                      child: ProtoButton(
+                        icon: ElaraIcons.confirmed,
+                        onPressed: _save,
+                        full: true,
+                        child: Text(_editing ? 'Save' : 'Record'),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-            ],
+                const SizedBox(height: ElaraSpacing.xs),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: const Text('Not now'),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
