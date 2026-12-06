@@ -6,20 +6,17 @@ import '../../providers/symptoms_provider.dart';
 import '../../theme/elara_motion.dart';
 import '../../theme/elara_theme.dart';
 import '../../utils/moon_phase.dart';
-import '../../widgets/icons.dart';
+import '../../widgets/motion.dart';
 import '../../widgets/moon_glyph.dart';
 import '../../widgets/primitives.dart';
 import 'calendars_page.dart';
 import 'notes_page.dart';
 import 'weather_page.dart';
 
-/// The prototype's Peeks: three small tiles that give the day's context at
-/// a glance - what she's logged, the air and heat, and the moon. Each is a
-/// quiet, paper-toned card with one figure up front and a line of detail,
-/// opening into its full screen when tapped. They sit apart from the
-/// solid Hero and the swipeable Ways so the page reads as three
-/// registers: the saturated estimate, the swipeable actions, and the calm
-/// facts.
+/// The redesign's Peeks: three quiet tiles in a three-up grid. Each shows the
+/// one value people look at and opens a page of its own, so Today stays short
+/// and the depth is one tap away. No icons, no badges - an Overline label, a
+/// 44px display number, and one detail line.
 class ProtoPeeks extends StatelessWidget {
   const ProtoPeeks({super.key, required this.result});
 
@@ -32,141 +29,143 @@ class ProtoPeeks extends StatelessWidget {
     final plans = context.watch<RemindersProvider>().upcoming(days: 1);
     final moon = MoonPhase.forDate(DateTime.now());
     final env = result.environment;
-    final noteCount =
-        (notes.isEmpty ? 0 : notes.length) + (plans.isEmpty ? 0 : plans.length);
-    final airTone = env.pm25 >= 100
-        ? ProtoBadgeTone.warn
-        : env.pm25 >= 35
-        ? ProtoBadgeTone.phase
-        : ProtoBadgeTone.good;
 
-    return SizedBox(
-      height: 132,
-      child: ListView.separated(
-        shrinkWrap: true,
-        scrollDirection: Axis.horizontal,
-        itemCount: 3,
-        separatorBuilder: (_, _) => const SizedBox(width: ElaraSpacing.sm),
-        itemBuilder: (context, index) => switch (index) {
-          0 => _Peek(
-            icon: ElaraIcons.symptom,
-            accent: tokens.textPrimary,
-            badge: noteCount == 0
-                ? null
-                : ProtoBadge(
-                    noteCount == 1 ? '1' : '$noteCount',
-                    tone: noteCount > 1
-                        ? ProtoBadgeTone.phase
-                        : ProtoBadgeTone.neutral,
-                  ),
-            title: 'Notes and plans',
-            line: noteCount == 0
-                ? 'Nothing noted today'
-                : (notes.isNotEmpty
-                      ? (notes.length == 1
-                            ? '1 symptom'
-                            : '${notes.length} symptoms')
-                      : '${plans.length} plan${plans.length == 1 ? '' : 's'}'),
-            onTap: () => Navigator.of(context).push(NotesPage.route(context)),
-          ),
-          1 => _Peek(
-            icon: ElaraIcons.weather,
-            accent: tokens.textPrimary,
-            badge: ProtoBadge(env.aqiCategory, tone: airTone),
-            title: 'Air and heat',
-            line:
-                '${env.heatIndex.toStringAsFixed(0)}°C feel · PM2.5 '
-                '${env.pm25.toStringAsFixed(0)}',
-            onTap: () => Navigator.of(context).push(WeatherPage.route(context)),
-          ),
-          2 => _Peek(
-            icon: ElaraIcons.moon,
-            accent: tokens.moonGlow,
-            badge: null,
-            title: moon.name,
-            line: moon.illuminationLabel,
-            onTap: () =>
-                Navigator.of(context).push(CalendarsPage.route(context)),
-            leading: MoonGlyph(
-              phaseFraction: moon.phaseFraction,
-              size: 26,
-              lit: tokens.moonGlow,
+    final recent = notes.length;
+    final planned = plans.length;
+    final total = recent + planned;
+    final parts = <String>[
+      if (recent > 0) '$recent ${recent == 1 ? 'symptom' : 'symptoms'}',
+      if (planned > 0) '$planned ${planned == 1 ? 'plan' : 'plans'}',
+    ];
+
+    return Column(
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: _PeekTile(
+                label: 'Notes',
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      total == 0 ? '—' : '$total',
+                      style: context.type.displayNumber(
+                        tokens.textPrimary,
+                        size: 44,
+                        weight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: ElaraSpacing.xs),
+                    Text(
+                      parts.isEmpty ? 'Nothing noted' : parts.join(' · '),
+                      style: context.type.caption(tokens.textSecondaryStrong),
+                    ),
+                  ],
+                ),
+                onTap: () => Navigator.of(context).push(NotesPage.route(context)),
+              ),
             ),
-          ),
-          _ => const SizedBox.shrink(),
-        },
-      ),
+            const SizedBox(width: ElaraSpacing.sm),
+            Expanded(
+              child: _PeekTile(
+                label: 'Weather',
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        Text(
+                          env.heatIndex.toStringAsFixed(0),
+                          style: context.type.displayNumber(
+                            tokens.textPrimary,
+                            size: 44,
+                            weight: FontWeight.w500,
+                          ),
+                        ),
+                        const SizedBox(width: 2),
+                        Text(
+                          '°',
+                          style: context.type.displayNumber(
+                            tokens.textPrimary,
+                            size: 26,
+                            weight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: ElaraSpacing.xs),
+                    Text(
+                      '${env.isFallback ? 'Seasonal heat index' : 'Heat index'} '
+                      '· PM2.5 ${env.pm25.toStringAsFixed(0)}',
+                      style: context.type.caption(tokens.textSecondaryStrong),
+                    ),
+                  ],
+                ),
+                onTap: () => Navigator.of(context).push(WeatherPage.route(context)),
+              ),
+            ),
+            const SizedBox(width: ElaraSpacing.sm),
+            Expanded(
+              child: _PeekTile(
+                label: 'Moon',
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    MoonGlyph(
+                      phaseFraction: moon.phaseFraction,
+                      size: 42,
+                      lit: tokens.moonGlow,
+                      solid: true,
+                    ),
+                    const SizedBox(height: ElaraSpacing.sm),
+                    Text(
+                      '${moon.name} · ${moon.percent.toStringAsFixed(0)}%',
+                      style: context.type.caption(tokens.textSecondaryStrong),
+                    ),
+                  ],
+                ),
+                onTap: () =>
+                    Navigator.of(context).push(CalendarsPage.route(context)),
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
 
-class _Peek extends StatelessWidget {
-  const _Peek({
-    required this.icon,
-    required this.accent,
-    required this.badge,
-    required this.title,
-    required this.line,
+class _PeekTile extends StatelessWidget {
+  const _PeekTile({
+    required this.label,
+    required this.child,
     required this.onTap,
-    this.leading,
   });
 
-  final IconData icon;
-  final Color accent;
-  final Widget? badge;
-  final String title;
-  final String line;
+  final String label;
+  final Widget child;
   final VoidCallback onTap;
-  final Widget? leading;
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
-    final type = context.type;
-    return ElaraRise(
-      child: GestureDetector(
-        onTap: onTap,
-        behavior: HitTestBehavior.opaque,
-        child: ProtoCard(
-          tone: ProtoCardTone.flat,
-          child: SizedBox(
-            width: 168,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    leading ??
-                        Container(
-                          width: 30,
-                          height: 30,
-                          decoration: BoxDecoration(
-                            color: tokens.divider.withValues(alpha: 0.4),
-                            borderRadius: BorderRadius.circular(15),
-                          ),
-                          child: Icon(icon, size: 16, color: accent),
-                        ),
-                    const Spacer(),
-                    if (badge != null) Flexible(child: badge!),
-                  ],
-                ),
-                const SizedBox(height: ElaraSpacing.sm),
-                Text(
-                  title,
-                  style: type.subtitle(tokens.textPrimary, size: 14),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  line,
-                  style: type.caption(tokens.textSecondaryStrong, size: 11.5),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
+    return ElaraPressable(
+      onTap: onTap,
+      scale: 0.96,
+      child: ProtoCard(
+        tone: ProtoCardTone.flat,
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ElaraOverline(label),
+            const SizedBox(height: ElaraSpacing.sm),
+            child,
+          ],
         ),
       ),
     );

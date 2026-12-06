@@ -9,6 +9,7 @@ class MoonGlyph extends StatelessWidget {
     this.size = 18,
     this.lit,
     this.shadow,
+    this.solid = false,
   });
   final double phaseFraction;
   final double size;
@@ -16,6 +17,7 @@ class MoonGlyph extends StatelessWidget {
   final Color? lit;
 
   final Color? shadow;
+  final bool solid;
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
@@ -26,6 +28,7 @@ class MoonGlyph extends StatelessWidget {
         lit: lit ?? tokens.accent,
         shadow: shadow ?? tokens.moonGlow,
         outline: tokens.textSecondaryStrong,
+        solid: solid,
       ),
     );
   }
@@ -37,11 +40,13 @@ class _MoonPainter extends CustomPainter {
     required this.lit,
     required this.shadow,
     required this.outline,
+    this.solid = false,
   });
   final double phaseFraction;
   final Color lit;
   final Color shadow;
   final Color outline;
+  final bool solid;
   @override
   void paint(Canvas canvas, Size size) {
     final centre = size.center(Offset.zero);
@@ -82,6 +87,7 @@ class _MoonPainter extends CustomPainter {
     } else if (f >= 0.999) {
       canvas.drawCircle(centre, radius, Paint()..color = lit);
     }
+    if (solid) return;
     canvas.drawCircle(
       centre,
       radius,
@@ -97,5 +103,6 @@ class _MoonPainter extends CustomPainter {
       old.phaseFraction != phaseFraction ||
       old.lit != lit ||
       old.shadow != shadow ||
-      old.outline != outline;
+      old.outline != outline ||
+      old.solid != solid;
 }

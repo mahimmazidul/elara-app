@@ -2,144 +2,39 @@ import 'package:material_ui/material_ui.dart';
 import '../../services/care_recommender.dart';
 import '../../theme/elara_motion.dart';
 import '../../theme/elara_theme.dart';
+import '../../utils/phase_timeline.dart';
 import '../../widgets/icons.dart';
 import '../../widgets/primitives.dart';
 import 'care_suggestions.dart';
 
-/// The prototype's Ways to help: a horizontal, swipeable row of care
-/// suggestions. Each card is one concrete thing to do today. Reported and
-/// preference-backed suggestions sit on solid cards; the phase and weather
-/// driven ones sit behind a dashed outline, so the eye can tell what's
-/// grounded in what she said from what's an estimate. Swiping a card away
-/// lifts it, and the row can bring it back - the undo path for a card that
-/// was actually worth keeping.
+/// The redesign's "Ways to help": a SectionHeader ("Ways to help" + a "See
+/// all" action) over a snap-scroll row of cards, each labelled with where it
+/// came from. Solid = something she said or reported. Dashed = an estimate.
+/// Below the row: a dots indicator. Tapping a card (or "See all") opens a
+/// sheet listing every suggestion (known then rest), general guidance with
+/// sources, and an "Open the <phase> guide" button. The swipe-to-dismiss
+/// interaction is gone - it was an invention, not in the reference.
 class ProtoWays extends StatefulWidget {
   const ProtoWays({
     super.key,
     required this.suggestions,
     required this.phaseKey,
+    required this.general,
+    this.onOpenPhaseGuide,
   });
 
   final List<CareSuggestion> suggestions;
   final String phaseKey;
+  final List<CareSuggestion> general;
+  final VoidCallback? onOpenPhaseGuide;
 
   @override
   State<ProtoWays> createState() => _ProtoWaysState();
 }
 
 class _ProtoWaysState extends State<ProtoWays> {
-  final List<CareSuggestion> _held = [];
-  int _pendingDismiss = -1;
-
-  @override
-  void initState() {
-    _held.addAll(widget.suggestions);
-    super.initState();
-  }
-
-  @override
-  void didUpdateWidget(oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    // Keep the dismissed set; only re-add cards that genuinely changed.
-    final byTitle = <String, CareSuggestion>{
-      for (final s in widget.suggestions) s.title: s,
-    };
-    final kept = _held.where((s) => byTitle.containsKey(s.title)).toList();
-    for (final s in byTitle.values) {
-      if (!kept.any((k) => k.title == s.title)) kept.add(s);
-    }
-    _held
-      ..clear()
-      ..addAll(kept);
-  }
-
-  void _dismiss(CareSuggestion suggestion) {
-    setState(() {
-      _held.remove(suggestion);
-      _pendingDismiss = suggestion.title.hashCode;
-    });
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          duration: const Duration(seconds: 4),
-          content: const Text('Suggestion removed'),
-          action: SnackBarAction(
-            label: 'Undo',
-            textColor: context.elara.accent,
-            onPressed: () {
-              setState(() {
-                _held.insert(0, suggestion);
-                _pendingDismiss = -1;
-              });
-            },
-          ),
-        ),
-      );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.elara;
-    if (_held.isEmpty) {
-      return Text(
-        'Nothing she has told you yet. Add something in Preferences, or '
-        'record a symptom, and these become specific to her.',
-        style: context.type.caption(tokens.textSecondaryStrong),
-      );
-    }
-    return SizedBox(
-      height: 188,
-      child: ListView.separated(
-        shrinkWrap: true,
-        scrollDirection: Axis.horizontal,
-        itemCount: _held.length,
-        separatorBuilder: (_, _) => const SizedBox(width: ElaraSpacing.sm),
-        itemBuilder: (context, index) {
-          final suggestion = _held[index];
-          return _SwipeableWay(
-            suggestion: suggestion,
-            phaseKey: widget.phaseKey,
-            onDismiss: () => _dismiss(suggestion),
-            isFading: _pendingDismiss == suggestion.title.hashCode,
-          );
-        },
-      ),
-    );
-  }
-}
-
-class _SwipeableWay extends StatefulWidget {
-  const _SwipeableWay({
-    required this.suggestion,
-    required this.phaseKey,
-    required this.onDismiss,
-    this.isFading = false,
-  });
-
-  final CareSuggestion suggestion;
-  final String phaseKey;
-  final VoidCallback onDismiss;
-  final bool isFading;
-
-  @override
-  State<_SwipeableWay> createState() => _SwipeableWayState();
-}
-
-class _SwipeableWayState extends State<_SwipeableWay>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-  late final Animation<double> _drag;
-
-  double _x = 0;
-  Offset _start = Offset.zero;
-
-  @override
-  void initState() {
-    _controller = AnimationController(vsync: this, duration: ElaraMotion.fast);
-    _drag = CurvedAnimation(parent: _controller, curve: ElaraMotion.ease);
-    super.initState();
-  }
+  final _controller = PageController();
+  int _index = 0;
 
   @override
   void dispose() {
@@ -147,100 +42,81 @@ class _SwipeableWayState extends State<_SwipeableWay>
     super.dispose();
   }
 
-  void _settle(double x) {
-    final width = MediaQuery.sizeOf(context).width;
-    final threshold = -width * 0.42;
-    if (x < threshold) {
-      _controller.animateTo(
-        -width,
-        duration: ElaraMotion.medium,
-        curve: ElaraMotion.ease,
-      );
-    } else if (x < -40) {
-      _controller.animateTo(
-        -width * 0.42,
-        duration: ElaraMotion.fast,
-        curve: ElaraMotion.ease,
-      );
-    } else {
-      _controller.animateTo(
-        0,
-        duration: ElaraMotion.fast,
-        curve: ElaraMotion.ease,
-      );
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
-    final known = widget.suggestion.basis.isKnown;
-    final tint = tokens.phaseFill(widget.phaseKey);
-    final card = _WayCard(
-      suggestion: widget.suggestion,
-      phaseKey: widget.phaseKey,
-      known: known,
-      tint: tint,
-    );
-
-    return SizedBox(
-      width: 300,
-      child: AnimatedBuilder(
-        animation: _drag,
-        builder: (context, child) {
-          final progress =
-              _drag.value /
-              (MediaQuery.sizeOf(context).width.clamp(1.0, double.infinity));
-          final dismissed = progress < -0.5;
-          return IgnorePointer(
-            ignoring: dismissed,
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: Opacity(
-                      opacity: progress.clamp(0.0, 1.0),
-                      child: Container(
-                        width: 70,
-                        height: 170,
-                        decoration: BoxDecoration(
-                          color: tokens.danger.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(28),
-                        ),
-                      ),
-                    ),
-                  ),
+    if (widget.suggestions.isEmpty) {
+      return Text(
+        'Nothing she has told you yet. Add something in Preferences, or '
+        'record a symptom, and these become specific to her.',
+        style: context.type.caption(tokens.textSecondaryStrong),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ProtoSectionHeader(
+          title: 'Ways to help',
+          action: 'See all',
+          onAction: () => _openSheet(context),
+        ),
+        const SizedBox(height: ElaraSpacing.md),
+        SizedBox(
+          height: 236,
+          child: PageView.builder(
+            controller: _controller,
+            itemCount: widget.suggestions.length,
+            onPageChanged: (i) => setState(() => _index = i),
+            itemBuilder: (context, index) {
+              final suggestion = widget.suggestions[index];
+              return Padding(
+                padding: const EdgeInsets.only(right: ElaraSpacing.sm),
+                child: _WayCard(
+                  suggestion: suggestion,
+                  phaseKey: widget.phaseKey,
+                  onTap: () => _openSheet(context),
                 ),
-                Transform.translate(
-                  offset: Offset(_controller.value, 0),
-                  child: Opacity(
-                    opacity: (1 - progress.clamp(0.0, 1.0)).clamp(0.0, 1.0),
-                    child: child,
-                  ),
-                ),
-              ],
-            ),
-          );
-        },
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(28),
-          child: GestureDetector(
-            onPanStart: (details) {
-              _start = details.globalPosition;
-              _controller.stop();
+              );
             },
-            onPanUpdate: (details) {
-              setState(() {
-                _x = _start.dx - details.globalPosition.dx;
-                _controller.value = _x.clamp(-400.0, 0.0);
-              });
-            },
-            onPanEnd: (details) => _settle(_controller.value),
-            onPanCancel: () => _settle(_controller.value),
-            child: card,
           ),
         ),
+        if (widget.suggestions.length > 1) ...[
+          const SizedBox(height: ElaraSpacing.md),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: ElaraSpacing.xl),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                for (var i = 0; i < widget.suggestions.length; i++)
+                  Container(
+                    width: i == _index ? 22 : 6,
+                    height: 6,
+                    margin: const EdgeInsets.symmetric(horizontal: 2),
+                    decoration: BoxDecoration(
+                      color: i == _index
+                          ? tokens.textPrimary
+                          : tokens.textSecondaryStrong.withValues(alpha: 0.3),
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  void _openSheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => _WaysSheet(
+        suggestions: widget.suggestions,
+        general: widget.general,
+        phaseKey: widget.phaseKey,
+        onOpenPhaseGuide: widget.onOpenPhaseGuide,
       ),
     );
   }
@@ -250,40 +126,42 @@ class _WayCard extends StatelessWidget {
   const _WayCard({
     required this.suggestion,
     required this.phaseKey,
-    required this.known,
-    required this.tint,
+    required this.onTap,
   });
 
   final CareSuggestion suggestion;
   final String phaseKey;
-  final bool known;
-  final Color tint;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final type = context.type;
     final tokens = context.elara;
+    final type = context.type;
+    final known = suggestion.basis.isKnown;
+    final tint = tokens.phaseFill(phaseKey);
+    final isPhase = suggestion.basis == CareBasis.phase;
+
     return ProtoCard(
       tone: known ? ProtoCardTone.raised : ProtoCardTone.dashed,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(24),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
               Container(
-                width: 34,
-                height: 34,
+                width: 40,
+                height: 40,
                 decoration: BoxDecoration(
                   color: known ? tint.withValues(alpha: 0.18) : null,
-                  borderRadius: BorderRadius.circular(17),
+                  borderRadius: BorderRadius.circular(20),
                   border: known
                       ? null
                       : Border.all(color: tokens.divider, width: 1),
                 ),
                 child: Icon(
                   iconFor(suggestion.kind),
-                  size: 17,
+                  size: 20,
                   color: known
                       ? tokens.phaseText(phaseKey)
                       : tokens.textSecondaryStrong,
@@ -294,38 +172,260 @@ class _WayCard extends StatelessWidget {
                 Flexible(
                   child: Text(
                     suggestion.detail!,
-                    style: type.caption(tokens.textSecondaryStrong, size: 11),
+                    style: type.caption(tokens.textSecondaryStrong, size: 12),
                   ),
                 ),
               ],
-              const Spacer(),
-              Icon(
-                known ? ElaraIcons.confirmed : ElaraIcons.observation,
-                size: 15,
-                color: known
-                    ? tokens.phaseText(phaseKey)
-                    : tokens.textSecondaryStrong,
-              ),
             ],
           ),
-          const SizedBox(height: ElaraSpacing.xs),
+          const SizedBox(height: ElaraSpacing.lg),
           Text(
             suggestion.title,
-            style: type.subtitle(tokens.textPrimary, size: 14.5),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
-          const SizedBox(height: 2),
-          Text(
-            suggestion.body,
-            style: type.caption(tokens.textSecondaryStrong, size: 12),
+            style: type.displayHeading(tokens.textPrimary, size: 25),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
           const SizedBox(height: ElaraSpacing.xs),
-          BasisLine(basis: suggestion.basis, phaseKey: phaseKey),
+          Text(
+            suggestion.body,
+            style: type.caption(tokens.textSecondaryStrong, size: 13.5),
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const Spacer(),
+          Container(
+            margin: const EdgeInsets.only(top: ElaraSpacing.lg),
+            child: Row(
+              children: [
+                Icon(
+                  known ? ElaraIcons.confirmed : ElaraIcons.observation,
+                  size: 15,
+                  color: isPhase ? tokens.phaseText(phaseKey) : tokens.textSecondaryStrong,
+                ),
+                const SizedBox(width: ElaraSpacing.xs),
+                Text(
+                  suggestion.basis.label,
+                  style: type.caption(
+                    isPhase
+                        ? tokens.phaseText(phaseKey)
+                        : tokens.textSecondaryStrong,
+                    size: 12,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
+    );
+  }
+}
+
+class _WaysSheet extends StatelessWidget {
+  const _WaysSheet({
+    required this.suggestions,
+    required this.general,
+    required this.phaseKey,
+    this.onOpenPhaseGuide,
+  });
+
+  final List<CareSuggestion> suggestions;
+  final List<CareSuggestion> general;
+  final String phaseKey;
+  final VoidCallback? onOpenPhaseGuide;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.elara;
+    final type = context.type;
+    final isCycle = ElaraTheme.isCyclePhase(phaseKey);
+    final phaseLabel = isCycle ? phaseLabelOf(phaseKey) : null;
+
+    final known = suggestions.where((s) => s.basis.isKnown).toList();
+    final rest = suggestions.where((s) => !s.basis.isKnown).toList();
+
+    return Container(
+      decoration: const BoxDecoration(
+        color: Color(0xFFFFFEFB),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(34)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const SizedBox(height: ElaraSpacing.sm),
+          Container(
+            width: 40,
+            height: 4,
+            decoration: BoxDecoration(
+              color: tokens.textSecondaryStrong.withValues(alpha: 0.2),
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          const SizedBox(height: ElaraSpacing.md),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: ElaraSpacing.xl),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Ways to help today',
+                    style: type.displayHeading(tokens.textPrimary),
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.close),
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: ElaraSpacing.xs),
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: ElaraSpacing.xl,
+              vertical: ElaraSpacing.sm,
+            ),
+            child: Text(
+              'Solid cards are things she told you or reported. Dashed ones '
+              'are estimates.',
+              style: type.caption(tokens.textSecondaryStrong),
+            ),
+          ),
+          const SizedBox(height: ElaraSpacing.md),
+          SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(
+              ElaraSpacing.xl,
+              0,
+              ElaraSpacing.xl,
+              ElaraSpacing.xl,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final s in [...known, ...rest]) ...[
+                  _SheetItem(suggestion: s, phaseKey: phaseKey),
+                  const SizedBox(height: ElaraSpacing.md),
+                ],
+                if (general.isNotEmpty) ...[
+                  ElaraOverline('General guidance, with sources'),
+                  const SizedBox(height: ElaraSpacing.md),
+                  for (final g in general) ...[
+                    _GeneralItem(suggestion: g, phaseKey: phaseKey),
+                    const SizedBox(height: ElaraSpacing.lg),
+                  ],
+                ],
+                Text(
+                  'A suggestion, not a forecast. What she says matters more '
+                  'than what the calendar says.',
+                  style: type.caption(tokens.textSecondaryStrong),
+                  textAlign: TextAlign.center,
+                ),
+                if (isCycle && onOpenPhaseGuide != null) ...[
+                  const SizedBox(height: ElaraSpacing.lg),
+                  ProtoButton(
+                    variant: ProtoButtonVariant.phase,
+                    label: 'Open the $phaseLabel guide',
+                    onTap: onOpenPhaseGuide!,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SheetItem extends StatelessWidget {
+  const _SheetItem({required this.suggestion, required this.phaseKey});
+  final CareSuggestion suggestion;
+  final String phaseKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.elara;
+    final type = context.type;
+    final known = suggestion.basis.isKnown;
+    final isPhase = suggestion.basis == CareBasis.phase;
+    final accent = isPhase ? tokens.phaseText(phaseKey) : tokens.textSecondaryStrong;
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: known ? tokens.bgCard : null,
+        border: known
+            ? null
+            : Border.all(color: tokens.divider),
+        borderRadius: BorderRadius.circular(ElaraRadii.card),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                known ? ElaraIcons.confirmed : ElaraIcons.observation,
+                size: 14,
+                color: accent,
+              ),
+              const SizedBox(width: ElaraSpacing.xs),
+              Flexible(
+                child: Text(
+                  suggestion.basis.label,
+                  style: type.caption(accent, size: 12),
+                ),
+              ),
+              if (suggestion.detail != null) ...[
+                const SizedBox(width: ElaraSpacing.xs),
+                Text(
+                  '· ${suggestion.detail}',
+                  style: type.caption(tokens.textSecondaryStrong, size: 12),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: ElaraSpacing.sm),
+          Text(
+            suggestion.title,
+            style: type.displayHeading(tokens.textPrimary, size: 21),
+          ),
+          const SizedBox(height: ElaraSpacing.xs),
+          Text(
+            suggestion.body,
+            style: type.caption(tokens.textSecondaryStrong, size: 13.5),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _GeneralItem extends StatelessWidget {
+  const _GeneralItem({required this.suggestion, required this.phaseKey});
+  final CareSuggestion suggestion;
+  final String phaseKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.elara;
+    final type = context.type;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          suggestion.title,
+          style: type.bodyStrong(tokens.textPrimary, size: 16.5),
+        ),
+        const SizedBox(height: ElaraSpacing.xs),
+        Text(
+          suggestion.body,
+          style: type.caption(tokens.textSecondaryStrong, size: 13.5),
+        ),
+        if (suggestion.source != null) ...[
+          const SizedBox(height: ElaraSpacing.sm),
+          ProtoBadge(label: suggestion.source!),
+        ],
+      ],
     );
   }
 }

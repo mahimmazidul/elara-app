@@ -252,9 +252,10 @@ void main() {
 
       expect(tester.takeException(), isNull);
 
-      // Today shows only the guidance suited to the estimated phase, inline.
-      // The multi-phase guide is not a required tap to reach the useful advice.
-      expect(find.text('ESTIMATED FOR TODAY'), findsOneWidget);
+      // The redesign's Today: one saturated hero, the ways to help, the
+      // peeks. The multi-phase guide card and the action card are not
+      // inline blocks on Today - the phase guide is reached from the ways
+      // sheet, and the phase-derived prompt lives in the ways row.
       // Today puts the phase and the wheel on one saturated panel, so the
       // dial is painted in the panel's ink rather than the page's.
       expect(tester.widget<PhaseDial>(find.byType(PhaseDial)).onHero, isTrue);
@@ -271,7 +272,7 @@ void main() {
       expect(find.textContaining('±'), findsOneWidget);
 
       await tester.dragUntilVisible(
-        find.text('Ways to help today'),
+        find.text('Ways to help'),
         find.byType(ListView).first,
         const Offset(0, -500),
       );
@@ -280,13 +281,9 @@ void main() {
       // Her answer is rendered as the first thing to act on.
       expect(find.textContaining('khichuri'), findsWidgets);
 
-      // And the action card is rendered too: the phase prompt from
-      // elara-core's ActionEngine, with its basis line.
-      expect(find.byType(ActionCards), findsOneWidget);
-      expect(
-        find.textContaining('FROM THE ESTIMATED PHASE'),
-        findsOneWidget,
-      );
+      // The invented action-card block is no longer inline on Today; the
+      // phase-derived prompt is one of the ways cards instead.
+      expect(find.byType(ActionCards), findsNothing);
 
       // No scoring anywhere on the screen.
       final text = tester

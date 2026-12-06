@@ -17,7 +17,6 @@ import '../../utils/history_quality.dart';
 import '../../utils/phase_timeline.dart';
 import '../../widgets/icons.dart';
 import '../../widgets/primitives.dart';
-import 'action_cards.dart';
 import 'onboarding_card.dart';
 import 'proto_hero.dart';
 import 'proto_peeks.dart';
@@ -170,7 +169,6 @@ class _TodayContent extends StatelessWidget {
     );
 
     final general = recommender.generalFor(phaseKey);
-    final activePhaseGuide = partnerPhaseFor(phaseKey);
     return ListView(
       padding: ElaraSpacing.pageInsets(context),
       children: [
@@ -197,68 +195,159 @@ class _TodayContent extends StatelessWidget {
             historyNotes: historyNotes,
             onInfo: result.unavailableReason == null
                 ? null
-                : () => Navigator.of(context).push(
+                : () => _showHowSure(context, result, phaseKey, phaseLabel),
+          ),
+        ),
+
+        const SizedBox(height: ElaraSpacing.xl),
+        ElaraRise(
+          child: ProtoWays(
+            suggestions: suggestions,
+            phaseKey: phaseKey,
+            general: general,
+            onOpenPhaseGuide: ElaraTheme.isCyclePhase(phaseKey)
+                ? () => Navigator.of(context).push(
                     PartnerGuideScreen.route(
                       context,
                       currentPhaseKey: phaseKey,
                     ),
-                  ),
-          ),
-        ),
-
-        if (activePhaseGuide != null) ...[
-          const SizedBox(height: ElaraSpacing.lg),
-          ElaraRise(
-            child: PhaseGuideCard(phase: activePhaseGuide, isCurrent: true),
-          ),
-        ],
-
-        const SizedBox(height: ElaraSpacing.xl),
-        ElaraRise(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ProtoSectionHeader(
-                title: 'Ways to help today',
-                subtitle: 'Swipe a card away if it does not fit today',
-              ),
-              const SizedBox(height: ElaraSpacing.md),
-              ProtoWays(suggestions: suggestions, phaseKey: phaseKey),
-              const SizedBox(height: ElaraSpacing.xl),
-              ActionCards(
-                action: result.action,
-                phaseKey: phaseKey,
-                general: general,
-                unavailableReason: result.unavailableReason,
-              ),
-            ],
+                  )
+                : null,
           ),
         ),
 
         const SizedBox(height: ElaraSpacing.xl),
         ElaraRise(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ProtoSectionHeader(
-                title: 'Peeks',
-                subtitle: 'The day around the estimate',
-              ),
-              const SizedBox(height: ElaraSpacing.md),
-              ProtoPeeks(result: result),
-            ],
-          ),
+          child: ProtoPeeks(result: result),
         ),
 
         const SizedBox(height: ElaraSpacing.xl),
         Text(
-          'Phase and period dates are estimates from recorded history, not a '
-          'medical measurement. Traditional calendars are shown for '
-          'information.',
+          'Elara estimates from the dates you record. For contraception, '
+          'talk to a clinician.',
           style: type.caption(tokens.textSecondaryStrong),
           textAlign: TextAlign.center,
         ),
       ],
+    );
+  }
+
+  /// The redesign's "How sure is this?" sheet, opened by the hero's info
+  /// button. It states what the estimate rests on and what it does not claim,
+  /// rather than pushing a full phase-guide page.
+  void _showHowSure(
+    BuildContext context,
+    ElaraResult result,
+    String phaseKey,
+    String phaseLabel,
+  ) {
+    final window = result.window;
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (context) {
+        final tokens = context.elara;
+        final type = context.type;
+        return Container(
+          decoration: const BoxDecoration(
+            color: Color(0xFFFFFEFB),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(34)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: ElaraSpacing.sm),
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: tokens.textSecondaryStrong.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(height: ElaraSpacing.md),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: ElaraSpacing.xl),
+                child: Text(
+                  'How sure is this?',
+                  style: type.displayHeading(tokens.textPrimary),
+                ),
+              ),
+              const SizedBox(height: ElaraSpacing.xs),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: ElaraSpacing.xl,
+                  vertical: ElaraSpacing.sm,
+                ),
+                child: Text(
+                  'What the estimate rests on, and what it does not claim.',
+                  style: type.caption(tokens.textSecondaryStrong),
+                ),
+              ),
+              const SizedBox(height: ElaraSpacing.md),
+              SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(
+                  ElaraSpacing.xl,
+                  0,
+                  ElaraSpacing.xl,
+                  ElaraSpacing.xl,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        color: tokens.bgCard,
+                        borderRadius: BorderRadius.circular(ElaraRadii.card),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          ElaraOverline('Next period'),
+                          const SizedBox(height: ElaraSpacing.sm),
+                          Text(
+                            '${formatShortDate(window.start)} to '
+                            '${formatShortDate(window.end)}',
+                            style: type.displayNumber(
+                              tokens.textPrimary,
+                              size: 28,
+                              weight: FontWeight.w500,
+                            ),
+                          ),
+                          const SizedBox(height: ElaraSpacing.xs),
+                          Text(
+                            'Centred on ${formatShortDate(result.nextPeriodDate)}. '
+                            'A steady history gives a day or two either side; '
+                            'an irregular one gives a week.',
+                            style: type.caption(tokens.textSecondaryStrong),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: ElaraSpacing.lg),
+                    Text(
+                      'The phase ($phaseLabel) is worked out from the '
+                      'recorded starts. Three estimators run on those dates and '
+                      'agree on a cycle length of ${result.cycleLength} days. '
+                      'Where they disagree, the window widens instead of hiding '
+                      'it.',
+                      style: type.caption(tokens.textSecondaryStrong),
+                    ),
+                    const SizedBox(height: ElaraSpacing.sm),
+                    Text(
+                      'The score of ${(result.confidence * 100).round()}% is a '
+                      'heuristic, not a probability. A calendar cannot confirm '
+                      'ovulation, and no day is made safe by it.',
+                      style: type.caption(tokens.textSecondaryStrong),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
