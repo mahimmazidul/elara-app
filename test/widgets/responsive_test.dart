@@ -126,6 +126,7 @@ void main() {
             ChangeNotifierProvider<UpdateProvider>(
               create: (_) => UpdateProvider(),
             ),
+            Provider<ValueNotifier<double>>(create: (_) => ValueNotifier<double>(0)),
           ],
           child: MaterialApp(
             // Same wiring as main.dart: the theme is built from the phase the

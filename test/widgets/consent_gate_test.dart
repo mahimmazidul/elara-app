@@ -128,6 +128,7 @@ void main() {
           ChangeNotifierProvider<RemindersProvider>(create: (_) => RemindersProvider(database: db)..load()),
           Provider<BackupService>(create: (_) => BackupService(database: db)),
           Provider<NotificationRescheduler>(create: (_) => _NoopRescheduler()),
+          Provider<ValueNotifier<double>>(create: (_) => ValueNotifier<double>(0)),
         ],
         child: MaterialApp(
           theme: ElaraTheme.light(),
