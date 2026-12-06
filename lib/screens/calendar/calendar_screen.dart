@@ -8,13 +8,22 @@ import '../../providers/reminders_provider.dart';
 import '../../providers/symptoms_provider.dart';
 import '../../theme/elara_theme.dart';
 import '../../theme/elara_motion.dart';
+import '../../utils/date_format.dart';
+import '../../utils/hijri_date.dart';
+import '../../utils/moon_phase.dart';
 import '../../utils/phase_timeline.dart';
-import '../../widgets/phase_chip.dart';
-import '../../widgets/primitives.dart';
-import 'day_detail_sheet.dart';
-import 'period_start_flow.dart';
 import '../../widgets/icons.dart';
+import '../../widgets/moon_glyph.dart';
+import '../../widgets/primitives.dart';
+import '../reminders/care_reminder_editor.dart';
+import '../symptoms/symptom_editor.dart';
+import 'period_start_flow.dart';
 
+/// The redesign's Calendar: filled means recorded, dashed means projected,
+/// and the selected day opens a panel underneath the grid so the space below
+/// is never empty. Days are tinted by phase (oklab), projected days get a
+/// dashed border, recorded starts are filled with the phase hero colour, and
+/// a legend with dots explains the colouring.
 class CalendarScreen extends StatefulWidget {
   const CalendarScreen({super.key});
   @override
@@ -23,11 +32,14 @@ class CalendarScreen extends StatefulWidget {
 
 class _CalendarScreenState extends State<CalendarScreen> {
   late DateTime _visibleMonth;
+  DateTime _selected;
+
   @override
   void initState() {
     super.initState();
     final now = DateTime.now();
     _visibleMonth = DateTime(now.year, now.month);
+    _selected = now;
   }
 
   void _shiftMonth(int delta) {
@@ -37,6 +49,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
   }
 
   Future<void> _logPeriodStart() => logPeriodStart(context);
+
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
@@ -44,6 +57,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
     final cycles = context.watch<CycleProvider>();
     final result = context.watch<PredictionProvider>().result;
     final latest = cycles.latest;
+    final predicts = context.watch<PredictionProvider>().result != null;
 
     PhaseTimeline? timeline;
     if (latest != null && result != null) {
@@ -56,66 +70,48 @@ class _CalendarScreenState extends State<CalendarScreen> {
     }
     final cells =
         timeline?.monthGrid(_visibleMonth) ?? _unphasedGrid(_visibleMonth);
-    return Column(
+
+    final starts = {
+      for (final entry in cycles.cycles) dateOnly(entry.startDate),
+    };
+    final selectedDay =
+        cells.firstWhere((d) => d != null && dateOnly(d!.date) == dateOnly(_selected), orElse: () => null);
+
+    return ListView(
+      padding: ElaraSpacing.pageInsets(context).copyWith(bottom: ElaraSpacing.xl),
       children: [
+        // Header: title + subtitle + period-start action.
         Padding(
-          padding: ElaraSpacing.pageInsets(
-            context,
-          ).copyWith(bottom: ElaraSpacing.sm),
+          padding: ElaraSpacing.pageInsets(context).copyWith(bottom: ElaraSpacing.sm),
           child: Row(
             children: [
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Calendar',
-                      style: type.headline(tokens.textPrimary, size: 28),
-                    ),
+                    Text('Calendar', style: type.headline(tokens.textPrimary, size: 28)),
                     const SizedBox(height: ElaraSpacing.xxs),
                     Text(
                       timeline == null
-                          ? 'Log a period start to see phases'
-                          : 'Coloured by predicted phase',
+                          ? 'Recorded starts only; the forecast is paused'
+                          : 'Coloured by estimated phase',
                       style: type.caption(tokens.textSecondaryStrong),
                     ),
                   ],
                 ),
               ),
-
-              if (MediaQuery.sizeOf(context).width < 380)
-                Tooltip(
-                  message: 'Period start',
-                  child: FilledButton(
-                    onPressed: _logPeriodStart,
-                    style: FilledButton.styleFrom(
-                      padding: EdgeInsets.zero,
-
-                      minimumSize: const Size(48, 48),
-                    ),
-                    child: const Icon(
-                      ElaraIcons.plus,
-                      size: 20,
-                      semanticLabel: 'Period start',
-                    ),
-                  ),
-                )
-              else
-                Flexible(
-                  child: FilledButton.icon(
-                    onPressed: _logPeriodStart,
-                    icon: const Icon(ElaraIcons.plus, size: 18),
-                    label: const Text(
-                      'Period start',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
+              Flexible(
+                child: FilledButton.icon(
+                  onPressed: _logPeriodStart,
+                  icon: const Icon(ElaraIcons.plus, size: 18),
+                  label: const Text('Period start'),
                 ),
+              ),
             ],
           ),
         ),
 
+        // Month navigation with a "Back to today" affordance.
         Padding(
           padding: ElaraSpacing.pageInsets(context).copyWith(top: 0, bottom: 0),
           child: Row(
@@ -127,10 +123,24 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 tooltip: 'Previous month',
               ),
               Expanded(
-                child: Center(
-                  child: Text(
-                    _formatMonthYear(_visibleMonth),
-                    style: type.title(tokens.textPrimary, size: 16),
+                child: InkWell(
+                  onTap: () {
+                    final now = DateTime.now();
+                    setState(() {
+                      _visibleMonth = DateTime(now.year, now.month);
+                      _selected = now;
+                    });
+                  },
+                  child: Column(
+                    children: [
+                      Text(_formatMonthYear(_visibleMonth),
+                          style: type.title(tokens.textPrimary, size: 16)),
+                      if (dateOnly(_visibleMonth) != dateOnly(DateTime.now()))
+                        Text('Back to today',
+                            style: type.caption(tokens.phaseText('unknown'),
+                                )
+                                .copyWith(fontWeight: FontWeight.w600)),
+                    ],
                   ),
                 ),
               ),
@@ -143,28 +153,29 @@ class _CalendarScreenState extends State<CalendarScreen> {
             ],
           ),
         ),
-        Expanded(
-          child: ListView(
-            padding: ElaraSpacing.pageInsets(context).copyWith(top: 0),
-            children: [
-              const _WeekdayHeader(),
-              const SizedBox(height: ElaraSpacing.sm),
-              _MonthGridSlide(
-                cells: cells,
-                hasTimeline: timeline != null,
-                symptomDays: context.watch<SymptomsProvider>().markerDays(),
-                reminderDays: context.watch<RemindersProvider>().markerDays(),
-                onTapDay: (day) => DayDetailSheet.show(
-                  context,
-                  day: day,
-                  severity: result?.severity,
-                ),
-              ),
-              const SizedBox(height: ElaraSpacing.xl),
-              const _Legend(),
-            ],
-          ),
+
+        const _WeekdayHeader(),
+        const SizedBox(height: ElaraSpacing.sm),
+        _MonthGridSlide(
+          cells: cells,
+          hasTimeline: timeline != null,
+          starts: starts,
+          symptomDays: context.watch<SymptomsProvider>().markerDays(),
+          reminderDays: context.watch<RemindersProvider>().markerDays(),
+          selectedDate: dateOnly(_selected),
+          onTapDay: (day) => setState(() => _selected = day.date),
         ),
+        const SizedBox(height: ElaraSpacing.xl),
+        if (timeline != null) _Legend(),
+
+        // The inline day panel: the selected day's detail, beneath the grid.
+        if (selectedDay != null) ...[
+          const SizedBox(height: ElaraSpacing.xl),
+          _DayPanel(
+            day: selectedDay!,
+            severity: result?.severity,
+          ),
+        ],
       ],
     );
   }
@@ -202,12 +213,16 @@ class _MonthGridSlide extends StatefulWidget {
     required this.hasTimeline,
     required this.symptomDays,
     required this.reminderDays,
+    required this.selectedDate,
     required this.onTapDay,
+    this.starts = const {},
   });
   final List<PhaseDay?> cells;
   final bool hasTimeline;
   final Set<DateTime> symptomDays;
   final Set<DateTime> reminderDays;
+  final DateTime selectedDate;
+  final Set<DateTime> starts;
   final void Function(PhaseDay day) onTapDay;
   @override
   State<_MonthGridSlide> createState() => _MonthGridSlideState();
@@ -224,10 +239,7 @@ class _MonthGridSlideState extends State<_MonthGridSlide>
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: ElaraMotion.medium,
-    );
+    _controller = AnimationController(vsync: this, duration: ElaraMotion.medium);
   }
 
   @override
@@ -291,8 +303,10 @@ class _MonthGridSlideState extends State<_MonthGridSlide>
   Widget _gridFrom(List<PhaseDay?> cells) => _MonthGrid(
     cells: cells,
     hasTimeline: widget.hasTimeline,
+    starts: widget.starts,
     symptomDays: widget.symptomDays,
     reminderDays: widget.reminderDays,
+    selectedDate: widget.selectedDate,
     onTapDay: widget.onTapDay,
   );
 
@@ -329,16 +343,20 @@ class _MonthGrid extends StatelessWidget {
   const _MonthGrid({
     required this.cells,
     required this.hasTimeline,
+    required this.selectedDate,
     required this.onTapDay,
     this.symptomDays = const {},
     this.reminderDays = const {},
+    this.starts = const {},
   });
   final List<PhaseDay?> cells;
   final bool hasTimeline;
+  final DateTime selectedDate;
   final void Function(PhaseDay day) onTapDay;
 
   final Set<DateTime> symptomDays;
   final Set<DateTime> reminderDays;
+  final Set<DateTime> starts;
   @override
   Widget build(BuildContext context) {
     final rows = <Widget>[];
@@ -354,8 +372,10 @@ class _MonthGrid extends StatelessWidget {
                     : _DayCell(
                         day: cell,
                         hasTimeline: hasTimeline,
+                        isStart: starts.contains(dateOnly(cell.date)),
                         hasSymptom: symptomDays.contains(dateOnly(cell.date)),
                         hasReminder: reminderDays.contains(dateOnly(cell.date)),
+                        isSelected: dateOnly(cell.date) == selectedDate,
                         onTap: () => onTapDay(cell),
                       ),
               ),
@@ -371,15 +391,19 @@ class _DayCell extends StatelessWidget {
   const _DayCell({
     required this.day,
     required this.hasTimeline,
+    required this.isStart,
     required this.onTap,
     this.hasSymptom = false,
     this.hasReminder = false,
+    this.isSelected = false,
   });
   final PhaseDay day;
   final bool hasTimeline;
+  final bool isStart;
   final VoidCallback onTap;
   final bool hasSymptom;
   final bool hasReminder;
+  final bool isSelected;
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
@@ -387,66 +411,109 @@ class _DayCell extends StatelessWidget {
     final isToday = dateOnly(day.date) == dateOnly(DateTime.now());
     final phaseKey = day.key;
     final hasPhase = hasTimeline && phaseKey != 'unknown';
+    final isProjected = hasPhase && !day.isRecorded;
 
     final semanticsLabel = [
       formatShortDate(day.date),
       hasPhase ? day.label : 'no phase',
       day.isRecorded ? 'recorded' : 'projected',
       if (isToday) 'today',
-      if (!day.isRecorded) 'not a confirmed phase',
-      if (hasSymptom) 'symptom recorded',
-      if (hasReminder) 'reminder set',
+      if (isSelected) 'selected',
     ].join(', ');
+
     return Semantics(
       label: semanticsLabel,
       button: true,
+      selected: isSelected,
       excludeSemantics: true,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(ElaraRadii.chip),
+        borderRadius: BorderRadius.circular(18),
         child: SizedBox(
           height: _cellHeight(context),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
+          child: Stack(
             children: [
-              Container(
-                width: _dotSize(context),
-                height: _dotSize(context),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: hasPhase
-                      ? tokens.phaseWash(phaseKey, opacity: 0.30)
-                      : tokens.transparent,
-                  borderRadius: BorderRadius.circular(ElaraRadii.chip),
-                ),
-                child: Text(
-                  '${day.date.day}',
-                  style: type.number(
-                    hasPhase ? tokens.phaseText(phaseKey) : tokens.textPrimary,
-                    size: 14,
-                    weight: FontWeight.w500,
+              // The tinted day itself: hero fill for a recorded start, a soft
+              // oklab tint for a recorded phase day, a dashed tint for a
+              // projected day.
+              Positioned.fill(
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: isStart && hasPhase
+                        ? tokens.heroFill(phaseKey)
+                        : hasPhase
+                            ? tokens.phaseTint(phaseKey, pct: isProjected ? 6 : 22)
+                            : null,
+                    borderRadius: BorderRadius.circular(18),
+                    border: isProjected
+                        ? Border.all(
+                            color: tokens.phaseFill(phaseKey)
+                                .withValues(alpha: 0.7),
+                            width: 1.5,
+                          )
+                        : null,
                   ),
                 ),
               ),
-              const SizedBox(height: 2),
-
-              SizedBox(
-                height: 4,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    if (isToday) _Mark(color: tokens.accent),
-                    if (hasSymptom) ...[
-                      if (isToday) const SizedBox(width: 2),
-                      _Mark(color: tokens.phaseText('menstrual')),
-                    ],
-                    if (hasReminder) ...[
-                      if (isToday || hasSymptom) const SizedBox(width: 2),
-                      _Mark(color: tokens.textSecondaryStrong),
-                    ],
-                  ],
+              if (isSelected)
+                Positioned.fill(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: tokens.textPrimary,
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                  ),
+                ),
+              if (isToday && !isSelected)
+                Positioned.fill(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: tokens.textPrimary, width: 2),
+                    ),
+                  ),
+                ),
+              Center(
+                child: Text(
+                  '${day.date.day}',
+                  style: type.number(
+                    isSelected || isStart
+                        ? tokens.onHero
+                        : hasPhase
+                            ? tokens.phaseText(phaseKey)
+                            : tokens.textPrimary,
+                    size: 17,
+                    weight: isSelected || isStart ? FontWeight.w600 : FontWeight.w500,
+                  ),
                 ),
               ),
+              // Symptom and reminder dots at the bottom of the cell.
+              if (hasSymptom || hasReminder)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 7,
+                  child: Center(
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (hasSymptom) _BottomDot(
+                            color: (isSelected || isStart)
+                                ? tokens.onHero
+                                : tokens.textPrimary),
+                        if (hasReminder) ...[
+                          const SizedBox(width: 3),
+                          _BottomDot(
+                            color: (isSelected || isStart)
+                                ? tokens.onHero
+                                : tokens.textPrimary,
+                            hollow: true,
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
             ],
           ),
         ),
@@ -455,15 +522,20 @@ class _DayCell extends StatelessWidget {
   }
 }
 
-class _Mark extends StatelessWidget {
-  const _Mark({required this.color});
+class _BottomDot extends StatelessWidget {
+  const _BottomDot({required this.color, this.hollow = false});
   final Color color;
+  final bool hollow;
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 4,
-      height: 4,
-      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+      width: 5,
+      height: 5,
+      decoration: BoxDecoration(
+        color: hollow ? Colors.transparent : color,
+        shape: BoxShape.circle,
+        border: hollow ? Border.all(color: color) : null,
+      ),
     );
   }
 }
@@ -493,20 +565,24 @@ class _Legend extends StatelessWidget {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    PhaseSwatch(phaseKey: key),
-                    const SizedBox(width: ElaraSpacing.xs),
-                    Text(
-                      label,
-                      style: context.type.label(tokens.textSecondaryStrong),
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: tokens.phaseFill(key),
+                        shape: BoxShape.circle,
+                      ),
                     ),
+                    const SizedBox(width: ElaraSpacing.xs),
+                    Text(label, style: context.type.label(tokens.textSecondaryStrong)),
                   ],
                 ),
             ],
           ),
           const SizedBox(height: ElaraSpacing.sm),
           Text(
-            'Future days are projections from the last recorded start; '
-            'they are not confirmed phases.',
+            'Dashed days are projections from the last recorded start, not '
+            'confirmed phases.',
             style: context.type.caption(tokens.textSecondaryStrong),
           ),
         ],
@@ -515,28 +591,319 @@ class _Legend extends StatelessWidget {
   }
 }
 
+/// The redesign's inline DayPanel: the selected day's phase, moon/hijri,
+/// reported symptoms and plans, and the action buttons. Replaces the modal
+/// day-detail sheet so the space below the grid is never empty.
+class _DayPanel extends StatelessWidget {
+  const _DayPanel({required this.day, required this.severity});
+  final PhaseDay day;
+  final core.SeverityResult? severity;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.elara;
+    final type = context.type;
+    final phaseKey = day.key;
+    final isFuture = day.date.isAfter(DateTime.now());
+    final moon = MoonPhase.forDate(day.date);
+    final hijri = HijriDate.forDate(day.date);
+
+    return ElaraCard(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      formatWeekday(day.date) +
+                          (dateOnly(day.date) == dateOnly(DateTime.now()) ? ' · Today' : ''),
+                      style: type.caption(tokens.textSecondaryStrong),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      formatDayMonth(day.date),
+                      style: type.displayNumber(
+                        tokens.textPrimary,
+                        size: 30,
+                        weight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (day.isRecorded)
+                ProtoBadge(label: 'Recorded start', tone: ProtoBadgeTone.phase)
+              Else if (day.phaseResult != null && !day.isRecorded)
+                ProtoBadge(label: 'Projected start'),
+            ],
+          ),
+          const SizedBox(height: ElaraSpacing.lg),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (phaseKey != 'unknown')
+                Row(
+                  children: [
+                    Container(
+                      width: 12,
+                      height: 12,
+                      decoration: BoxDecoration(
+                        color: day.isRecorded
+                            ? tokens.phaseFill(phaseKey)
+                            : null,
+                        borderRadius: BorderRadius.circular(4),
+                        border: day.isRecorded
+                            ? null
+                            : Border.all(
+                                color: tokens.phaseFill(phaseKey),
+                                width: 1.5,
+                              ),
+                      ),
+                    ),
+                    const SizedBox(width: ElaraSpacing.sm),
+                    Text(
+                      day.label,
+                      style: type.bodyStrong(tokens.phaseText(phaseKey)),
+                    ),
+                    const SizedBox(width: ElaraSpacing.sm),
+                    Text(
+                      'day ${day.cycleDay} of ${day.phaseResult?.cycleLength ?? day.cycleDay} · '
+                      '${day.isRecorded ? 'recorded cycle' : 'projected'}',
+                      style: type.caption(tokens.textSecondaryStrong),
+                    ),
+                  ],
+                )
+              else
+                Text(
+                  'This day falls before the first recorded period, so Elara '
+                  'cannot say which phase it was in.',
+                  style: type.caption(tokens.textSecondaryStrong),
+                ),
+              const SizedBox(height: ElaraSpacing.sm),
+              Row(
+                children: [
+                  MoonGlyph(
+                    phaseFraction: moon.phaseFraction,
+                    size: 16,
+                    lit: tokens.accent,
+                    solid: true,
+                  ),
+                  const SizedBox(width: ElaraSpacing.sm),
+                  Text(
+                    '${moon.name} · ${hijri.text}',
+                    style: type.caption(tokens.textSecondaryStrong),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          if (isFuture) ...[
+            const SizedBox(height: ElaraSpacing.lg),
+            ElaraOverline('Planned'),
+            const SizedBox(height: ElaraSpacing.xs),
+            _ReminderList(date: day.date, future: true),
+          ] else ...[
+            const SizedBox(height: ElaraSpacing.lg),
+            ElaraOverline('Reported that day'),
+            const SizedBox(height: ElaraSpacing.xs),
+            _SymptomList(date: day.date),
+            const SizedBox(height: ElaraSpacing.md),
+            _ReminderList(date: day.date, future: false),
+          ],
+          const SizedBox(height: ElaraSpacing.lg),
+          Wrap(
+            spacing: ElaraSpacing.sm,
+            runSpacing: ElaraSpacing.sm,
+            children: [
+              if (day.isRecorded) ...[
+                _ActionButton(
+                  icon: ElaraIcons.editDate,
+                  label: 'Move date',
+                  onTap: () => _moveStart(context, day.date),
+                ),
+                _ActionButton(
+                  icon: ElaraIcons.delete,
+                  label: 'Remove',
+                  variant: ProtoButtonVariant.danger,
+                  onTap: () => _removeStart(context, day.date),
+                ),
+              ] else
+                if (!isFuture)
+                  _ActionButton(
+                    icon: ElaraIcons.drop,
+                    label: 'Period started here',
+                    variant: ProtoButtonVariant.secondary,
+                    onTap: () => _logStartOnDay(context, day.date),
+                  ),
+              if (!isFuture)
+                _ActionButton(
+                  icon: ElaraIcons.bandage,
+                  label: 'Symptom',
+                  variant: ProtoButtonVariant.secondary,
+                  onTap: () =>
+                      SymptomEditor.show(context, initialDate: day.date),
+                ),
+              _ActionButton(
+                icon: ElaraIcons.notes,
+                label: 'Plan',
+                variant: ProtoButtonVariant.secondary,
+                onTap: () =>
+                    CareReminderEditor.show(context, initialDate: day.date),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _moveStart(BuildContext context, DateTime date) async {
+    final cycles = context.read<CycleProvider>();
+    final entry = cycles.entryOn(date);
+    if (entry == null) return;
+    final today = dateOnly(DateTime.now());
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: date,
+      firstDate: DateTime(today.year - 3),
+      lastDate: today,
+      helpText: 'Move this period start',
+    );
+    if (picked == null || !mounted) return;
+    final ok = await cycles.moveStartDate(entry.id!, dateOnly(picked));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(ok ? 'Moved to ${formatShortDate(dateOnly(picked))}.' : (cycles.lastError ?? 'Could not move that date.'))),
+    );
+  }
+
+  Future<void> _removeStart(BuildContext context, DateTime date) async {
+    final cycles = context.read<CycleProvider>();
+    final entry = cycles.entryOn(date);
+    if (entry == null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: context.elara.bgCard,
+        surfaceTintColor: context.elara.transparent,
+        title: Text('Remove this start?', style: context.type.title(context.elara.textPrimary, size: 18)),
+        content: Text('The period recorded on ${formatDayMonth(date)} will be removed and the prediction recalculated from what remains.', style: context.type.body(context.elara.textSecondaryStrong)),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Keep it')),
+          TextButton(onPressed: () => Navigator.of(context).pop(true), child: Text('Remove', style: context.type.subtitle(context.elara.dangerText, size: 14))),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final ok = await cycles.deleteCycle(entry.id!);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ok ? 'Removed.' : (cycles.lastError ?? 'Could not remove it.'))));
+  }
+
+  Future<void> _logStartOnDay(BuildContext context, DateTime date) async {
+    final cycles = context.read<CycleProvider>();
+    final entry = await cycles.addCycle(startDate: dateOnly(date));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          entry == null
+              ? (cycles.lastError ?? 'Could not record that start.')
+              : 'Period start recorded',
+        ),
+      ),
+    );
+  }
+}
+
+class _SymptomList extends StatelessWidget {
+  const _SymptomList({required this.date});
+  final DateTime date;
+  @override
+  Widget build(BuildContext context) {
+    final symptoms = context.watch<SymptomsProvider>();
+    final onDay = symptoms.on(date);
+    final tokens = context.elara;
+    final type = context.type;
+    if (onDay.isEmpty)
+      return Text('Nothing recorded.', style: type.body(tokens.textSecondaryStrong));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final symptom in onDay)
+          ElaraListRow(
+            title: symptom.kind.label,
+            subtitle: [symptom.severityLabel, if (symptom.note != null) symptom.note!].join(' · '),
+            icon: iconForSymptom(symptom.kind),
+            onTap: () => SymptomEditor.show(context, existing: symptom),
+          ),
+      ],
+    );
+  }
+}
+
+class _ReminderList extends StatelessWidget {
+  const _ReminderList({required this.date, required this.future});
+  final DateTime date;
+  final bool future;
+  @override
+  Widget build(BuildContext context) {
+    final reminders = context.watch<RemindersProvider>();
+    final onDay = reminders.on(date);
+    final tokens = context.elara;
+    final type = context.type;
+    if (onDay.isEmpty)
+      return Text(future ? 'Nothing planned yet.' : 'Nothing recorded.', style: type.body(tokens.textSecondaryStrong));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final reminder in onDay)
+          ElaraListRow(
+            title: reminder.title,
+            subtitle: reminder.note,
+            icon: reminder.done ? ElaraIcons.confirmed : ElaraIcons.notification,
+            trailingText: reminder.done ? 'Done' : null,
+            onTap: () => CareReminderEditor.show(context, initialDate: date, existing: reminder),
+          ),
+      ],
+    );
+  }
+}
+
+class _ActionButton extends StatelessWidget {
+  const _ActionButton({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.variant = ProtoButtonVariant.secondary,
+  });
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final ProtoButtonVariant variant;
+  @override
+  Widget build(BuildContext context) {
+    return ProtoButton(
+      variant: variant,
+      icon: icon,
+      onPressed: onTap,
+      child: Text(label),
+    );
+  }
+}
+
 const List<String> _monthNames = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
+  'January', 'February', 'March', 'April', 'May', 'June', 'July',
+  'August', 'September', 'October', 'November', 'December',
 ];
 String _formatMonthYear(DateTime month) =>
     '${_monthNames[month.month - 1]} ${month.year}';
 double _cellHeight(BuildContext context) {
-  final scaled = MediaQuery.textScalerOf(context).scale(46);
-  return scaled < 48 ? 48 : scaled;
-}
-
-double _dotSize(BuildContext context) {
-  final scaled = MediaQuery.textScalerOf(context).scale(30);
-  return scaled < 30 ? 30 : scaled;
+  final scaled = MediaQuery.textScalerOf(context).scale(54);
+  return scaled < 54 ? 54 : scaled;
 }

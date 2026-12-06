@@ -23,3 +23,20 @@ String formatLongDate(DateTime date) =>
 
 String formatShortDate(DateTime date) =>
     '${date.day} ${_monthNames[date.month - 1].substring(0, 3)} ${date.year}';
+
+const List<String> _weekdayNames = [
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday',
+];
+
+/// The full weekday name, e.g. "Monday".
+String formatWeekday(DateTime date) => _weekdayNames[date.weekday - 1];
+
+/// The day and month, e.g. "5 December" - the day-panel's heading form.
+String formatDayMonth(DateTime date) =>
+    '${date.day} ${_monthNames[date.month - 1]}';

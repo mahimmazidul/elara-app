@@ -216,17 +216,22 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.text('Calendar'), findsOneWidget);
       // A forecast exists, so the grid is coloured rather than bare dates.
-      expect(find.text('Coloured by predicted phase'), findsOneWidget);
+      expect(find.text('Coloured by estimated phase'), findsOneWidget);
 
       // Collect every fill used in the grid and check that at least two of the
-      // four phase washes appear: one phase alone would not prove the grid
-      // distinguishes phases.
+      // four phase tints appear: one phase alone would not prove the grid
+      // distinguishes phases. The tints are the oklab phaseTint (recorded
+      // phase days) and the hero fill (recorded starts).
       final tokens = ElaraTheme.light().extension<ElaraTokens>()!;
-      final phaseWashes = {
-        'menstrual': tokens.phaseWash('menstrual', opacity: 0.30),
-        'follicular': tokens.phaseWash('follicular', opacity: 0.30),
-        'ovulatory': tokens.phaseWash('ovulatory', opacity: 0.30),
-        'luteal': tokens.phaseWash('luteal', opacity: 0.30),
+      final phaseColors = {
+        'menstrual': tokens.phaseTint('menstrual', pct: 22),
+        'follicular': tokens.phaseTint('follicular', pct: 22),
+        'ovulatory': tokens.phaseTint('ovulatory', pct: 22),
+        'luteal': tokens.phaseTint('luteal', pct: 22),
+        'menstrual-hero': tokens.heroFill('menstrual'),
+        'follicular-hero': tokens.heroFill('follicular'),
+        'ovulatory-hero': tokens.heroFill('ovulatory'),
+        'luteal-hero': tokens.heroFill('luteal'),
       };
 
       final usedColors = <Color>{};
@@ -239,7 +244,7 @@ void main() {
         }
       }
 
-      final phasesShown = phaseWashes.entries
+      final phasesShown = phaseColors.entries
           .where((entry) => usedColors.contains(entry.value))
           .map((entry) => entry.key)
           .toList();
@@ -257,7 +262,10 @@ void main() {
       await pumpScreen(tester, graph!, const CalendarScreen());
 
       expect(tester.takeException(), isNull);
-      expect(find.text('Log a period start to see phases'), findsOneWidget);
+      expect(
+        find.text('Recorded starts only; the forecast is paused'),
+        findsOneWidget,
+      );
     });
   });
 
