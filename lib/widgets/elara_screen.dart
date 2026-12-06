@@ -1,0 +1,199 @@
+import 'package:material_ui/material_ui.dart';
+import '../theme/elara_theme.dart';
+import '../widgets/icons.dart';
+
+/// The redesign's `Screen`: a scrolling screen with a large title that
+/// collapses into a compact bar. Used for the four tabs (no back button) and
+/// for every pushed page.
+///
+/// As the content scrolls, the compact bar fades in across scroll offset
+/// 34 -> 78 (the redesign's `useScroll` + `useTransform`), while the large
+/// title scrolls away under it. A `back` button appears top-left on pushed
+/// pages, and `tabbed` adds the extra bottom clearance the floating nav bar
+/// needs.
+class ElaraScreen extends StatefulWidget {
+  const ElaraScreen({
+    super.key,
+    required this.title,
+    this.eyebrow,
+    this.subtitle,
+    this.action,
+    this.back = false,
+    this.tabbed = false,
+    required this.children,
+  });
+
+  final String title;
+  final String? eyebrow;
+  final String? subtitle;
+  final Widget? action;
+  final bool back;
+  final bool tabbed;
+  final List<Widget> children;
+
+  @override
+  State<ElaraScreen> createState() => _ElaraScreenState();
+}
+
+class _ElaraScreenState extends State<ElaraScreen> {
+  late final ScrollController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = ScrollController();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  /// The compact bar opacity: 0 at scroll <= 34, 1 at scroll >= 78.
+  double _barOpacity(double offset) {
+    if (offset <= 34) return 0;
+    if (offset >= 78) return 1;
+    return (offset - 34) / (78 - 34);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.elara;
+    final type = context.type;
+    final media = MediaQuery.of(context);
+    final safeTop = media.padding.top;
+    final safeBottom = media.padding.bottom;
+
+    final barHeight = 56 + safeTop;
+    final headerTop = safeTop + (widget.back ? 76 : 36);
+    final contentBottom = widget.tabbed ? 168 + safeBottom : 56 + safeBottom;
+
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) {
+        final opacity = _barOpacity(_controller.offset);
+        return Stack(
+          children: [
+            // The scrollable content.
+            CustomScrollView(
+              controller: _controller,
+              slivers: [
+                SliverToBoxAdapter(
+                  child: SizedBox(
+                    height: double.infinity,
+                    child: SingleChildScrollView(
+                      padding: EdgeInsets.fromLTRB(
+                        ElaraSpacing.lg,
+                        headerTop,
+                        ElaraSpacing.lg,
+                        contentBottom,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (widget.eyebrow != null) ...[
+                            Text(
+                              widget.eyebrow!,
+                              style: type.overline(tokens.textSecondaryStrong),
+                            ),
+                            const SizedBox(height: ElaraSpacing.sm),
+                          ],
+                          Text(
+                            widget.title,
+                            style: type.headline(
+                              tokens.textPrimary,
+                              size: widget.title.length > 24 ? 32 : 40,
+                            ),
+                          ),
+                          if (widget.subtitle != null) ...[
+                            const SizedBox(height: ElaraSpacing.sm),
+                            Text(
+                              widget.subtitle!,
+                              style: type.subtitle(tokens.textSecondaryStrong),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                          if (widget.action != null) ...[
+                            const SizedBox(height: ElaraSpacing.sm),
+                            Align(
+                              alignment: Alignment.topRight,
+                              child: widget.action!,
+                            ),
+                          ],
+                          const SizedBox(height: ElaraSpacing.xl),
+                          ...widget.children,
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            // The compact bar: fades in once the large title has scrolled away.
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 0,
+              child: IgnorePointer(
+                ignoring: opacity < 0.01,
+                child: AnimatedOpacity(
+                  opacity: opacity,
+                  duration: const Duration(milliseconds: 120),
+                  child: Container(
+                    height: barHeight,
+                    padding: const EdgeInsets.fromLTRB(
+                      ElaraSpacing.lg,
+                      0,
+                      ElaraSpacing.lg,
+                      ElaraSpacing.md,
+                    ),
+                    decoration: BoxDecoration(
+                      color: tokens.bgPrimary.withValues(alpha: 0.94),
+                      border: Border(
+                        bottom: BorderSide(color: tokens.divider),
+                      ),
+                    ),
+                    child: Center(
+                      child: Text(
+                        widget.title,
+                        style: type.title(tokens.textPrimary),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            // Back button on pushed pages.
+            if (widget.back)
+              Positioned(
+                left: ElaraSpacing.md,
+                top: safeTop + 10,
+                child: IgnorePointer(
+                  ignoring: opacity < 0.01,
+                  child: Material(
+                    color: tokens.bgCard.withValues(alpha: 0.8),
+                    shape: const CircleBorder(),
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: () => Navigator.of(context).maybePop(),
+                      child: SizedBox(
+                        width: 40,
+                        height: 40,
+                        child: Icon(
+                          ElaraIcons.previous,
+                          size: 22,
+                          color: tokens.textPrimary,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}

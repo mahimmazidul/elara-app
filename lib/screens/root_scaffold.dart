@@ -164,6 +164,9 @@ class _RootScaffoldState extends State<RootScaffold>
     final tokens = context.elara;
     final isWide =
         MediaQuery.sizeOf(context).width >= RootScaffold.railBreakpoint;
+    final width = MediaQuery.sizeOf(context).width;
+    final progress = context.watch<ValueNotifier<double>>();
+
     final content = ElaraContentWidth(
       maxWidth: isWide ? 720 : double.infinity,
       child: _SwipeTabs(
@@ -178,6 +181,36 @@ class _RootScaffoldState extends State<RootScaffold>
         ),
       ),
     );
+
+    // The redesign's parallax: the root layer follows the page pushed above
+    // it. As a page slides in (progress 0 -> 1) the root shifts left by
+    // progress * W * 0.26 and dims by progress * 0.16.
+    final parallax = AnimatedBuilder(
+      animation: progress,
+      builder: (context, child) {
+        final p = progress.value;
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            Transform.translate(
+              offset: Offset(-p * width * 0.26, 0),
+              child: child,
+            ),
+            if (p > 0.01)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: Opacity(
+                    opacity: p * 0.16,
+                    child: Container(color: const Color(0xFF000000)),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+      child: content,
+    );
+
     return Scaffold(
       backgroundColor: tokens.bgPrimary,
       extendBody: true,
@@ -193,10 +226,17 @@ class _RootScaffoldState extends State<RootScaffold>
                       onSelected: _selectTab,
                       onLog: () => showLogSheet(context),
                     ),
-                    Expanded(child: content),
+                    Expanded(child: parallax),
                   ],
                 )
-              : content,
+              : Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    parallax,
+                    // The left edge is reserved for the back gesture.
+                    _BackGesture(onBack: () => Navigator.of(context).maybePop()),
+                  ],
+                ),
           const ElaraStatusBarScrim(),
         ],
       ),
@@ -236,6 +276,54 @@ class _SwipeTabs extends StatelessWidget {
         builder: (context, dx, inner) =>
             Transform.translate(offset: Offset(dx, 0), child: inner),
         child: child,
+      ),
+    );
+  }
+}
+
+/// The redesign's back gesture: the left edge is reserved for dragging the
+/// current page back. A left-edge drag that crosses a threshold pops the
+/// Navigator; otherwise it springs back.
+class _BackGesture extends StatefulWidget {
+  const _BackGesture({required this.onBack});
+  final VoidCallback onBack;
+  @override
+  State<_BackGesture> createState() => _BackGestureState();
+}
+
+class _BackGestureState extends State<_BackGesture> {
+  double _dx = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    return Positioned(
+      left: 0,
+      top: 0,
+      bottom: 0,
+      width: 20,
+      child: IgnorePointer(
+        ignoring: _dx <= 0.01,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onHorizontalDragStart: (_) => _dx = 0,
+          onHorizontalDragUpdate: (d) {
+            setState(() => _dx = d.delta.dx.clamp(0.0, width * 0.5));
+          },
+          onHorizontalDragEnd: (d) {
+            final travelled = _dx > width * 0.33;
+            final flicked =
+                d.velocity.pixelsPerSecond.dx > 550 && _dx > 40;
+            if (travelled || flicked) {
+              widget.onBack();
+            }
+            setState(() => _dx = 0);
+          },
+          child: Transform.translate(
+            offset: Offset(_dx, 0),
+            child: Container(color: const Color(0x00000000)),
+          ),
+        ),
       ),
     );
   }
@@ -312,7 +400,7 @@ class _ElaraNavBarState extends State<ElaraNavBar> {
             left: 0,
             right: 0,
             top: 0,
-            bottom: barHeight + addButtonRise,
+            bottom: ElaraNavBar.barHeight + ElaraNavBar.addButtonRise,
             child: IgnorePointer(
               child: Container(
                 decoration: BoxDecoration(
@@ -330,8 +418,8 @@ class _ElaraNavBarState extends State<ElaraNavBar> {
             ),
           ),
           Container(
-            key: cardKey,
-            constraints: const BoxConstraints(minHeight: barHeight),
+            key: ElaraNavBar.cardKey,
+            constraints: const BoxConstraints(minHeight: ElaraNavBar.barHeight),
             decoration: BoxDecoration(
               color: tokens.bgCard.withValues(alpha: 0.9),
               borderRadius: BorderRadius.circular(38),
@@ -343,7 +431,7 @@ class _ElaraNavBarState extends State<ElaraNavBar> {
                 _slot(0),
                 _slot(1),
 
-                const SizedBox(width: addButtonSize),
+                const SizedBox(width: ElaraNavBar.addButtonSize),
                 _slot(2),
                 _slot(3),
               ],
@@ -351,7 +439,9 @@ class _ElaraNavBarState extends State<ElaraNavBar> {
           ),
           // The "+" rises above the bar and rotates 135° when the log is open.
           Positioned(
-            top: -addButtonRise - addButtonSize / 2 + barHeight / 2,
+            top: -ElaraNavBar.addButtonRise -
+                ElaraNavBar.addButtonSize / 2 +
+                ElaraNavBar.barHeight / 2,
             left: 0,
             right: 0,
             child: Center(

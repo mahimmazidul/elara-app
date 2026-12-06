@@ -20,6 +20,7 @@ import 'services/notification_service.dart';
 import 'utils/phase_timeline.dart';
 import 'theme/elara_theme.dart';
 import 'theme/system_overlay_style.dart';
+import 'widgets/shell_observer.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -127,11 +128,15 @@ class _ElaraRoot extends StatefulWidget {
 
 class _ElaraRootState extends State<_ElaraRoot> with WidgetsBindingObserver {
   late final NotificationService _notifications;
+  late final ValueNotifier<double> _shellProgress;
+  late final ShellNavigatorObserver _shellObserver;
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _notifications = context.read<NotificationService>();
+    _shellProgress = ValueNotifier<double>(0);
+    _shellObserver = ShellNavigatorObserver(progress: _shellProgress);
 
     WidgetsBinding.instance.addPostFrameCallback((_) => _refreshSchedule());
   }
@@ -153,12 +158,6 @@ class _ElaraRootState extends State<_ElaraRoot> with WidgetsBindingObserver {
   }
 
   @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final themeMode = context.select<SettingsProvider, ThemeMode>(
       (settings) => settings.themeMode,
@@ -169,18 +168,29 @@ class _ElaraRootState extends State<_ElaraRoot> with WidgetsBindingObserver {
     );
     final lightTheme = ElaraTheme.light(phaseKey: phaseKey);
     final darkTheme = ElaraTheme.dark(phaseKey: phaseKey);
-    return MaterialApp(
-      title: AppInfo.name,
-      debugShowCheckedModeBanner: false,
-      themeMode: themeMode,
-      theme: lightTheme,
-      darkTheme: darkTheme,
+    return Provider<ValueNotifier<double>>.value(
+      value: _shellProgress,
+      child: MaterialApp(
+        title: AppInfo.name,
+        debugShowCheckedModeBanner: false,
+        themeMode: themeMode,
+        theme: lightTheme,
+        darkTheme: darkTheme,
 
-      builder: (context, child) => ElaraSystemUiRegion(
-        brightness: Theme.of(context).brightness,
-        child: child ?? const SizedBox.shrink(),
+        builder: (context, child) => ElaraSystemUiRegion(
+          brightness: Theme.of(context).brightness,
+          child: child ?? const SizedBox.shrink(),
+        ),
+        navigatorObservers: [_shellObserver],
+        home: const ConsentGate(),
       ),
-      home: const ConsentGate(),
     );
+  }
+
+  @override
+  void dispose() {
+    _shellProgress.dispose();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
   }
 }
