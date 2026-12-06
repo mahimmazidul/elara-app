@@ -1,17 +1,22 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../data/database_helper.dart';
+import '../../data/date_keys.dart';
 import '../../data/models/climate_snapshot.dart';
 import '../../providers/cycle_provider.dart';
 import '../../providers/prediction_provider.dart';
+import '../../theme/elara_motion.dart';
 import '../../theme/elara_theme.dart';
+import '../../utils/phase_timeline.dart';
 import '../../widgets/icons.dart';
 import '../../widgets/primitives.dart';
-import 'cycle_length_page.dart';
-import 'heat_cycle_page.dart';
 import 'insights_stats.dart';
-import 'prediction_page.dart';
+import 'redesign_charts.dart';
 
+/// The redesign's Insights: summary first, then the chart, then the method -
+/// all on one screen. A 3-up stat card (average / ±SD / forecast score), the
+/// cycle-length lollipop chart, the estimate card with the estimator rows,
+/// and the heat chart with phases drawn behind it.
 class InsightsScreen extends StatefulWidget {
   const InsightsScreen({super.key});
   @override
@@ -51,7 +56,33 @@ class _InsightsScreenState extends State<InsightsScreen> {
     final cycles = context.watch<CycleProvider>();
     final prediction = context.watch<PredictionProvider>();
     final lengths = cycles.completedLengths;
+    final result = prediction.result;
+
     final points = InsightsStats.heatPoints(_climateHistory);
+    final mean = InsightsStats.mean(lengths);
+    final sd = InsightsStats.sampleSd(lengths);
+    final steady = sd < 1.5 ? 'Steady' : sd < 3.5 ? 'Fairly regular' : 'Irregular';
+
+    final items = [
+      for (var i = 0; i < lengths.length; i++)
+        (label: _monthShort(cycles.cycles.isNotEmpty
+            ? dateOnly(cycles.cycles[cycles.cycles.length - lengths.length + i].startDate)
+            : DateTime.now(),
+            days: lengths[i]),
+    ].reversed.toList();
+
+    // The estimators from the contributing engines, with the fused answer.
+    final estimators = result == null
+        ? const <({String label, String? note, double days})>[]
+        : [
+            for (final engine in result.prediction.contributingEngines)
+              (
+                label: engine.engineName,
+                note: null,
+                days: engine.predictedLength,
+              ),
+          ];
+
     return RefreshIndicator(
       color: tokens.accent,
       backgroundColor: tokens.bgCard,
@@ -69,98 +100,322 @@ class _InsightsScreenState extends State<InsightsScreen> {
             style: type.caption(tokens.textSecondaryStrong),
           ),
           const SizedBox(height: ElaraSpacing.xl),
-          const _GroupLabel('Her cycles'),
-          ElaraGlassGroup(
-            children: [
-              ElaraListRow(
-                title: 'Cycle length',
-                subtitle: InsightsStats.cycleSummary(lengths),
-                icon: ElaraIcons.trend,
-                onTap: () =>
-                    Navigator.of(context).push(CycleLengthPage.route(context)),
-              ),
-              ElaraListRow(
-                title: 'How steady it is',
-                subtitle: InsightsStats.spreadSummary(lengths),
-                icon: ElaraIcons.observation,
-                onTap: () => Navigator.of(
-                  context,
-                ).push(CycleLengthPage.route(context, startAtSpread: true)),
-              ),
-            ],
+
+          // 3-up stat card.
+          ElaraRise(
+            child: _StatCard(
+              entries: [
+                (value: mean.toStringAsFixed(1), unit: 'days', label: 'Average cycle'),
+                (value: '±${sd.toStringAsFixed(1)}', unit: 'days', label: steady),
+                (
+                  value: result == null
+                      ? '—'
+                      : (result.confidence * 100).round().toString(),
+                  unit: '%',
+                  label: 'Forecast score',
+                ),
+              ],
+            ),
           ),
+
           const SizedBox(height: ElaraSpacing.xl),
-          const _GroupLabel('The estimate'),
-          ElaraGlassGroup(
-            children: [
-              ElaraListRow(
-                title: 'How the prediction was made',
-                subtitle: _predictionSummary(context),
-                icon: ElaraIcons.timeline,
-                onTap: () =>
-                    Navigator.of(context).push(PredictionPage.route(context)),
+
+          // Cycle length chart.
+          ElaraRise(
+            child: _ChartCard(
+              eyebrow: 'Cycle length',
+              headline: _headline(mean, sd, lengths),
+              child: LengthChart(items: items, mean: mean, sd: sd),
+              foot: const _Disclosure(
+                title: 'How to read this',
+                body: 'Each dot is one completed cycle. The dashed line is the '
+                    'average and the shaded band is one standard deviation. A '
+                    'steady cycle sits tight around the line.',
               ),
-            ],
+            ),
           ),
+
           const SizedBox(height: ElaraSpacing.xl),
-          const _GroupLabel('Around her'),
-          ElaraGlassGroup(
-            children: [
-              ElaraListRow(
-                title: 'Heat and the cycle',
-                subtitle: _loadingHistory
-                    ? 'Reading the last 30 days…'
-                    : (points.isEmpty
-                          ? 'No weather recorded yet'
-                          : '${points.length} days of heat index, with the phases '
-                                'drawn across them'),
-                icon: ElaraIcons.weather,
-                onTap: () =>
-                    Navigator.of(context).push(HeatCyclePage.route(context)),
-              ),
-            ],
+
+          // The estimate.
+          ElaraRise(
+            child: result == null
+                ? _ChartCard(
+                    eyebrow: 'The estimate',
+                    headline: 'The forecast is paused.',
+                    child: Text(
+                      'History is kept as it is. The chart above still '
+                      'describes the recorded cycles.',
+                      style: type.body(tokens.textSecondaryStrong),
+                    ),
+                  )
+                : _ChartCard(
+                    eyebrow: 'The estimate',
+                    headline:
+                        'Next period ${_fmtDM(result.nextPeriodDate)}, give or take '
+                        '${result.windowDays} days.',
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const SizedBox(height: 4),
+                        Text(
+                          estimators.isEmpty
+                              ? 'No estimator detail available.'
+                              : _estimatorLine(estimators, result.cycleLength),
+                          style: type.caption(tokens.textSecondaryStrong),
+                        ),
+                        const SizedBox(height: ElaraSpacing.md),
+                        EstimatorRows(
+                          estimators: estimators,
+                          fused: result.cycleLength,
+                        ),
+                      ],
+                    ),
+                    foot: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            ProtoBadge(
+                                label: 'Score ${(result.confidence * 100).round()}%',
+                                tone: ProtoBadgeTone.phase),
+                            const SizedBox(width: ElaraSpacing.sm),
+                            ProtoBadge(
+                                label: '${lengths.length + 1} recorded starts'),
+                          ],
+                        ),
+                        const SizedBox(height: ElaraSpacing.md),
+                        _Disclosure(
+                          title: 'How the prediction was made',
+                          body: 'Three estimators run on the recorded starts and '
+                              'their average is rounded to a whole day. The '
+                              'window is the spread of every logged interval, '
+                              'never less than two days. The score is a '
+                              'heuristic, not a calibrated probability, and the '
+                              'window is an uncertainty radius, not a confidence '
+                              'interval.',
+                        ),
+                      ],
+                    ),
+                  ),
           ),
+
+          const SizedBox(height: ElaraSpacing.xl),
+
+          // Heat chart.
+          ElaraRise(
+            child: _ChartCard(
+              eyebrow: 'Around her',
+              headline: points.isEmpty
+                  ? 'No weather recorded yet.'
+                  : 'Heat index is '
+                      '${points.last.heatIndex.toStringAsFixed(0)}°C today.',
+              child: points.isEmpty
+                  ? const EmptyState(
+                      icon: ElaraIcons.heat,
+                      title: 'No climate history yet',
+                      message: 'Heat index is recorded as the app is used each day.',
+                    )
+                  : HeatChart(
+                      history: points
+                          .map((p) => (date: dateKey(p.date), heatIndex: p.heatIndex))
+                          .toList(),
+                      phaseAt: (key) => _phaseAt(context, key),
+                      todayKey: dateKey(DateTime.now()),
+                    ),
+              foot: _Disclosure(
+                title: 'Why heat, and why with phases',
+                body: 'Heat index rather than air temperature, because it is '
+                    'what the body feels with humidity. The phases are drawn '
+                    'behind it so you can see whether hot stretches line up '
+                    'with harder days. It is a picture, not a finding.',
+              ),
+            ),
+          ),
+
           const SizedBox(height: ElaraSpacing.xl),
           Text(
-            'All of this is worked out on this phone from the dates she\u2019s '
-            'recorded. The charts show what the history did; the estimate below '
-            'them shows how much to trust a forecast built from it.',
+            'Everything here is computed on this phone from the dates she has '
+            'recorded.',
             style: type.caption(tokens.textSecondaryStrong),
+            textAlign: TextAlign.center,
           ),
         ],
       ),
     );
   }
 
-  String _predictionSummary(BuildContext context) {
-    final prediction = context.watch<PredictionProvider>();
-    final result = prediction.result;
-    if (result == null) {
-      return 'Forecast paused · see why';
+  String _phaseAt(BuildContext context, String key) {
+    final cycles = context.read<CycleProvider>();
+    final result = context.read<PredictionProvider>().result;
+    final latest = cycles.latest;
+    if (latest == null || result == null) return 'unknown';
+    final date = _parseKey(key);
+    if (date == null) return 'unknown';
+    final timeline = PhaseTimeline(
+      lastPeriodStart: latest.startDate,
+      cycleLength: result.cycleLength,
+      periodDuration: latest.duration,
+      today: DateTime.now(),
+    );
+    return timeline.dayFor(date).key;
+  }
+
+  String _estimatorLine(
+      List<({String label, String? note, double days})> estimators, int fused) {
+    final spread = estimators.map((e) => e.days).toList();
+    if (spread.isEmpty) return '';
+    final diff = spread.reduce(math.max) - spread.reduce(math.min);
+    return diff < 0.5
+        ? 'The estimators agree to within ${diff.toStringAsFixed(1)} days, so the window can stay narrow.'
+        : 'The estimators differ by ${diff.toStringAsFixed(1)} days, so the window widens to cover it.';
+  }
+
+  String _headline(double mean, double sd, List<int> lengths) {
+    if (lengths.isEmpty) return 'Not enough cycles yet.';
+    if (sd < 1.5) {
+      return 'Steady. Cycles stay within a day or two of ${mean.toStringAsFixed(0)} days.';
     }
-    final percent = (result.confidence * 100).round();
-    final window = result.windowDays;
-    return '$percent% ensemble score · ±$window ${window == 1 ? 'day' : 'days'}';
+    if (sd < 3.5) {
+      return 'Fairly regular, drifting about ${sd.toStringAsFixed(1)} days either way.';
+    }
+    final min = lengths.reduce(math.min);
+    final max = lengths.reduce(math.max);
+    return 'Irregular. Cycles have ranged from $min to $max days.';
   }
 }
 
-class _GroupLabel extends StatelessWidget {
-  const _GroupLabel(this.text);
-  final String text;
+class _StatCard extends StatelessWidget {
+  const _StatCard({required this.entries});
+  final List<({String value, String unit, String label})> entries;
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
-    return Padding(
-      padding: const EdgeInsets.only(
-        left: ElaraSpacing.xxs,
-        bottom: ElaraSpacing.xs,
+    final type = context.type;
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: ElaraSpacing.xl),
+      decoration: BoxDecoration(
+        color: tokens.bgCard,
+        borderRadius: BorderRadius.circular(ElaraRadii.card),
+        boxShadow: ElaraShadows.card,
+        border: Border.all(
+          color: tokens.divider,
+          width: 1,
+        ),
       ),
-      child: Text(
-        text.toUpperCase(),
-        style: context.type
-            .caption(tokens.textSecondaryStrong, size: 11)
-            .copyWith(letterSpacing: 0.8, fontWeight: FontWeight.w600),
+      child: Row(
+        children: [
+          for (var i = 0; i < entries.length; i++) ...[
+            Expanded(
+              child: Column(
+                children: [
+                  Text(
+                    entries[i].value,
+                    style: type.displayNumber(
+                      tokens.textPrimary,
+                      size: 34,
+                      weight: FontWeight.w500,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    entries[i].unit,
+                    style: type.caption(tokens.textSecondaryStrong, size: 13),
+                  ),
+                  const SizedBox(height: ElaraSpacing.sm),
+                  Text(
+                    entries[i].label,
+                    style: type.caption(tokens.textSecondaryStrong, size: 12.5),
+                  ),
+                ],
+              ),
+              if (i < entries.length - 1)
+                Container(
+                  width: 1,
+                  height: 50,
+                  color: tokens.divider,
+                ),
+            ],
+          ],
+        ],
       ),
     );
   }
+}
+
+class _ChartCard extends StatelessWidget {
+  const _ChartCard({
+    required this.eyebrow,
+    required this.headline,
+    required this.child,
+    this.foot,
+  });
+  final String eyebrow;
+  final String headline;
+  final Widget child;
+  final Widget? foot;
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.elara;
+    final type = context.type;
+    return Container(
+      padding: const EdgeInsets.all(ElaraSpacing.xl),
+      decoration: BoxDecoration(
+        color: tokens.bgCard,
+        borderRadius: BorderRadius.circular(32),
+        boxShadow: ElaraShadows.card,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ElaraOverline(eyebrow),
+          const SizedBox(height: ElaraSpacing.sm),
+          Text(
+            headline,
+            style: type.displayHeading(tokens.textPrimary, size: 24),
+          ),
+          const SizedBox(height: ElaraSpacing.xl),
+          child,
+          if (foot != null) ...[
+            const SizedBox(height: ElaraSpacing.xl),
+            Container(
+              padding: const EdgeInsets.only(top: ElaraSpacing.md),
+              child: foot,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _Disclosure extends StatelessWidget {
+  const _Disclosure({required this.title, required this.body});
+  final String title;
+  final String body;
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.elara;
+    final type = context.type;
+    return ProtoDisclosure(
+      title: widget.title,
+      child: Text(
+        widget.body,
+        style: type.body(tokens.textSecondaryStrong),
+      ),
+    );
+  }
+}
+
+String _monthShort(DateTime date) {
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return months[date.month - 1];
+}
+
+String _fmtDM(DateTime date) => '${date.day} ${_monthShort(date)}';
+
+DateTime? _parseKey(String key) {
+  final parts = key.split('-');
+  if (parts.length != 3) return null;
+  return DateTime(int.parse(parts[0]), int.parse(parts[1]), int.parse(parts[2]));
 }

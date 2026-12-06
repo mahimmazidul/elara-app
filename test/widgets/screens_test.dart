@@ -272,7 +272,7 @@ void main() {
   // --------------------------------------------------------------- Insights --
 
   group('Insights screen', () {
-    testWidgets('the hub summarises before it makes you open anything', (
+    testWidgets('the screen summarises before it makes you open anything', (
       tester,
     ) async {
       final started = DateTime.now().subtract(const Duration(days: 12));
@@ -282,17 +282,19 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.text('Insights'), findsOneWidget);
 
-      // Three subjects, each carrying the line that says whether it needs
-      // opening. The charts themselves are behind the rows now.
+      // Summary first, then the inline chart and the method - no rows to
+      // tap, everything is on the screen.
+      expect(find.text('Average cycle'), findsOneWidget);
+      expect(find.text('Steady'), findsOneWidget);
+      expect(find.text('Forecast score'), findsOneWidget);
       expect(find.text('Cycle length'), findsOneWidget);
-      expect(find.text('How steady it is'), findsOneWidget);
+      expect(find.text('The estimate'), findsOneWidget);
       expect(find.text('How the prediction was made'), findsOneWidget);
-      expect(find.text('Heat and the cycle'), findsOneWidget);
+      expect(find.text('Around her'), findsOneWidget);
 
-      // One recorded start and no completed cycle: the summary says so rather
-      // than quoting a mean of one number.
-      expect(find.text('No completed cycles yet'), findsOneWidget);
-      expect(find.text('Needs two completed cycles'), findsOneWidget);
+      // One recorded start and no completed cycle: the chart says so plainly
+      // instead of drawing an empty axis.
+      expect(find.text('Not enough cycles yet'), findsOneWidget);
     });
 
     testWidgets('the cycle-length page shows the chart and its empty state', (
@@ -312,7 +314,9 @@ void main() {
       );
     });
 
-    testWidgets('a row opens its page', (tester) async {
+    testWidgets('recorded cycles render the inline chart and estimate', (
+      tester,
+    ) async {
       final now = DateTime.now();
       final graph = await tester.runAsync(
         () => buildGraph(
@@ -325,26 +329,23 @@ void main() {
       );
       await pumpScreen(tester, graph!, const InsightsScreen());
 
-      await tester.tap(find.text('Cycle length'));
-      await tester.pumpAndSettle();
-
-      // The page repeats the subject as its title and carries the explanation
-      // of what the spread does to the forecast, below the two charts.
-      expect(find.text('Cycle length'), findsOneWidget);
-      await tester.scrollUntilVisible(
-        find.text('What this does to the forecast'),
-        240,
-      );
-      expect(find.text('What this does to the forecast'), findsOneWidget);
+      // The length chart and the estimate both render inline, with the
+      // headline naming the next period and its window.
       expect(tester.takeException(), isNull);
+      expect(find.text('Cycle length'), findsOneWidget);
+      expect(find.text('The estimate'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('The estimate'), 240);
+      expect(find.textContaining('Next period'), findsOneWidget);
+      expect(find.text('Fused estimate'), findsOneWidget);
     });
 
-    testWidgets('an empty database still renders the hub', (tester) async {
+    testWidgets('an empty database still renders the screen', (tester) async {
       final graph = await tester.runAsync(() => buildGraph(starts: const []));
       await pumpScreen(tester, graph!, const InsightsScreen());
 
       expect(tester.takeException(), isNull);
-      expect(find.text('No completed cycles yet'), findsOneWidget);
+      expect(find.text('Average cycle'), findsOneWidget);
+      expect(find.text('Not enough cycles yet'), findsOneWidget);
     });
   });
 }
