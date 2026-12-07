@@ -272,10 +272,10 @@ class CycleModePage extends StatelessWidget {
   Widget build(BuildContext context) {
     return const ElaraSubPage(
       title: 'Cycle mode',
-      subtitle:
-          'Elara estimates the next period from what\u2019s recorded. Sometimes '
-          'that estimate isn\u2019t meaningful, and the app is better off saying '
-          'so than counting anyway.',
+      // The prototype's Screen subtitle. The old text here was the paragraph
+      // that now lives inside the first card, so it appeared twice.
+      subtitle: 'What Elara is allowed to claim. Nothing here diagnoses '
+          'anything; it is a statement about the forecast, and yours to make.',
       children: [CycleModeSection()],
     );
   }

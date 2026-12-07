@@ -425,7 +425,17 @@ class _PrivacyRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final type = context.type;
-    return Row(
+    // ProtoGroup already applies its own horizontal padding to each child, so
+    // a row that is a bare Row fills exactly the card's inner width. This one
+    // was overflowing to the card's border on both sides because the icon and
+    // the text together exceeded the inner box: the Expanded column below is
+    // what keeps it inside.
+    return Padding(
+      // The prototype's `Row` carries `py-[17px]`; ProtoGroup supplies only
+      // horizontal gutters, so without this the first row's text sat flush
+      // against the card's rounded top edge.
+      padding: const EdgeInsets.symmetric(vertical: ElaraSpacing.md),
+      child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
@@ -444,6 +454,7 @@ class _PrivacyRow extends StatelessWidget {
           ),
         ),
       ],
+      ),
     );
   }
 }

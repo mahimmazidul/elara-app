@@ -94,11 +94,11 @@ class _Section extends StatelessWidget {
             Icon(icon, size: 20, color: tokens.textPrimary),
             const SizedBox(width: ElaraSpacing.sm),
             Expanded(
+              // The prototype's section headline is `display` serif at 22px,
+              // and it wraps rather than truncating.
               child: Text(
                 headline,
-                style: type.headline(tokens.textPrimary, size: 22),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
+                style: type.displayHeading(tokens.textPrimary, size: 22),
               ),
             ),
           ],

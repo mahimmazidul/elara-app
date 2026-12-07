@@ -124,11 +124,13 @@ class _ElaraScreenState extends State<ElaraScreen> {
                           ),
                           if (widget.subtitle != null) ...[
                             const SizedBox(height: ElaraSpacing.sm),
+                            // No clamp: the prototype lets this wrap to as
+                            // many lines as it needs, and two lines cut
+                            // "…and Today says which it used." off the
+                            // Preferences subtitle with an ellipsis.
                             Text(
                               widget.subtitle!,
                               style: type.subtitle(tokens.textSecondaryStrong),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
                             ),
                           ],
                           if (widget.action != null) ...[

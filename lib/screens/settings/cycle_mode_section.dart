@@ -18,8 +18,11 @@ class CycleModeSection extends StatelessWidget {
     final settings = context.watch<SettingsProvider>();
     final mode = settings.cycleMode;
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(
-          ElaraSpacing.xl, ElaraSpacing.lg, ElaraSpacing.xl, 0),
+      // No horizontal padding: ElaraSubPage already applies the page gutters,
+      // and adding 24 more each side squeezed the cards to ~232pt at 390pt
+      // wide, wrapping every body paragraph to six lines where the prototype
+      // uses three.
+      padding: EdgeInsets.zero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

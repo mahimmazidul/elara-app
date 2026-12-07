@@ -182,7 +182,16 @@ class _LengthPainter extends CustomPainter {
         ),
         textDirection: TextDirection.ltr,
       )..layout();
-      vt.paint(canvas, Offset(x(i) / s - vt.width / 2, y(item.days) / s + (up ? -15 : 26)));
+      // -15 / +26 are the prototype's offsets relative to the *centre* of a
+      // 7px dot. Painting the text's top-left at that offset instead put the
+      // glyph 15px above the centre, which is inside the dot: the labels
+      // collided with their own markers in the render. The dot radius plus a
+      // 4px gap is what the numbers describe, so the text box is positioned
+      // from its top edge going up, and its top going down.
+      final dy = up
+          ? y(item.days) / s - 7 - 4 - vt.height
+          : y(item.days) / s + 7 + 4;
+      vt.paint(canvas, Offset(x(i) / s - vt.width / 2, dy));
       vt.dispose();
       // Month label.
       final lt = TextPainter(
