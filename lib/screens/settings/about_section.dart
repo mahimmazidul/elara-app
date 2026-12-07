@@ -40,6 +40,10 @@ class AboutSection extends StatelessWidget {
               ),
               _DetailRow(label: 'Licence', value: AppInfo.license),
               _DetailRow(
+                label: 'Developer',
+                value: 'Md. Mazidul Islam Mahim',
+              ),
+              _DetailRow(
                 label: 'Prediction engine',
                 value: 'elara-core',
               ),
@@ -49,7 +53,6 @@ class AboutSection extends StatelessWidget {
               ),
               _LinkRow(
                 label: 'Source code',
-                subtitle: 'github.com/mahimmazidul/elara-app',
                 icon: ElaraIcons.github,
                 url: AppInfo.repositoryUrl,
               ),
@@ -57,6 +60,11 @@ class AboutSection extends StatelessWidget {
                 label: 'Releases',
                 icon: ElaraIcons.download,
                 url: UpdateService.releasesPageUrl,
+              ),
+              _LinkRow(
+                label: 'Facebook',
+                icon: ElaraIcons.facebook,
+                url: AppInfo.facebookUrl,
               ),
               _LinkRow(
                 label: 'Telegram',

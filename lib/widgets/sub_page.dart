@@ -43,36 +43,45 @@ class ElaraSubPage extends StatelessWidget {
                 ],
               ),
             ),
+            // Eager rather than a lazy ListView. These sub-pages are short and
+            // fully materialised anyway, and a lazy list drops the rows it has
+            // not scrolled to: a widget test looking for a row further down
+            // found nothing, and an accessibility pass or a find for a label
+            // never saw it either. The content is a handful of cards, so the
+            // cost of building all of it is negligible.
             Expanded(
-              child: ListView(
+              child: SingleChildScrollView(
                 padding: ElaraSpacing.pageInsets(context, top: ElaraSpacing.sm),
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          title,
-                          style: type.headline(tokens.textPrimary, size: 26),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            title,
+                            style: type.headline(tokens.textPrimary, size: 26),
+                          ),
                         ),
-                      ),
-                      if (trailing != null) ...[
-                        const SizedBox(width: ElaraSpacing.md),
-                        trailing!,
+                        if (trailing != null) ...[
+                          const SizedBox(width: ElaraSpacing.md),
+                          trailing!,
+                        ],
                       ],
-                    ],
-                  ),
-                  if (subtitle != null) ...[
-                    const SizedBox(height: ElaraSpacing.xs),
-                    Text(
-                      subtitle!,
-                      style: type.caption(tokens.textSecondaryStrong),
                     ),
+                    if (subtitle != null) ...[
+                      const SizedBox(height: ElaraSpacing.xs),
+                      Text(
+                        subtitle!,
+                        style: type.caption(tokens.textSecondaryStrong),
+                      ),
+                    ],
+                    const SizedBox(height: ElaraSpacing.lg),
+                    ...children,
+                    const SizedBox(height: ElaraSpacing.xxl),
                   ],
-                  const SizedBox(height: ElaraSpacing.lg),
-                  ...children,
-                  const SizedBox(height: ElaraSpacing.xxl),
-                ],
+                ),
               ),
             ),
           ],
