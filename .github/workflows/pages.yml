@@ -127,20 +127,22 @@ jobs:
           version = os.environ["VERSION"]
           ver = os.environ["VER"]
 
-          # The four builds the page lists, in order. Each needs the actual
-          # asset size from the release, which we get via the gh CLI.
+          # The four builds the page lists, in order. The file names carry the
+          # 'v' prefix (elara-v2.5.0-arm64-v8a.apk), matching what release.yml
+          # uploads. Each entry needs the actual asset size from the release.
           wanted = [
-              ("arm64", "64-bit ARM", f"elara-{ver}-arm64-v8a.apk", "Almost every phone made since 2015"),
-              ("armv7", "32-bit ARM", f"elara-{ver}-armeabi-v7a.apk", "Older, 32-bit phones"),
-              ("x86", "x86_64", f"elara-{ver}-x86_64.apk", "Emulators on a PC"),
-              ("universal", "Universal", f"elara-{ver}-universal.apk", "Fits everything, and is the biggest"),
+              ("arm64", "64-bit ARM", f"elara-v{ver}-arm64-v8a.apk", "Almost every phone made since 2015"),
+              ("armv7", "32-bit ARM", f"elara-v{ver}-armeabi-v7a.apk", "Older, 32-bit phones"),
+              ("x86", "x86_64", f"elara-v{ver}-x86_64.apk", "Emulators on a PC"),
+              ("universal", "Universal", f"elara-v{ver}-universal.apk", "Fits everything, and is the biggest"),
           ]
 
-          # Query the release for asset sizes.
+          # Query the release for asset sizes. --jq .assets returns the full
+          # array as a single JSON document, which json.loads can parse.
           try:
               out = subprocess.check_output(
                   ["gh", "release", "view", version, "--json", "assets", "--jq",
-                   ".assets[] | {name, size}"],
+                   ".assets"],
                   text=True, stderr=subprocess.DEVNULL,
               )
               assets = {a["name"]: a["size"] for a in json.loads(out)}
