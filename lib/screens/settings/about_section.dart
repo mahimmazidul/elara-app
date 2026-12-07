@@ -282,14 +282,8 @@ class _DetailRow extends StatelessWidget {
 }
 
 class _LinkRow extends StatelessWidget {
-  const _LinkRow({
-    required this.label,
-    required this.icon,
-    required this.url,
-    this.subtitle,
-  });
+  const _LinkRow({required this.label, required this.icon, required this.url});
   final String label;
-  final String? subtitle;
   final IconData icon;
   final String url;
   @override
@@ -311,21 +305,9 @@ class _LinkRow extends StatelessWidget {
           ),
           const SizedBox(width: ElaraSpacing.md),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: type.bodyStrong(tokens.textPrimary, size: 14),
-                ),
-                if (subtitle != null) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle!,
-                    style: type.caption(tokens.textSecondaryStrong),
-                  ),
-                ],
-              ],
+            child: Text(
+              label,
+              style: type.bodyStrong(tokens.textPrimary, size: 14),
             ),
           ),
           const SizedBox(width: ElaraSpacing.sm),
