@@ -259,11 +259,11 @@ class ProtoHero extends StatelessWidget {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                '${formatShortDate(fc.nextPeriodDate)} '
+                                '${formatDayMonthShort(fc.nextPeriodDate)} '
                                 '± ${fc.windowDays} '
                                 '${fc.windowDays == 1 ? 'day' : 'days'}',
-                                softWrap: true,
-                                maxLines: 2,
+                                softWrap: false,
+                                maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: type.number(
                                   tokens.onHero,
@@ -334,18 +334,24 @@ class _HeroInfoButton extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
-      child: Container(
-        width: 40,
-        height: 40,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: tokens.onHero.withValues(alpha: 0.15),
-          shape: BoxShape.circle,
-        ),
-        child: Icon(
-          ElaraIcons.info,
-          size: 20,
-          color: tokens.onHero.withValues(alpha: 0.85),
+      // The prototype draws a bare 20px icon inside a 40px hit area and only
+      // washes it on press (`active:bg-white/15`). A resting 15% disc made it
+      // read as a second badge sitting in the hero's corner.
+      child: ProtoPressScale(
+        scale: ElaraMotion.pressIcon,
+        child: Semantics(
+          button: true,
+          label: 'How sure is this estimate?',
+          child: SizedBox(
+            key: const Key('hero-how-sure'),
+            width: 40,
+            height: 40,
+            child: Icon(
+              ElaraIcons.info,
+              size: 20,
+              color: tokens.onHero.withValues(alpha: 0.85),
+            ),
+          ),
         ),
       ),
     );

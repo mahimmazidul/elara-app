@@ -5,7 +5,7 @@ order = ['today','today-dark','today-action','today-action-dark','calendar','cal
          'calendar-detail','insights','settings','settings-dark','settings-privacy',
          'preferences','about','settings-cycle-mode','today-menstrual','today-follicular',
          'today-ovulatory','today-luteal','today-paused-after-birth','today-paused-after-loss',
-         'today-hormonal-contraception']
+         'today-hormonal-contraception','how-sure','phase-0-primitives','tablet']
 W, COLS = 300, 6
 ims=[]
 for name in order:

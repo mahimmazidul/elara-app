@@ -242,7 +242,11 @@ class _TodayContent extends StatelessWidget {
                     // way round, the first thing on the home screen read as a
                     // caption to the title rather than as the day.
                     Text(
-                      formatLongDate(now),
+                      // `Monday, 7 December 2026`: the prototype's
+                      // `${fmtWeekday(today)}, ${fmtLong(today)}`. The
+                      // weekday was missing, which is the one thing an
+                      // eyebrow on a cycle screen is there to establish.
+                      '${formatWeekday(now)}, ${formatLongDate(now)}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: type.overline(tokens.textSecondaryStrong),
@@ -278,10 +282,12 @@ class _TodayContent extends StatelessWidget {
                       phaseKey: phaseKey,
                       phaseLabel: phaseLabel,
                       historyNotes: historyNotes,
-                      onInfo: result.unavailableReason == null
-                          ? null
-                          : () =>
-                              _showHowSure(context, result, phaseKey, phaseLabel),
+                      // Always shown. The prototype renders the button
+                      // unconditionally and it explains how the estimate is
+                      // arrived at; gating it on an unavailable prediction
+                      // meant the button was missing on every normal day.
+                      onInfo: () =>
+                          _showHowSure(context, result, phaseKey, phaseLabel),
                     ),
                   ),
                   const SizedBox(height: ElaraSpacing.section),

@@ -61,6 +61,12 @@ class ElaraIcons {
 
   static const IconData trend = Icons.show_chart;
 
+  /// The prototype's `today: Sun`, the tab-bar glyph for Today.
+  static const IconData sun = Icons.wb_sunny_outlined;
+
+  /// The prototype's `calendar: CalendarDays`, the tab-bar glyph for Calendar.
+  static const IconData calendarMonth = Icons.calendar_month_outlined;
+
   static const IconData weather = Icons.thermostat_outlined;
 
   static const IconData heat = Icons.thermostat;

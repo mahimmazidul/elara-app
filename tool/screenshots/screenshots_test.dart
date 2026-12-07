@@ -544,6 +544,21 @@ void main() {
     await capture(tester, 'settings');
   });
 
+  /// The sheet behind the hero's info button. `shots/06-how-sure.png` is one of
+  /// the reference captures, so the port has to be able to produce it.
+  testWidgets('screenshots how sure sheet', (tester) async {
+    addTearDown(tester.view.reset);
+    setViewport(tester, _logicalSize);
+
+    await tester.runAsync(seed);
+    final graph = await buildGraph(tester);
+    await pumpApp(tester, graph);
+
+    await tester.tap(find.byKey(const Key('hero-how-sure')));
+    await settle(tester);
+    await capture(tester, 'how-sure');
+  });
+
   /// The two states this app did not have before: a partner told the app that
   /// she is on hormonal contraception, and a pregnancy or loss that has stopped
   /// the counting. Both are rendered because both are screens someone will read
