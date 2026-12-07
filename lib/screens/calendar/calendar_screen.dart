@@ -135,50 +135,68 @@ class _CalendarScreenState extends State<CalendarScreen> {
           // gutters but no nav inset.
           padding: ElaraSpacing.pageInsets(context)
               .copyWith(top: 0, bottom: ElaraSpacing.sm),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
+          // At 1.0 the title and the action share a row, which is the
+          // prototype's header. At 2.0 they cannot: the 40px serif title alone
+          // needs most of the width, and forcing the action onto the same line
+          // overflowed by 13px. Past that point the action drops beneath the
+          // subtitle, which is where a large-text reader expects it anyway.
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final scale = MediaQuery.textScalerOf(context).scale(1);
+              final stacked = scale > 1.35 || constraints.maxWidth < 320;
+              final heading = Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // The prototype's Screen title: display serif, 40px.
+                  Text(
+                    'Calendar',
+                    style: type.display(tokens.textPrimary, size: 40),
+                  ),
+                  const SizedBox(height: ElaraSpacing.xxs),
+                  Text(
+                    timeline == null
+                        ? 'Recorded starts only; the forecast is paused'
+                        : 'Coloured by estimated phase',
+                    style: type.caption(tokens.textSecondaryStrong),
+                  ),
+                ],
+              );
+              final action = OutlinedButton.icon(
+                onPressed: _logPeriodStart,
+                icon: const Icon(ElaraIcons.plus, size: 18),
+                label: const Text('Period start'),
+                style: OutlinedButton.styleFrom(
+                  backgroundColor: tokens.bgCard,
+                  foregroundColor: tokens.textPrimary,
+                  side: BorderSide(color: tokens.divider),
+                  elevation: 0,
+                  minimumSize: const Size(0, 40),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: ElaraSpacing.lg,
+                  ),
+                  textStyle: type.bodyStrong(tokens.textPrimary, size: 14.5),
+                  shape: const StadiumBorder(),
+                ),
+              );
+              if (stacked) {
+                return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Calendar', style: type.headline(tokens.textPrimary, size: 28)),
-                    const SizedBox(height: ElaraSpacing.xxs),
-                    Text(
-                      timeline == null
-                          ? 'Recorded starts only; the forecast is paused'
-                          : 'Coloured by estimated phase',
-                      style: type.caption(tokens.textSecondaryStrong),
-                    ),
+                    heading,
+                    const SizedBox(height: ElaraSpacing.sm),
+                    action,
                   ],
-                ),
-              ),
-              Flexible(
-                // The prototype's `Button size="sm"`: a 40px pill of the card
-                // colour with a hairline border and ink text. `FilledButton`
-                // is solid `textPrimary`, which rendered as a heavy black slab
-                // beside the title and was the first thing the eye went to.
-                child: OutlinedButton.icon(
-                  onPressed: _logPeriodStart,
-                  icon: const Icon(ElaraIcons.plus, size: 18),
-                  label: const Text('Period start'),
-                  style: OutlinedButton.styleFrom(
-                    backgroundColor: tokens.bgCard,
-                    foregroundColor: tokens.textPrimary,
-                    side: BorderSide(color: tokens.divider),
-                    elevation: 0,
-                    minimumSize: const Size(0, 40),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: ElaraSpacing.lg,
-                    ),
-                    textStyle: type.bodyStrong(
-                      tokens.textPrimary,
-                      size: 14.5,
-                    ),
-                    shape: const StadiumBorder(),
-                  ),
-                ),
-              ),
-            ],
+                );
+              }
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: heading),
+                  const SizedBox(width: ElaraSpacing.sm),
+                  Flexible(child: action),
+                ],
+              );
+            },
           ),
         ),
 
