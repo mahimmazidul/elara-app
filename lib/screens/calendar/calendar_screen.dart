@@ -677,8 +677,12 @@ class _LegendContents extends StatelessWidget {
               padding: const EdgeInsets.only(top: 3),
               child: CustomPaint(
                 size: const Size(11, 11),
-                painter: _DashedCirclePainter(
+                painter: DashedRoundedRectPainter(
                   color: tokens.textSecondaryStrong,
+                  radius: BorderRadius.circular(5.5),
+                  dash: 2.5,
+                  gap: 2,
+                  strokeWidth: 1.2,
                 ),
               ),
             ),
@@ -695,40 +699,6 @@ class _LegendContents extends StatelessWidget {
       ],
     );
   }
-}
-
-/// An 11px dashed ring, the legend key for a projected day.
-class _DashedCirclePainter extends CustomPainter {
-  const _DashedCirclePainter({required this.color});
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2;
-    final centre = Offset(size.width / 2, size.height / 2);
-    final radius = size.width / 2 - 0.8;
-    // Six dashes around the circumference, matched to the prototype's
-    // dashed-border look rather than a uniform dotted circle.
-    const segments = 6;
-    const sweep = 3.1415926535 * 2 / segments;
-    for (var i = 0; i < segments; i++) {
-      final start = i * sweep;
-      canvas.drawArc(
-        Rect.fromCircle(center: centre, radius: radius),
-        start,
-        sweep * 0.55,
-        false,
-        paint,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _DashedCirclePainter oldDelegate) =>
-      oldDelegate.color != color;
 }
 
 /// The redesign's inline DayPanel: the selected day's phase, moon/hijri,
