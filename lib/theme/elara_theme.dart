@@ -343,6 +343,7 @@ class ElaraSpacing {
       bottom + barHeight,
     );
   }
+
 }
 
 class ElaraRadii {

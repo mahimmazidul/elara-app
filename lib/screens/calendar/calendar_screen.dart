@@ -77,11 +77,16 @@ class _CalendarScreenState extends State<CalendarScreen> {
         cells.firstWhere((d) => d != null && dateOnly(d.date) == dateOnly(_selected), orElse: () => null);
 
     return ListView(
-      padding: ElaraSpacing.pageInsets(context).copyWith(bottom: ElaraSpacing.xl),
+      // pageInsets adds the nav-bar height to whatever gap is passed, so the
+      // last card clears the floating bar instead of scrolling under it.
+      padding: ElaraSpacing.pageInsets(context, bottom: ElaraSpacing.xl),
       children: [
         // Header: title + subtitle + period-start action.
         Padding(
-          padding: ElaraSpacing.pageInsets(context).copyWith(bottom: ElaraSpacing.sm),
+          // This is the in-list header, not the page edge: keep the horizontal
+          // gutters but no nav inset.
+          padding: ElaraSpacing.pageInsets(context)
+              .copyWith(top: 0, bottom: ElaraSpacing.sm),
           child: Row(
             children: [
               Expanded(
