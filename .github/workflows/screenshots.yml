@@ -57,6 +57,15 @@ jobs:
         # the widget tree is laid out and rasterised headlessly.
         run: flutter test tool/screenshots/screenshots_test.dart --timeout 120s
 
+      # The contact sheet is a committed artefact that nothing regenerated. It
+      # still showed version 1.2.0+6 and the pre-redesign Today page, so the
+      # repo's own overview of its screens was months out of date. Rebuilt from
+      # whatever the renderer just produced.
+      - name: Rebuild the contact sheet
+        run: |
+          python3 -m pip install --quiet --disable-pip-version-check pillow
+          python3 tool/screenshots/contact_sheet.py
+
       - name: Commit anything that changed
         run: |
           set -euo pipefail

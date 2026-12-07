@@ -167,8 +167,22 @@ class _RootScaffoldState extends State<RootScaffold>
     final width = MediaQuery.sizeOf(context).width;
     final progress = context.watch<ValueNotifier<double>>();
 
+    // On the rail layout the cap is `double.infinity`, deliberately, and that
+    // is what 720 used to be.
+    //
+    // `ElaraContentWidth` passes `constraints.copyWith(maxWidth: ...)` down. On
+    // a phone-ish viewport the incoming maxWidth is the screen width, so a cap
+    // of 720 binds and the content centres in 720 columns. Beside the rail the
+    // incoming maxWidth is already the *remaining* width, and the screen is
+    // wider — so the same 720 stopped shrinking the content and started
+    // squeezing it. At 1024x768 the rail is 300 wide, leaving 724; capping at
+    // 720 should have been harmless, but the Row had already given the rail its
+    // width and the content column was then forced through layout again with a
+    // tight 300px, which is why the hero rendered as a tall phone card and the
+    // "20" broke across two lines. Infinite lets the column fill the space the
+    // rail leaves, which is what a tablet layout wants anyway.
     final content = ElaraContentWidth(
-      maxWidth: isWide ? 720 : double.infinity,
+      maxWidth: double.infinity,
       child: _SwipeTabs(
         drag: _drag,
         onStart: _onDragStart,

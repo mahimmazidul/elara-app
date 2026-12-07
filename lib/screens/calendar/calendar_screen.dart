@@ -50,6 +50,54 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
   Future<void> _logPeriodStart() => logPeriodStart(context);
 
+  /// Month navigation with a "Back to today" affordance. Pulled out of the
+  /// build method so it can live inside the calendar card alongside the grid.
+  Widget _monthNav(BuildContext context, ElaraTokens tokens, ElaraTypography type) {
+    return Row(
+      children: [
+        IconButton(
+          onPressed: () => _shiftMonth(-1),
+          icon: const Icon(ElaraIcons.previous),
+          color: tokens.textSecondaryStrong,
+          tooltip: 'Previous month',
+        ),
+        Expanded(
+          child: InkWell(
+            onTap: () {
+              final now = DateTime.now();
+              setState(() {
+                _visibleMonth = DateTime(now.year, now.month);
+                _selected = now;
+              });
+            },
+            child: Column(
+              children: [
+                // The prototype sets the month in the display serif.
+                Text(
+                  _formatMonthYear(_visibleMonth),
+                  style: type.display(tokens.textPrimary, size: 22),
+                ),
+                if (dateOnly(_visibleMonth) != dateOnly(DateTime.now()))
+                  Text(
+                    'Back to today',
+                    style: type.caption(tokens.accentText).copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        IconButton(
+          onPressed: () => _shiftMonth(1),
+          icon: const Icon(ElaraIcons.next),
+          color: tokens.textSecondaryStrong,
+          tooltip: 'Next month',
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
@@ -105,72 +153,68 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 ),
               ),
               Flexible(
-                child: FilledButton.icon(
+                // The prototype's `Button size="sm"`: a 40px pill of the card
+                // colour with a hairline border and ink text. `FilledButton`
+                // is solid `textPrimary`, which rendered as a heavy black slab
+                // beside the title and was the first thing the eye went to.
+                child: OutlinedButton.icon(
                   onPressed: _logPeriodStart,
                   icon: const Icon(ElaraIcons.plus, size: 18),
                   label: const Text('Period start'),
-                ),
-              ),
-            ],
-          ),
-        ),
-
-        // Month navigation with a "Back to today" affordance.
-        Padding(
-          padding: ElaraSpacing.pageInsets(context).copyWith(top: 0, bottom: 0),
-          child: Row(
-            children: [
-              IconButton(
-                onPressed: () => _shiftMonth(-1),
-                icon: const Icon(ElaraIcons.previous),
-                color: tokens.textSecondaryStrong,
-                tooltip: 'Previous month',
-              ),
-              Expanded(
-                child: InkWell(
-                  onTap: () {
-                    final now = DateTime.now();
-                    setState(() {
-                      _visibleMonth = DateTime(now.year, now.month);
-                      _selected = now;
-                    });
-                  },
-                  child: Column(
-                    children: [
-                      Text(_formatMonthYear(_visibleMonth),
-                          style: type.title(tokens.textPrimary, size: 16)),
-                      if (dateOnly(_visibleMonth) != dateOnly(DateTime.now()))
-                        Text('Back to today',
-                            style: type.caption(tokens.phaseText('unknown'),
-                                )
-                                .copyWith(fontWeight: FontWeight.w600)),
-                    ],
+                  style: OutlinedButton.styleFrom(
+                    backgroundColor: tokens.bgCard,
+                    foregroundColor: tokens.textPrimary,
+                    side: BorderSide(color: tokens.divider),
+                    elevation: 0,
+                    minimumSize: const Size(0, 40),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: ElaraSpacing.lg,
+                    ),
+                    textStyle: type.bodyStrong(
+                      tokens.textPrimary,
+                      size: 14.5,
+                    ),
+                    shape: const StadiumBorder(),
                   ),
                 ),
               ),
-              IconButton(
-                onPressed: () => _shiftMonth(1),
-                icon: const Icon(ElaraIcons.next),
-                color: tokens.textSecondaryStrong,
-                tooltip: 'Next month',
-              ),
             ],
           ),
         ),
 
-        const _WeekdayHeader(),
-        const SizedBox(height: ElaraSpacing.sm),
-        _MonthGridSlide(
-          cells: cells,
-          hasTimeline: timeline != null,
-          starts: starts,
-          symptomDays: context.watch<SymptomsProvider>().markerDays(),
-          reminderDays: context.watch<RemindersProvider>().markerDays(),
-          selectedDate: dateOnly(_selected),
-          onTapDay: (day) => setState(() => _selected = day.date),
+        // The prototype puts the month navigation, the grid and the phase
+        // legend inside one card, separated by a hairline. They used to be
+        // three separate surfaces, so the legend read as an unrelated card
+        // floating below the calendar it explains.
+        Padding(
+          padding: ElaraSpacing.pageInsets(context).copyWith(top: 0, bottom: 0),
+          child: ElaraCard(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+            child: Column(
+              children: [
+                _monthNav(context, tokens, type),
+                const SizedBox(height: ElaraSpacing.sm),
+                const _WeekdayHeader(),
+                const SizedBox(height: ElaraSpacing.sm),
+                _MonthGridSlide(
+                  cells: cells,
+                  hasTimeline: timeline != null,
+                  starts: starts,
+                  symptomDays: context.watch<SymptomsProvider>().markerDays(),
+                  reminderDays: context.watch<RemindersProvider>().markerDays(),
+                  selectedDate: dateOnly(_selected),
+                  onTapDay: (day) => setState(() => _selected = day.date),
+                ),
+                if (timeline != null) ...[
+                  const SizedBox(height: ElaraSpacing.lg),
+                  Divider(height: 1, color: tokens.divider),
+                  const SizedBox(height: ElaraSpacing.md),
+                  const _LegendContents(),
+                ],
+              ],
+            ),
+          ),
         ),
-        const SizedBox(height: ElaraSpacing.xl),
-        if (timeline != null) _Legend(),
 
         // The inline day panel: the selected day's detail, beneath the grid.
         if (selectedDay != null) ...[
@@ -547,8 +591,8 @@ class _BottomDot extends StatelessWidget {
   }
 }
 
-class _Legend extends StatelessWidget {
-  const _Legend();
+class _LegendContents extends StatelessWidget {
+  const _LegendContents();
   static const List<(String, String)> _entries = [
     ('menstrual', 'Menstrual'),
     ('follicular', 'Follicular'),
@@ -558,42 +602,59 @@ class _Legend extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
-    return ElaraCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const ElaraOverline('Phases'),
-          const SizedBox(height: ElaraSpacing.sm),
-          Wrap(
-            spacing: ElaraSpacing.lg,
-            runSpacing: ElaraSpacing.sm,
-            children: [
-              for (final (key, label) in _entries)
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: tokens.phaseFill(key),
-                        shape: BoxShape.circle,
-                      ),
+    // No card of its own: this is the bottom third of the calendar card, below
+    // the hairline, exactly as the prototype nests it.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: ElaraSpacing.lg,
+          runSpacing: ElaraSpacing.sm,
+          children: [
+            for (final (key, label) in _entries)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: tokens.phaseFill(key),
+                      shape: BoxShape.circle,
                     ),
-                    const SizedBox(width: ElaraSpacing.xs),
-                    Text(label, style: context.type.label(tokens.textSecondaryStrong)),
-                  ],
-                ),
-            ],
-          ),
-          const SizedBox(height: ElaraSpacing.sm),
-          Text(
-            'Dashed days are projections from the last recorded start, not '
-            'confirmed phases.',
-            style: context.type.caption(tokens.textSecondaryStrong),
-          ),
-        ],
-      ),
+                  ),
+                  const SizedBox(width: ElaraSpacing.xs),
+                  Text(
+                    label,
+                    style: context.type.label(tokens.textSecondaryStrong),
+                  ),
+                ],
+              ),
+          ],
+        ),
+        const SizedBox(height: ElaraSpacing.sm),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Icon(
+                ElaraIcons.moon,
+                size: 13,
+                color: tokens.textSecondaryStrong,
+              ),
+            ),
+            const SizedBox(width: ElaraSpacing.sm),
+            Expanded(
+              child: Text(
+                'Dashed days are projections from the last recorded start, not '
+                'confirmed phases.',
+                style: context.type.caption(tokens.textSecondaryStrong),
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
