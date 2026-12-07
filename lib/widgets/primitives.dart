@@ -642,7 +642,7 @@ class ProtoCard extends StatelessWidget {
         children: [
           Positioned.fill(
             child: CustomPaint(
-              painter: _DashedRoundedRectPainter(
+              painter: DashedRoundedRectPainter(
                 color: tokens.divider,
                 radius: radius,
               ),
@@ -661,12 +661,32 @@ class ProtoCard extends StatelessWidget {
   }
 }
 
+/// A dashed rounded-rect outline on its own, for a surface that already has
+/// its fill painted elsewhere. The Calendar's projected days fill through one
+/// positioned layer and need the dashed outline as a separate overlay, so they
+/// cannot use [ProtoCardTone.dashed].
+class DashedRoundedRectOutline extends StatelessWidget {
+  const DashedRoundedRectOutline({
+    super.key,
+    required this.color,
+    required this.radius,
+  });
+
+  final Color color;
+  final BorderRadius radius;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+        painter: DashedRoundedRectPainter(color: color, radius: radius),
+      );
+}
+
 /// Draws a dashed rounded-rect outline. Flutter has no dashed border style
 /// and PathMetric is not exported in this SDK, so the perimeter is sampled
 /// by hand - the four straight edges and the four corner arcs are walked at
 /// even dash intervals, and each dash is drawn as a line with a round cap.
-class _DashedRoundedRectPainter extends CustomPainter {
-  _DashedRoundedRectPainter({required this.color, required this.radius});
+class DashedRoundedRectPainter extends CustomPainter {
+  DashedRoundedRectPainter({required this.color, required this.radius});
 
   final Color color;
   final BorderRadius radius;
@@ -786,7 +806,7 @@ class _DashedRoundedRectPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _DashedRoundedRectPainter oldDelegate) =>
+  bool shouldRepaint(covariant DashedRoundedRectPainter oldDelegate) =>
       color != oldDelegate.color || radius != oldDelegate.radius;
 }
 

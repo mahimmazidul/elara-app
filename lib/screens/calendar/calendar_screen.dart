@@ -77,7 +77,13 @@ class _CalendarScreenState extends State<CalendarScreen> {
                   _formatMonthYear(_visibleMonth),
                   style: type.display(tokens.textPrimary, size: 22),
                 ),
-                if (dateOnly(_visibleMonth) != dateOnly(DateTime.now()))
+                // The prototype compares the *month*: this is a "jump back a
+                // month" affordance and is hidden while you are already in
+                // this month, whatever day is selected. Comparing to the day
+                // showed it permanently, since the first of the month is never
+                // today.
+                if (_visibleMonth.year != DateTime.now().year ||
+                    _visibleMonth.month != DateTime.now().month)
                   Text(
                     'Back to today',
                     style: type.caption(tokens.accentText).copyWith(
@@ -161,20 +167,22 @@ class _CalendarScreenState extends State<CalendarScreen> {
                   ),
                 ],
               );
-              final action = OutlinedButton.icon(
+              // The prototype's `Button size="sm"`, and its default variant
+              // is primary: a solid dark pill, 40px tall, 14.5px semibold.
+              // This is deliberately the loudest thing in the header.
+              final action = FilledButton.icon(
                 onPressed: _logPeriodStart,
                 icon: const Icon(ElaraIcons.plus, size: 18),
                 label: const Text('Period start'),
-                style: OutlinedButton.styleFrom(
-                  backgroundColor: tokens.bgCard,
-                  foregroundColor: tokens.textPrimary,
-                  side: BorderSide(color: tokens.divider),
+                style: FilledButton.styleFrom(
+                  backgroundColor: tokens.textPrimary,
+                  foregroundColor: tokens.onInk,
                   elevation: 0,
                   minimumSize: const Size(0, 40),
                   padding: const EdgeInsets.symmetric(
                     horizontal: ElaraSpacing.lg,
                   ),
-                  textStyle: type.bodyStrong(tokens.textPrimary, size: 14.5),
+                  textStyle: type.bodyStrong(tokens.onInk, size: 14.5),
                   shape: const StadiumBorder(),
                 ),
               );
@@ -189,7 +197,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 );
               }
               return Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                // The prototype centres the action against the whole
+                // title+subtitle block, so it sits beside the two-line
+                // heading rather than floating up at the title's baseline.
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Expanded(child: heading),
                   const SizedBox(width: ElaraSpacing.sm),
@@ -514,16 +525,20 @@ class _DayCell extends StatelessWidget {
                             ? tokens.phaseTint(phaseKey, pct: isProjected ? 6 : 22)
                             : null,
                     borderRadius: BorderRadius.circular(18),
-                    border: isProjected
-                        ? Border.all(
-                            color: tokens.phaseFill(phaseKey)
-                                .withValues(alpha: 0.7),
-                            width: 1.5,
-                          )
-                        : null,
+                    // A projected day is outlined by a *dashed* hairline, so
+                    // the grid reads as "certain, then estimated" at a glance.
+                    // Drawn separately below, because Flutter's Border has no
+                    // dashed style.
                   ),
                 ),
               ),
+              if (isProjected)
+                Positioned.fill(
+                  child: DashedRoundedRectOutline(
+                    color: tokens.phaseFill(phaseKey).withValues(alpha: 0.7),
+                    radius: BorderRadius.circular(18),
+                  ),
+                ),
               if (isSelected)
                 Positioned.fill(
                   child: Container(
@@ -654,12 +669,17 @@ class _LegendContents extends StatelessWidget {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // The prototype's `<Dot dashed size={11} />`: an 11px circle with a
+            // dashed hairline. This is not a moon — it is the same marker
+            // vocabulary as the phase dots on the line above, and using a
+            // crescent here read as a stray decoration rather than a key.
             Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: Icon(
-                ElaraIcons.moon,
-                size: 13,
-                color: tokens.textSecondaryStrong,
+              padding: const EdgeInsets.only(top: 3),
+              child: CustomPaint(
+                size: const Size(11, 11),
+                painter: _DashedCirclePainter(
+                  color: tokens.textSecondaryStrong,
+                ),
               ),
             ),
             const SizedBox(width: ElaraSpacing.sm),
@@ -675,6 +695,40 @@ class _LegendContents extends StatelessWidget {
       ],
     );
   }
+}
+
+/// An 11px dashed ring, the legend key for a projected day.
+class _DashedCirclePainter extends CustomPainter {
+  const _DashedCirclePainter({required this.color});
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2;
+    final centre = Offset(size.width / 2, size.height / 2);
+    final radius = size.width / 2 - 0.8;
+    // Six dashes around the circumference, matched to the prototype's
+    // dashed-border look rather than a uniform dotted circle.
+    const segments = 6;
+    const sweep = 3.1415926535 * 2 / segments;
+    for (var i = 0; i < segments; i++) {
+      final start = i * sweep;
+      canvas.drawArc(
+        Rect.fromCircle(center: centre, radius: radius),
+        start,
+        sweep * 0.55,
+        false,
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DashedCirclePainter oldDelegate) =>
+      oldDelegate.color != color;
 }
 
 /// The redesign's inline DayPanel: the selected day's phase, moon/hijri,
