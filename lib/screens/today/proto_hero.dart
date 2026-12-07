@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../../data/partner_phases.dart';
 import '../../models/elara_result.dart';
+import '../../theme/elara_motion.dart';
 import '../../theme/elara_theme.dart';
 import '../../utils/date_format.dart';
 import '../../utils/history_quality.dart';
