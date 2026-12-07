@@ -22,12 +22,7 @@ class AboutSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ElaraRise(
-          child: ProtoSectionHeader(
-            title: AppInfo.name,
-            subtitle: AppInfo.tagline,
-          ),
-        ),
+        const ElaraRise(child: _AppMarkBlock()),
 
         // -- Details -----------------------------------------------------------
         ElaraRise(
@@ -44,20 +39,17 @@ class AboutSection extends StatelessWidget {
                         '(build ${updates.buildNumber})',
               ),
               _DetailRow(label: 'Licence', value: AppInfo.license),
-              _DetailRow(label: 'Developer', value: 'Md. Mazidul Islam Mahim'),
-              _DetailRow(label: 'Prediction engine', value: 'elara-core'),
-            ],
-          ),
-        ),
-        const SizedBox(height: ElaraSpacing.lg),
-
-        // -- Links ------------------------------------------------------------
-        ElaraRise(
-          child: ProtoGroup(
-            label: 'Find it',
-            children: [
+              _DetailRow(
+                label: 'Prediction engine',
+                value: 'elara-core',
+              ),
+              _DetailRow(
+                label: 'Typefaces',
+                value: 'Hind Siliguri \u00b7 Newsreader',
+              ),
               _LinkRow(
                 label: 'Source code',
+                subtitle: 'github.com/mahimmazidul/elara-app',
                 icon: ElaraIcons.github,
                 url: AppInfo.repositoryUrl,
               ),
@@ -67,16 +59,46 @@ class AboutSection extends StatelessWidget {
                 url: UpdateService.releasesPageUrl,
               ),
               _LinkRow(
-                label: 'Facebook',
-                icon: ElaraIcons.facebook,
-                url: AppInfo.facebookUrl,
-              ),
-              _LinkRow(
                 label: 'Telegram',
                 icon: ElaraIcons.telegram,
                 url: AppInfo.telegramUrl,
               ),
             ],
+          ),
+        ),
+        const SizedBox(height: ElaraSpacing.lg),
+
+        // -- Medical limitation -----------------------------------------------
+        ElaraRise(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: ElaraSpacing.xs),
+            child: Text(
+              'Elara is not a medical device and not a contraceptive. '
+              'Predictions are calendar estimates built from the dates you '
+              'log, and where contraception or a diagnosis is the question it '
+              'points you to a clinician.',
+              style: type.body(tokens.textSecondaryStrong, size: 14),
+            ),
+          ),
+        ),
+        const SizedBox(height: ElaraSpacing.xl),
+
+        // -- The name ----------------------------------------------------------
+        ElaraRise(
+          child: ProtoCard(
+            tone: ProtoCardTone.dashed,
+            padding: const EdgeInsets.all(ElaraSpacing.xl),
+            child: ProtoDisclosure(
+              title: 'The name',
+              child:
+                  'Elara is a mortal woman in Greek myth, who carried her child '
+                  'hidden beneath the earth. The classical material says '
+                  'nothing about the moon or the body; a moon of Jupiter '
+                  'carries her name. Here it is a modern, open reading of one '
+                  'thing the two share: something carried quietly, for a long '
+                  'time, by someone else. The moon in the interface is a motif '
+                  'for that rhythm, not a claim about the myth.',
+            ),
           ),
         ),
         const SizedBox(height: ElaraSpacing.lg),
@@ -252,8 +274,14 @@ class _DetailRow extends StatelessWidget {
 }
 
 class _LinkRow extends StatelessWidget {
-  const _LinkRow({required this.label, required this.icon, required this.url});
+  const _LinkRow({
+    required this.label,
+    required this.icon,
+    required this.url,
+    this.subtitle,
+  });
   final String label;
+  final String? subtitle;
   final IconData icon;
   final String url;
   @override
@@ -275,9 +303,21 @@ class _LinkRow extends StatelessWidget {
           ),
           const SizedBox(width: ElaraSpacing.md),
           Expanded(
-            child: Text(
-              label,
-              style: type.bodyStrong(tokens.textPrimary, size: 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: type.bodyStrong(tokens.textPrimary, size: 14),
+                ),
+                if (subtitle != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle!,
+                    style: type.caption(tokens.textSecondaryStrong),
+                  ),
+                ],
+              ],
             ),
           ),
           const SizedBox(width: ElaraSpacing.sm),
@@ -427,4 +467,95 @@ class _UpdateResultSheet extends StatelessWidget {
         return const [];
     }
   }
+}
+
+/// The prototype's About header: the app mark, the name in the display serif,
+/// the version line, then the tagline — all centred. The Flutter page used to
+/// start straight at the details card, so the most recognisable part of the
+/// page was simply absent.
+class _AppMarkBlock extends StatelessWidget {
+  const _AppMarkBlock();
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.elara;
+    final type = context.type;
+    return Column(
+      children: [
+        DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(22),
+            boxShadow: ElaraShadows.lift,
+          ),
+          child: const CustomPaint(
+            size: Size(84, 84),
+            painter: _AppMarkPainter(),
+          ),
+        ),
+        const SizedBox(height: 20),
+        Text(
+          AppInfo.name,
+          style: type.display(tokens.textPrimary, size: 34),
+        ),
+        const SizedBox(height: ElaraSpacing.sm),
+        Text(
+          'Version ${AppInfo.version.split('+').first} \u00b7 Android',
+          style: type.caption(tokens.textSecondaryStrong),
+        ),
+        const SizedBox(height: ElaraSpacing.md),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 250),
+          child: Text(
+            AppInfo.tagline,
+            textAlign: TextAlign.center,
+            style: type.body(tokens.textSecondaryStrong, size: 16.5),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The launcher mark, transcribed from the prototype's `Mark` SVG: a deep plum
+/// squircle, a cream crescent cut from it, and one honey dot.
+class _AppMarkPainter extends CustomPainter {
+  const _AppMarkPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final scale = size.width / 64.0;
+    canvas.scale(scale);
+    final rect = const Rect.fromLTWH(0, 0, 64, 64);
+
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(rect, const Radius.circular(16)),
+      Paint()..color = const Color(0xFF38202F),
+    );
+
+    // M38 14a19 19 0 1 0 12 30A15 15 0 0 1 38 14z
+    final crescent = Path()
+      ..moveTo(38, 14)
+      ..arcToPoint(
+        const Offset(50, 44),
+        radius: const Radius.circular(19),
+        largeArc: true,
+        clockwise: false,
+      )
+      ..arcToPoint(
+        const Offset(38, 14),
+        radius: const Radius.circular(15),
+        clockwise: true,
+      )
+      ..close();
+    canvas.drawPath(crescent, Paint()..color = const Color(0xFFFBF3E6));
+
+    canvas.drawCircle(
+      const Offset(47, 20),
+      4.5,
+      Paint()..color = const Color(0xFFD4956A),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _AppMarkPainter oldDelegate) => false;
 }

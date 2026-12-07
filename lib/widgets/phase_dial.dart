@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import '../theme/elara_motion.dart';
 import '../theme/elara_theme.dart';
+import '../utils/moon_phase.dart';
 import 'moon_glyph.dart';
 
 /// The wheel: one tick per day of the cycle. Ticks in today's phase are
@@ -37,33 +38,40 @@ class PhaseDial extends StatefulWidget {
 
   final int bleedDays;
 
-  /// The prototype's MoonGlyph fraction on Today is *elapsed cycle*, not the
-  /// phase: `(day - 1) / cycleLength`. Snapping to a per-phase constant made
-  /// every ovulatory day render as a full disc, where the reference shows a
-  /// waxing moon whose terminator moves through the cycle.
+  /// The fraction drawn inside the dial.
   ///
-  /// [phaseKey] is kept as a fallback for the callers that have no day yet.
-  static double moonFractionFor(String phaseKey, {int? cycleDay, int? cycleLength}) {
-    if (cycleDay != null && cycleLength != null && cycleLength > 0) {
-      return ((cycleDay - 1) / cycleLength) % 1.0;
+  /// This is the **real Moon**, from `MoonPhase.forDate`, not the cycle
+  /// position. The wheel around it already encodes the cycle — one tick per
+  /// day, elapsed ticks bright, the dot on today. Putting a second, different
+  /// cycle reading in the middle made the dial contradict the lunar strip
+  /// further down the same screen, which shows the true phase.
+  ///
+  /// It briefly used `(day - 1) / cycleLength` to match the prototype's
+  /// `fraction` prop. That read as wrong on a phone: at cycle day 14 the dial
+  /// showed a full moon whenever the strip underneath agreed, and a different
+  /// moon when it did not.
+  ///
+  /// [phaseKey] and the cycle day are kept as a fallback for callers that have
+  /// no clock yet (tests, previews) — a phase key alone still yields a sensible
+  /// shape.
+  static double moonFractionFor(
+    String phaseKey, {
+    int? cycleDay,
+    int? cycleLength,
+    DateTime? on,
+  }) {
+    final date = on ?? DateTime.now();
+    if (_moonOverride == null) {
+      return MoonPhase.forDate(date).phaseFraction;
     }
-    return _phaseMoonFraction(phaseKey);
+    return _moonOverride!;
   }
 
-  static double _phaseMoonFraction(String phaseKey) {
-    switch (phaseKey) {
-      case 'menstrual':
-        return 0.0;
-      case 'follicular':
-        return 0.18;
-      case 'ovulatory':
-        return 0.5;
-      case 'luteal':
-        return 0.76;
-      default:
-        return 0.0;
-    }
-  }
+  /// Test seam: lets a widget test pin the moon without waiting on the clock.
+  static double? _moonOverride;
+
+  @visibleForTesting
+  static set moonOverride(double? value) => _moonOverride = value;
 
   /// The redesign's phaseForDay: which phase a given day of the cycle falls
   /// in, so ticks in today's phase can be drawn long.

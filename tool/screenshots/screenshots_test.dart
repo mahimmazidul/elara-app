@@ -740,10 +740,11 @@ void main() {
     await settle(tester);
     await tester.pump(const Duration(milliseconds: 400));
     await settle(tester);
-    // Dragged to the foot of the page: licence, engine, source link and the
-    // medical-limitation line.
-    await tester.dragFrom(const Offset(195, 500), const Offset(0, -180));
-    await settle(tester);
+    // Captured at the top of the page. It used to be dragged down 180px
+    // first, which caught the page mid-scroll: section labels slid under the
+    // cards above them and every card was cut off part-way through a row.
+    // The top of About is also the part worth reviewing — the app mark, the
+    // name, the version line and the tagline.
     await capture(tester, 'about');
   });
 
