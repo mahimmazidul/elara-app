@@ -129,12 +129,12 @@ void main() {
 
       await tester.tap(find.text('Fatigue'));
       await tester.pump();
-      await tester.ensureVisible(find.text('Save'));
+      await tester.ensureVisible(find.text('Record').last);
       await tester.pumpAndSettle();
       // The save writes to SQLite through an isolate, so the tap has to happen
       // inside runAsync or the future never completes under fake async.
       await tester.runAsync(() async {
-        await tester.tap(find.text('Save'));
+        await tester.tap(find.text('Record').last);
         await Future<void>.delayed(const Duration(milliseconds: 200));
       });
       await tester.pumpAndSettle();
