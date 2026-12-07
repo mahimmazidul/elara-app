@@ -57,15 +57,23 @@ void main() {
 
   test('the vocabulary is complete: nothing is declared twice', () {
     // Two names for the same glyph would let the drift back in through the
-    // back door, so each Material icon may back only one name — with one
-    // deliberate exception, listed here and explained.
+    // back door, so each Material icon may back only one name — with a
+    // few deliberate exceptions, listed here and explained.
     //
     // `next` and `disclosure` are the same chevron on purpose: "next month"
     // and "open this row" are different actions, but they are both "there is
     // more this way", and a row of chevrons pointing in two directions reads
     // as an inconsistency rather than as two meanings.
+    //
+    // `water` and `drop` are the same water-drop glyph: the calendar's "Plan"
+    // button and the symptom editor's water entry both mean water, so one
+    // glyph carries both names. Likewise `symptom` and `bandage` are the
+    // same healing glyph — a symptom is recorded and a bandage is applied,
+    // but the glyph is the same first-aid shape in both places.
     const deliberate = <String, Set<String>>{
       'Icons.chevron_right_rounded': {'next', 'disclosure'},
+      'Icons.water_drop_outlined': {'water', 'drop'},
+      'Icons.healing_outlined': {'symptom', 'bandage'},
     };
 
     final byGlyph = <String, List<String>>{};

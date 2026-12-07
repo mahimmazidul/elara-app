@@ -33,9 +33,11 @@ class LunarStrip extends StatelessWidget {
               ),
             ),
             const SizedBox(width: ElaraSpacing.sm),
-            ProtoBadge(
-              moon.illuminationLabel,
-              tone: ProtoBadgeTone.neutral,
+            Flexible(
+              child: ProtoBadge(
+                moon.illuminationLabel,
+                tone: ProtoBadgeTone.neutral,
+              ),
             ),
           ],
         ),

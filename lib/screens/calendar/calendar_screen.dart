@@ -416,7 +416,9 @@ class _DayCell extends StatelessWidget {
     final semanticsLabel = [
       formatShortDate(day.date),
       hasPhase ? day.label : 'no phase',
-      day.isRecorded ? 'recorded' : 'projected',
+      day.isRecorded
+          ? 'recorded'
+          : 'projected, not a confirmed phase',
       if (isToday) 'today',
       if (isSelected) 'selected',
     ].join(', ');

@@ -309,6 +309,13 @@ void main() {
 
     // Settings is a hub of rows; each subject now has its own page.
     Future<void> openPrivacy(WidgetTester tester) async {
+      // The privacy row sits below the fold of the 800px scroll viewport, so
+      // the list is scrolled to it before the tap lands.
+      await tester.drag(
+        find.byType(CustomScrollView).first,
+        const Offset(0, -700),
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Privacy and data'));
       await tester.pumpAndSettle();
       // The page title repeats the row's name, so there are two of them.

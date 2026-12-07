@@ -17,7 +17,10 @@ class CycleModeSection extends StatelessWidget {
     final type = context.type;
     final settings = context.watch<SettingsProvider>();
     final mode = settings.cycleMode;
-    return Column(
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(
+          ElaraSpacing.xl, ElaraSpacing.lg, ElaraSpacing.xl, 0),
+      child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ElaraRise(
@@ -125,6 +128,7 @@ class CycleModeSection extends StatelessWidget {
           ),
         ],
       ],
+      ),
     );
   }
 

@@ -6,6 +6,7 @@ import 'package:elara_app/providers/symptoms_provider.dart';
 import 'package:elara_app/screens/reminders/reminders_screen.dart';
 import 'package:elara_app/screens/symptoms/symptoms_screen.dart';
 import 'package:elara_app/theme/elara_theme.dart';
+import 'package:elara_app/widgets/primitives.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -109,13 +110,21 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Edit this record'), findsOneWidget);
-      expect(find.text('behind the eyes'), findsOneWidget);
+      // The note loads into the editor's text field; the list row beneath the
+      // pushed editor still carries the same text, so the finder is scoped.
+      expect(
+        find.descendant(
+          of: find.byType(TextField),
+          matching: find.text('behind the eyes'),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('the editor saves a new entry and closes', (tester) async {
       await pump(tester, const SymptomsScreen());
 
-      await tester.tap(find.text('Record a symptom').first);
+      await tester.tap(find.text('Record').first);
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Fatigue'));
@@ -139,7 +148,7 @@ void main() {
     testWidgets('an empty list offers the option to skip', (tester) async {
       await pump(tester, const RemindersScreen());
 
-      expect(find.text('Nothing planned yet.'), findsOneWidget);
+      expect(find.text('Nothing planned yet'), findsOneWidget);
       expect(find.textContaining('works the same without it'), findsOneWidget);
     });
 
@@ -164,7 +173,7 @@ void main() {
       await pump(tester, const RemindersScreen());
 
       await tester.runAsync(() async {
-        await tester.tap(find.byTooltip('Mark as done'));
+        await tester.tap(find.byType(ProtoCheckCircle));
         await Future<void>.delayed(const Duration(milliseconds: 200));
       });
       await tester.pumpAndSettle();
@@ -196,7 +205,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(reminders.all.single.title, 'Bring the heat pack');
-      expect(reminders.all.single.date, today);
+      // "Plan something" defaults the chosen day to tomorrow, not today.
+      expect(reminders.all.single.date, today.add(const Duration(days: 1)));
     });
 
     testWidgets('a blank reminder is refused with a plain message',

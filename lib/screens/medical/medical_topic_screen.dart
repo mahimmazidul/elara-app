@@ -27,10 +27,8 @@ class MedicalTopicScreen extends StatelessWidget {
       backgroundColor: tokens.bgPrimary,
       body: SafeArea(
         child: LayoutBuilder(
-          builder: (context, constraints) => ConstrainedBox(
-            constraints: constraints
-                .copyWith(maxWidth: ElaraSpacing.readableWidth),
-            child: ListView(
+          builder: (context, constraints) => ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
             padding: ElaraSpacing.pageInsets(context, underStatusBar: false),
             children: [
               ElaraRise(
@@ -224,9 +222,8 @@ class MedicalTopicScreen extends StatelessWidget {
               ),
               const SizedBox(height: ElaraSpacing.xxl),
             ],
-          ),
+          )
         ),
-      ),
       ),
     );
   }

@@ -8,6 +8,7 @@ import 'package:elara_app/screens/settings/location_page.dart';
 import 'package:elara_app/screens/settings/notifications_page.dart';
 import 'package:elara_app/services/notification_service.dart';
 import 'package:elara_app/theme/elara_theme.dart';
+import 'package:elara_app/widgets/prototype_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'test_scroll_behavior.dart';
@@ -152,9 +153,20 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('Theme'), findsOneWidget);
     expect(find.text('MODE'), findsOneWidget);
-    expect(find.text('System'), findsOneWidget);
-    expect(find.text('Light'), findsOneWidget);
-    expect(find.text('Dark'), findsOneWidget);
+    // The mode choices are chips; the palette preview also carries "Light"/
+    // "Dark" headings, so the mode labels are scoped to the chips.
+    expect(
+      find.descendant(of: find.byType(ProtoChip), matching: find.text('System')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: find.byType(ProtoChip), matching: find.text('Light')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: find.byType(ProtoChip), matching: find.text('Dark')),
+      findsOneWidget,
+    );
     expect(find.text('Palette'), findsOneWidget);
   });
 }

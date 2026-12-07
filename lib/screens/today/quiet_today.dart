@@ -49,21 +49,27 @@ class QuietToday extends StatelessWidget {
             collapseMode: CollapseMode.parallax,
             expandedTitleScale: 1.0,
             titlePadding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-            title: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Today',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: type.displayHeading(tokens.textPrimary, size: 40),
-                ),
-                const SizedBox(height: ElaraSpacing.xs),
-                Text(
-                  _formatLongDate(now),
-                  style: type.caption(tokens.textSecondaryStrong),
-                ),
-              ],
+            title: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Today',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: type.displayHeading(tokens.textPrimary, size: 40),
+                  ),
+                  const SizedBox(height: ElaraSpacing.xs),
+                  Text(
+                    _formatLongDate(now),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: type.caption(tokens.textSecondaryStrong),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

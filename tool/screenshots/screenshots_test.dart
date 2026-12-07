@@ -821,7 +821,10 @@ void main() {
       // tree until the list is scrolled near it. A plain drag is enough; the
       // finder is checked afterwards.
       for (var i = 0; i < 8; i++) {
-        await tester.drag(find.byType(ListView).first, const Offset(0, -260));
+        await tester.drag(
+          find.byType(CustomScrollView).first,
+          const Offset(0, -260),
+        );
         await tester.pump(const Duration(milliseconds: 60));
         if (find
             .textContaining('\u0986', findRichText: true)

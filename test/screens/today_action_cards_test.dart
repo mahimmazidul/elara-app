@@ -265,11 +265,19 @@ void main() {
       expect(tester.widget<PhaseDial>(find.byType(PhaseDial)).onHero, isTrue);
 
       // The ways are a swipeable row, so the phase-derived "Take dinner"
-      // suggestion sits on the last page. Swipe through to it.
-      await tester.drag(find.byType(PageView).first, const Offset(-300, 0));
-      await tester.pumpAndSettle();
-      await tester.drag(find.byType(PageView).first, const Offset(-300, 0));
-      await tester.pumpAndSettle();
+      // suggestion sits on the last page. PageView.builder only builds the
+      // visible pages, so the row is swiped in a loop until the last page
+      // is on screen and its card is built.
+      for (var i = 0; i < 6; i++) {
+        await tester.drag(find.byType(PageView).first, const Offset(-300, 0));
+        await tester.pumpAndSettle();
+        if (find
+            .textContaining('Take dinner, dishes, or the shopping off her list')
+            .evaluate()
+            .isNotEmpty) {
+          break;
+        }
+      }
       expect(
         find.textContaining('Take dinner, dishes, or the shopping off her list'),
         findsOneWidget,

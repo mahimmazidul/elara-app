@@ -390,11 +390,16 @@ void main() {
     testWidgets('Today shows prose guidance, never a score out of ten',
         (tester) async {
       await pumpApp(tester, size: const Size(390, 1400), starts: history);
-      await tester.dragUntilVisible(
-        find.byType(FoodChipRow),
-        find.byType(CustomScrollView).first,
-        const Offset(0, -500),
-      );
+      // The guidance card sits below the fold in the lazy scroll, so the
+      // list is scrolled in a loop until the food chips are built.
+      for (var i = 0; i < 6; i++) {
+        await tester.drag(
+          find.byType(CustomScrollView).first,
+          const Offset(0, -500),
+        );
+        await tester.pump(const Duration(milliseconds: 60));
+        if (find.byType(FoodChipRow).evaluate().isNotEmpty) break;
+      }
       await tester.pumpAndSettle();
 
       // When the engine produced an action, the card is present and its copy is
