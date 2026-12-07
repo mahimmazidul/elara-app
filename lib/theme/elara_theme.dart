@@ -194,7 +194,7 @@ class ElaraPalette {
       phaseOvulatoryText: phaseOvulatoryText,
       phaseLutealText: phaseLutealText,
       accent: accent ?? this.accent,
-      accentSoft: accentSoft,
+      accentSoft: accentSoft ?? this.accentSoft,
       accentText: accentText ?? this.accentText,
       success: success,
       successText: successText ?? this.successText,
