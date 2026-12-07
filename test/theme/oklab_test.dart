@@ -86,14 +86,16 @@ void main() {
     });
 
     test('22% of a dye over card lands where color-mix does', () {
-      // Value measured offline for
-      // `color-mix(in oklab, var(--honey) 22%, var(--card))`.
+      // `color-mix(in oklab, var(--honey) 22%, var(--card))` resolves to
+      // #F0E5D6 — a barely-there warm wash, which is what the prototype's
+      // calendar cells actually look like. (The inverted weight used to
+      // produce a near-solid #B88E56-ish block here.)
       final mix = ElaraPalette.colorMixOklab(
         ElaraPalette.light.phaseOvulatory,
         ElaraPalette.light.bgCard,
         0.22,
       );
-      expect(_argb(mix), 0xFFC8A67B);
+      expect(_argb(mix), 0xFFF0E5D6);
     });
 
     test('a tint is always lighter than a straight fill', () {
@@ -136,10 +138,13 @@ void main() {
           .extension<ElaraTokens>()!;
       for (final phase in ['menstrual', 'follicular', 'ovulatory', 'luteal']) {
         final tint = tokens.phaseTint(phase, pct: 22);
+        // Measured: 0.790-0.794 against a card of 0.985. A wrong mix lands
+        // near 0.0 (black) or out past the raw dye at ~0.30, so this window
+        // catches both failure modes while leaving room for rounding.
         expect(
           tint.computeLuminance(),
-          greaterThan(0.5),
-          reason: 'false phaseTint for $phase renders dark',
+          inInclusiveRange(0.74, 0.85),
+          reason: 'light phaseTint for $phase is outside the soft-wash band',
         );
       }
     });
@@ -149,10 +154,11 @@ void main() {
           ElaraTheme.dark(phaseKey: 'ovulatory').extension<ElaraTokens>()!;
       for (final phase in ['menstrual', 'follicular', 'ovulatory', 'luteal']) {
         final tint = tokens.phaseTint(phase, pct: 22);
+        // Measured: 0.028 against a dark card of 0.007.
         expect(
           tint.computeLuminance(),
-          lessThan(0.5),
-          reason: 'dark phaseTint for $phase renders light',
+          inInclusiveRange(0.008, 0.07),
+          reason: 'dark phaseTint for $phase is outside the soft-wash band',
         );
       }
     });
@@ -184,8 +190,10 @@ void main() {
 /// this Flutter version exposes `Color.r/.g/.b` as 0..255 doubles or 0..1.
 /// (`lib/` already calls `.r/.g/.b/.a * 255`, so the 0..255 form is the one in
 /// play, and `withValues` — newer API — is used throughout as well.)
-int _argb(Color c) =>
-    (((c.a * 255).round() & 0xFF) << 24) |
-    (((c.r).round() & 0xFF) << 16) |
-    (((c.g).round() & 0xFF) << 8) |
-    ((c.b).round() & 0xFF);
+int _argb(Color c) {
+  // `Color.r/.g/.b/.a` are 0..1 doubles on current Flutter, so they have to be
+  // scaled back to bytes. Rounding them raw packs *every* colour to
+  // 0xFF000000, which makes this helper silently compare black to black.
+  int ch(double v) => (v * 255).round() & 0xFF;
+  return (ch(c.a) << 24) | (ch(c.r) << 16) | (ch(c.g) << 8) | ch(c.b);
+}
