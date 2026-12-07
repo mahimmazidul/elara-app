@@ -392,7 +392,7 @@ void main() {
       await pumpApp(tester, size: const Size(390, 1400), starts: history);
       await tester.dragUntilVisible(
         find.byType(FoodChipRow),
-        find.byType(ListView).first,
+        find.byType(CustomScrollView).first,
         const Offset(0, -500),
       );
       await tester.pumpAndSettle();

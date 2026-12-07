@@ -154,12 +154,14 @@ class _SymptomRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final type = context.type;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 2),
-          child: Container(
+    return ElaraPressable(
+      onTap: () => SymptomEditor.show(context, existing: symptom),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Container(
             width: 38,
             height: 38,
             decoration: BoxDecoration(
@@ -205,18 +207,16 @@ class _SymptomRow extends StatelessWidget {
           ),
         ),
         const SizedBox(width: ElaraSpacing.xs),
-        ElaraPressable(
-          onTap: () => SymptomEditor.show(context, existing: symptom),
-          child: Padding(
-            padding: const EdgeInsets.only(left: ElaraSpacing.xs),
-            child: Icon(
-              ElaraIcons.disclosure,
-              size: 18,
-              color: tokens.textSecondaryStrong,
-            ),
+        Padding(
+          padding: const EdgeInsets.only(left: ElaraSpacing.xs),
+          child: Icon(
+            ElaraIcons.disclosure,
+            size: 18,
+            color: tokens.textSecondaryStrong,
           ),
         ),
       ],
+      ),
     );
   }
 }

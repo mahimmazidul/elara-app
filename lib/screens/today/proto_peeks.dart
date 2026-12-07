@@ -49,7 +49,7 @@ class ProtoPeeks extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      total == 0 ? '—' : '$total',
+                      total == 0 ? '-' : '$total',
                       style: context.type.displayNumber(
                         tokens.textPrimary,
                         size: 44,

@@ -112,55 +112,47 @@ class _NeedsMoreHistory extends StatelessWidget {
             top: 0,
             underStatusBar: false,
           ),
-          sliver: SliverList(
-            delegate: SliverChildBuilderDelegate(
-              (context, index) {
-                if (index == 0) {
-                  return EmptyState(
-                    icon: ElaraIcons.timeline,
-                    title: 'Not enough history yet',
-                    message: message,
-                  );
-                }
-                if (index == 1 && latest != null) {
-                  return Padding(
-                    padding: const EdgeInsets.only(top: ElaraSpacing.md),
-                    child: ElaraCard(
-                      child: Row(
-                        children: [
-                          Icon(
-                            ElaraIcons.recorded,
-                            size: 18,
-                            color: tokens.textSecondaryStrong,
-                          ),
-                          const SizedBox(width: ElaraSpacing.sm),
-                          Expanded(
-                            child: Text(
-                              'Last start recorded: '
-                              '${formatShortDate(latest.startDate)}',
-                              style: type.body(tokens.textPrimary),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                }
-                return Padding(
-                  padding: const EdgeInsets.only(
-                    top: ElaraSpacing.md,
-                  ),
-                  child: TextButton.icon(
-                    onPressed: () =>
-                        Navigator.of(context).push(
-                          PartnerGuideScreen.route(context),
+          sliver: SliverToBoxAdapter(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                EmptyState(
+                  icon: ElaraIcons.timeline,
+                  title: 'Not enough history yet',
+                  message: message,
+                ),
+                if (latest != null) ...[
+                  const SizedBox(height: ElaraSpacing.md),
+                  ElaraCard(
+                    child: Row(
+                      children: [
+                        Icon(
+                          ElaraIcons.recorded,
+                          size: 18,
+                          color: tokens.textSecondaryStrong,
                         ),
-                    icon: const Icon(ElaraIcons.care),
-                    label: const Text('Read the phase guide'),
+                        const SizedBox(width: ElaraSpacing.sm),
+                        Expanded(
+                          child: Text(
+                            'Last start recorded: '
+                            '${formatShortDate(latest.startDate)}',
+                            style: type.body(tokens.textPrimary),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                );
-              },
-              childCount: 3,
+                ],
+                const SizedBox(height: ElaraSpacing.md),
+                TextButton.icon(
+                  onPressed: () =>
+                      Navigator.of(context).push(
+                        PartnerGuideScreen.route(context),
+                      ),
+                  icon: const Icon(ElaraIcons.care),
+                  label: const Text('Read the phase guide'),
+                ),
+              ],
             ),
           ),
         ),
@@ -252,86 +244,58 @@ class _TodayContent extends StatelessWidget {
               top: 0,
               underStatusBar: false,
             ),
-            sliver: SliverList(
-              delegate: SliverChildBuilderDelegate(
-                (context, index) => _todaySection(
-                  context,
-                  index,
-                  tokens,
-                  type,
-                  result,
-                  phaseKey,
-                  phaseLabel,
-                  historyNotes,
-                  suggestions,
-                  general,
-                ),
-                childCount: 4,
+            sliver: SliverToBoxAdapter(
+              // Build every section eagerly so finders and tests see the
+              // full tree, not just what is on screen. The redesign's
+              // space-y-11: 44px between top-level sections.
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ElaraRise(
+                    child: ProtoHero(
+                      result: result,
+                      phaseKey: phaseKey,
+                      phaseLabel: phaseLabel,
+                      historyNotes: historyNotes,
+                      onInfo: result.unavailableReason == null
+                          ? null
+                          : () =>
+                              _showHowSure(context, result, phaseKey, phaseLabel),
+                    ),
+                  ),
+                  const SizedBox(height: ElaraSpacing.section),
+                  ElaraRise(
+                    child: ProtoWays(
+                      suggestions: suggestions,
+                      phaseKey: phaseKey,
+                      general: general,
+                      onOpenPhaseGuide: ElaraTheme.isCyclePhase(phaseKey)
+                          ? () => Navigator.of(context).push(
+                              PartnerGuideScreen.route(
+                                context,
+                                currentPhaseKey: phaseKey,
+                              ),
+                            )
+                          : null,
+                    ),
+                  ),
+                  const SizedBox(height: ElaraSpacing.section),
+                  ElaraRise(
+                    child: ProtoPeeks(result: result),
+                  ),
+                  const SizedBox(height: ElaraSpacing.section),
+                  Text(
+                    'Elara estimates from recorded history, not a '
+                    'medical measurement. For contraception, talk to a clinician.',
+                    style: type.caption(tokens.textSecondaryStrong),
+                    textAlign: TextAlign.center,
+                  ),
+                ],
               ),
             ),
           ),
         ],
       ),
-    );
-  }
-
-  Widget _todaySection(
-    BuildContext context,
-    int index,
-    ElaraTokens tokens,
-    ElaraTypography type,
-    ElaraResult result,
-    String phaseKey,
-    String phaseLabel,
-    List<HistoryNote> historyNotes,
-    List<CareSuggestion> suggestions,
-    List<CareSuggestion> general,
-  ) {
-    // The redesign's space-y-11: 44px between Today's top-level sections.
-    final hasTop = index > 0;
-    final body = switch (index) {
-      0 => ElaraRise(
-            child: ProtoHero(
-              result: result,
-              phaseKey: phaseKey,
-              phaseLabel: phaseLabel,
-              historyNotes: historyNotes,
-              onInfo: result.unavailableReason == null
-                  ? null
-                  : () =>
-                      _showHowSure(context, result, phaseKey, phaseLabel),
-            ),
-          ),
-      1 => ElaraRise(
-            child: ProtoWays(
-              suggestions: suggestions,
-              phaseKey: phaseKey,
-              general: general,
-              onOpenPhaseGuide: ElaraTheme.isCyclePhase(phaseKey)
-                  ? () => Navigator.of(context).push(
-                      PartnerGuideScreen.route(
-                        context,
-                        currentPhaseKey: phaseKey,
-                      ),
-                    )
-                  : null,
-            ),
-          ),
-      2 => ElaraRise(
-            child: ProtoPeeks(result: result),
-          ),
-      _ => Text(
-            'Elara estimates from the dates you record. For contraception, '
-            'talk to a clinician.',
-            style: type.caption(tokens.textSecondaryStrong),
-            textAlign: TextAlign.center,
-          ),
-    };
-    return Padding(
-      padding: hasTop
-          ? const EdgeInsets.only(top: ElaraSpacing.section)
-          : EdgeInsets.zero,
-      child: body,
     );
   }
 

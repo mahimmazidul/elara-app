@@ -21,9 +21,11 @@ class MedicalScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: tokens.bgPrimary,
       body: SafeArea(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: ElaraSpacing.readableWidth),
-          child: ListView(
+        child: LayoutBuilder(
+          builder: (context, constraints) => ConstrainedBox(
+            constraints: constraints
+                .copyWith(maxWidth: ElaraSpacing.readableWidth),
+            child: ListView(
             padding: ElaraSpacing.pageInsets(context, underStatusBar: false),
             children: [
               ElaraRise(
@@ -90,6 +92,7 @@ class MedicalScreen extends StatelessWidget {
               const SizedBox(height: ElaraSpacing.xxl),
             ],
           ),
+        ),
         ),
       ),
     );

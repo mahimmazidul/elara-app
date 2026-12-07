@@ -111,7 +111,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                 (value: '±${sd.toStringAsFixed(1)}', unit: 'days', label: steady),
                 (
                   value: result == null
-                      ? '—'
+                      ? '-'
                       : (result.confidence * 100).round().toString(),
                   unit: '%',
                   label: 'Forecast score',

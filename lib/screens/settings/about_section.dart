@@ -181,9 +181,13 @@ class AboutSection extends StatelessWidget {
               Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      'Check on start-up',
-                      style: type.bodyStrong(tokens.textPrimary, size: 15),
+                    child: GestureDetector(
+                      onTap: () =>
+                          settings.setUpdatesAutoCheck(!settings.updatesAutoCheck),
+                      child: Text(
+                        'Check on start-up',
+                        style: type.bodyStrong(tokens.textPrimary, size: 15),
+                      ),
                     ),
                   ),
                   const SizedBox(width: ElaraSpacing.md),

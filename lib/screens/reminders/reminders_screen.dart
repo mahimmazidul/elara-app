@@ -82,12 +82,29 @@ class RemindersScreen extends StatelessWidget {
               const SizedBox(height: ElaraSpacing.xl),
               if (all.isEmpty)
                 ElaraRise(
-                  child: EmptyState(
-                    icon: ElaraIcons.notification,
-                    title: 'Nothing planned yet',
-                    message:
-                        'Adding something is up to you. If you\u2019d rather not '
-                        'plan ahead, Elara works the same without it.',
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      EmptyState(
+                        icon: ElaraIcons.notification,
+                        title: 'Nothing planned yet',
+                        message:
+                            'Adding something is up to you. If you\u2019d rather not '
+                            'plan ahead, Elara works the same without it.',
+                      ),
+                      const SizedBox(height: ElaraSpacing.lg),
+                      ProtoButton(
+                        icon: ElaraIcons.plus,
+                        variant: ProtoButtonVariant.secondary,
+                        onPressed: () => CareReminderEditor.show(
+                          context,
+                          initialDate: DateTime.now().add(
+                            const Duration(days: 1),
+                          ),
+                        ),
+                        child: const Text('Plan something'),
+                      ),
+                    ],
                   ),
                 )
               else ...[
@@ -216,7 +233,7 @@ class _ReminderRow extends StatelessWidget {
               ],
               const SizedBox(height: 2),
               Text(
-                dateLabel,
+                '· $dateLabel',
                 style: context.type.caption(tokens.textSecondaryStrong),
               ),
             ],

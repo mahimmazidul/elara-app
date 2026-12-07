@@ -202,13 +202,15 @@ class _WayCard extends StatelessWidget {
                   color: isPhase ? tokens.phaseText(phaseKey) : tokens.textSecondaryStrong,
                 ),
                 const SizedBox(width: ElaraSpacing.xs),
-                Text(
-                  suggestion.basis.label,
-                  style: type.caption(
-                    isPhase
-                        ? tokens.phaseText(phaseKey)
-                        : tokens.textSecondaryStrong,
-                    size: 12,
+                Expanded(
+                  child: Text(
+                    suggestion.basis.label,
+                    style: type.caption(
+                      isPhase
+                          ? tokens.phaseText(phaseKey)
+                          : tokens.textSecondaryStrong,
+                      size: 12,
+                    ),
                   ),
                 ),
               ],

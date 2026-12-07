@@ -285,11 +285,17 @@ class ElaraContentWidth extends StatelessWidget {
   Widget build(BuildContext context) {
     return Align(
       alignment: alignment,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: maxWidth.isFinite ? maxWidth : double.infinity,
+      child: LayoutBuilder(
+        builder: (context, constraints) => ConstrainedBox(
+          // Preserve the incoming height bound while capping the width, so
+          // scrollables nested here receive a bounded height (a
+          // ConstrainedBox with only maxWidth would drop the height and make
+          // a CustomScrollView/ListView report "unbounded height").
+          constraints: constraints.copyWith(
+            maxWidth: maxWidth.isFinite ? maxWidth : double.infinity,
+          ),
+          child: child,
         ),
-        child: child,
       ),
     );
   }

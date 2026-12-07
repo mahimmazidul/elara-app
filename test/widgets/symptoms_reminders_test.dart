@@ -61,7 +61,11 @@ void main() {
           scrollBehavior: const NoOverscrollScrollBehavior(),
           home: Scaffold(
             body: SafeArea(
-              child: ListView(children: [screen]),
+              child: SizedBox(
+                height: 800,
+                width: double.infinity,
+                child: screen,
+              ),
             ),
           ),
         ),

@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../data/models/cycle_mode.dart';
-import '../../data/models/climate_snapshot.dart';
 import '../../providers/climate_provider.dart';
 import '../../providers/preferences_provider.dart';
 import '../../providers/settings_provider.dart';
@@ -72,19 +71,69 @@ class QuietToday extends StatelessWidget {
             top: 0,
             underStatusBar: false,
           ),
-          sliver: SliverList(
-            delegate: SliverChildBuilderDelegate(
-              (context, index) => _quietSection(
-                context,
-                index,
-                tokens,
-                type,
-                mode,
-                settings,
-                suggestions,
-                climate,
-              ),
-              childCount: 4,
+          sliver: SliverToBoxAdapter(
+            // Build every section eagerly so finders and tests see the
+            // full tree, not just what is on screen.
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _ModePanel(
+                  mode: mode,
+                  reason: settings.pauseReason,
+                  since: settings.pauseSince,
+                ),
+                const SizedBox(height: ElaraSpacing.section),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ElaraSection(
+                      title: 'Ways to help today',
+                      children: [
+                        CareSuggestions(
+                          suggestions: suggestions,
+                          phaseKey: 'unknown',
+                        ),
+                        const SizedBox(height: ElaraSpacing.lg),
+                        Text(
+                          'These come from what she\u2019s told you, what she\u2019s reported, '
+                          'and the weather. Where a phase would normally decide what to '
+                          'say, the app skips that part here.',
+                          style: type.caption(tokens.textSecondaryStrong),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: ElaraSpacing.xs),
+                    TextButton.icon(
+                      onPressed: () =>
+                          Navigator.of(context).push(
+                          PartnerGuideScreen.route(context),
+                        ),
+                      icon: const Icon(ElaraIcons.care),
+                      label: const Text('Read the phase guide'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: ElaraSpacing.section),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const DayNotes(),
+                    if (climate != null) ...[
+                      const SizedBox(height: ElaraSpacing.xl),
+                      ClimateStrip(snapshot: climate, phaseKey: 'unknown'),
+                    ],
+                    const SizedBox(height: ElaraSpacing.xl),
+                    LunarStrip(date: DateTime.now()),
+                  ],
+                ),
+                const SizedBox(height: ElaraSpacing.section),
+                Text(
+                  'Bleeding you log here is kept either way, and it\u2019s still there '
+                  'when prediction starts again.',
+                  style: type.caption(tokens.textSecondaryStrong),
+                  textAlign: TextAlign.center,
+                ),
+              ],
             ),
           ),
         ),
@@ -92,74 +141,6 @@ class QuietToday extends StatelessWidget {
     );
   }
 
-  Widget _quietSection(
-    BuildContext context,
-    int index,
-    ElaraTokens tokens,
-    ElaraTypography type,
-    CycleMode mode,
-    SettingsProvider settings,
-    List<CareSuggestion> suggestions,
-    ClimateSnapshot? climate,
-  ) {
-    final hasTop = index > 0;
-    final body = switch (index) {
-      0 => _ModePanel(
-            mode: mode,
-            reason: settings.pauseReason,
-            since: settings.pauseSince,
-          ),
-      1 => Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ElaraSection(
-                title: 'Ways to help today',
-                children: [
-                  CareSuggestions(suggestions: suggestions, phaseKey: 'unknown'),
-                  const SizedBox(height: ElaraSpacing.lg),
-                  Text(
-                    'These come from what she\u2019s told you, what she\u2019s reported, '
-                    'and the weather. Where a phase would normally decide what to '
-                    'say, the app skips that part here.',
-                    style: type.caption(tokens.textSecondaryStrong),
-                  ),
-                ],
-              ),
-              const SizedBox(height: ElaraSpacing.xs),
-              TextButton.icon(
-                onPressed: () =>
-                    Navigator.of(context).push(PartnerGuideScreen.route(context)),
-                icon: const Icon(ElaraIcons.care),
-                label: const Text('Read the phase guide'),
-              ),
-            ],
-          ),
-      2 => Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const DayNotes(),
-              if (climate != null) ...[
-                const SizedBox(height: ElaraSpacing.xl),
-                ClimateStrip(snapshot: climate, phaseKey: 'unknown'),
-              ],
-              const SizedBox(height: ElaraSpacing.xl),
-              LunarStrip(date: DateTime.now()),
-            ],
-          ),
-      _ => Text(
-            'Bleeding you log here is kept either way, and it\u2019s still there '
-            'when prediction starts again.',
-            style: type.caption(tokens.textSecondaryStrong),
-            textAlign: TextAlign.center,
-          ),
-    };
-    return Padding(
-      padding: hasTop
-          ? const EdgeInsets.only(top: ElaraSpacing.section)
-          : EdgeInsets.zero,
-      child: body,
-    );
-  }
 }
 
 class _ModePanel extends StatelessWidget {

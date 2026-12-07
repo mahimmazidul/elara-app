@@ -10,7 +10,6 @@ import '../../widgets/motion.dart';
 import '../../widgets/primitives.dart';
 import '../reminders/care_reminder_editor.dart';
 import '../symptoms/symptom_editor.dart';
-import '../symptoms/symptoms_screen.dart';
 
 class DayNotes extends StatelessWidget {
   const DayNotes({super.key});
@@ -43,10 +42,12 @@ class DayNotes extends StatelessWidget {
           ),
           ProtoButton(
             icon: ElaraIcons.disclosure,
-            variant: ProtoButtonVariant.ghost,
-            onPressed: () =>
-                Navigator.of(context).push(SymptomsScreen.route(context)),
-            child: const Text('Symptom log'),
+            variant: ProtoButtonVariant.secondary,
+            onPressed: () => CareReminderEditor.show(
+              context,
+              initialDate: today.add(const Duration(days: 1)),
+            ),
+            child: const Text('Plan something'),
           ),
         ],
       );

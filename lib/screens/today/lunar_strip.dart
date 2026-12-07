@@ -63,14 +63,15 @@ class _Pair extends StatelessWidget {
     final tokens = context.elara;
     final type = context.type;
     return Row(
-      mainAxisSize: MainAxisSize.min,
       children: [
         Text(
           label,
           style: type.caption(tokens.textSecondaryStrong, size: 12),
         ),
         const SizedBox(width: ElaraSpacing.xs),
-        Text(value, style: type.label(tokens.textPrimary, size: 12)),
+        Expanded(
+          child: Text(value, style: type.label(tokens.textPrimary, size: 12)),
+        ),
       ],
     );
   }
