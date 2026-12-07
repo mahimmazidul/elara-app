@@ -44,21 +44,24 @@ void main() {
 
   group('the named phase is stable across the whole cycle', () {
     test('every day of a decade names a phase, and neighbouring days agree', () {
-      var previous = MoonPhase.forDate(DateTime.utc(2025, 1, 1, 12));
+      final epoch = DateTime.utc(2025, 1, 1, 12);
+      var previous = MoonPhase.forDate(epoch.subtract(const Duration(days: 1)));
       for (var d = 0; d < 3650; d++) {
-        final date = DateTime.utc(2025, 1, 1, 12).add(Duration(days: d));
+        final date = epoch.add(Duration(days: d));
         final phase = MoonPhase.forDate(date);
         expect(phase.phaseFraction, inInclusiveRange(0.0, 1.0));
         expect(phase.name, isNotEmpty);
 
-        // The fraction advances by roughly 1/29.53 a day. A jump of more than
-        // 0.1 (other than the new-moon wrap) means the series went unstable.
+        // The fraction advances by a mean of 1/29.53 a day, but the Moon's
+        // elongation rate genuinely varies: the series produces daily steps
+        // between about 0.030 and 0.040. Anything outside that, once the
+        // new-moon wrap is unwound, means the series went unstable.
         var step = phase.phaseFraction - previous.phaseFraction;
         if (step < -0.5) step += 1;
         if (step > 0.5) step -= 1;
         expect(
           step,
-          closeTo(1 / 29.530588853, 0.02),
+          inInclusiveRange(0.028, 0.042),
           reason: 'unnatural jump on ${date.toIso8601String()}',
         );
         previous = phase;
@@ -80,8 +83,11 @@ void main() {
     test('waxing means lit on the right, waning on the left', () {
       // fraction < 0.5 is waxing, and the glyph draws its lit limb on the right
       // for waxing and mirrors it for waning. Guards the MoonGlyph contract.
-      expect(MoonPhase.forDate(DateTime.utc(2026, 1, 1, 12)).isWaxing,
-          isNot(MoonPhase.forDate(DateTime.utc(2025, 12, 20, 12)).isWaxing));
+      // 2026-06-20 sits at f=0.202 (waxing); 2026-03-03 sits at f=0.5005,
+      // just past full, so it is waning. Same lunation is not required — only
+      // that one reads waxing and the other waning.
+      expect(MoonPhase.forDate(DateTime.utc(2026, 6, 20, 12)).isWaxing, isTrue);
+      expect(MoonPhase.forDate(DateTime.utc(2026, 3, 3, 12)).isWaxing, isFalse);
     });
   });
 }
