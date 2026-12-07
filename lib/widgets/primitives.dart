@@ -696,8 +696,8 @@ class DashedRoundedRectPainter extends CustomPainter {
   DashedRoundedRectPainter({
     required this.color,
     required this.radius,
-    this.dash = 4,
-    this.gap = 4,
+    this.dash = 3,
+    this.gap = 2.5,
     this.strokeWidth = 1.5,
   });
 

@@ -149,7 +149,12 @@ class _CalendarScreenState extends State<CalendarScreen> {
           child: LayoutBuilder(
             builder: (context, constraints) {
               final scale = MediaQuery.textScalerOf(context).scale(1);
-              final stacked = scale > 1.35 || constraints.maxWidth < 320;
+              // Only genuinely inaccessible layouts stack. The action's own
+              // padding is 16px a side, so at 390pt there is ~186pt left for a
+              // 40px serif title and ~172pt for the pill; that fits, and the
+              // prototype keeps them on one row. Stacking too eagerly made the
+              // normal render differ from the reference it is meant to match.
+              final stacked = scale > 1.35 || constraints.maxWidth < 300;
               final heading = Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
