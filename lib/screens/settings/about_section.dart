@@ -277,30 +277,38 @@ class _DetailRow extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: 68),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 17),
-        child: Row(
-          children: [
-            Expanded(
-              flex: 3,
-              child: Text(
-                label,
-                style: type.body(tokens.textPrimary, size: 17),
-              ),
-            ),
-            const SizedBox(width: ElaraSpacing.md),
-            Flexible(
-              flex: 4,
-              child: Text(
-                value,
-                textAlign: TextAlign.end,
-                // Wraps rather than truncates. The prototype lets a long value
-                // take a second line, and that is better than cutting it: the
-                // developer's name and the Typefaces line both ellipsised at
-                // "…" mid-word, which loses the information the row exists to
-                // give. The row grows to fit, as it does on the web.
-                style: type.body(tokens.textSecondaryStrong, size: 15),
-              ),
-            ),
-          ],
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            // The prototype gives the title flex-1 and lets the value take
+            // what it needs, shrinking only if it must. A fixed flex split
+            // instead reserved 4/7 for the value, which wrapped "Hind Siliguri
+            // · Newsreader" onto two lines when it fits on one.
+            return Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    label,
+                    style: type.body(tokens.textPrimary, size: 17),
+                  ),
+                ),
+                const SizedBox(width: ElaraSpacing.md),
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: constraints.maxWidth * 0.62,
+                  ),
+                  child: Text(
+                    value,
+                    textAlign: TextAlign.end,
+                    // Wraps rather than truncates when it genuinely does not
+                    // fit: the prototype lets a long value take a second line.
+                    // Ellipsising cut "Md. Mazidul Islam Mahim" mid-word, and
+                    // the row exists to show that name.
+                    style: type.body(tokens.textSecondaryStrong, size: 15),
+                  ),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );
