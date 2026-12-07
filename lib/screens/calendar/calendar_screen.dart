@@ -43,8 +43,17 @@ class _CalendarScreenState extends State<CalendarScreen> {
   }
 
   void _shiftMonth(int delta) {
+    final next = DateTime(_visibleMonth.year, _visibleMonth.month + delta);
     setState(() {
-      _visibleMonth = DateTime(_visibleMonth.year, _visibleMonth.month + delta);
+      _visibleMonth = next;
+      // Keep the day panel and the grid in step with the month on screen.
+      // Without this, stepping back to November left the panel reporting
+      // "30 November" while the grid still highlighted the old selection, and
+      // the phase colours on the panel described a different month from the
+      // cells above it.
+      if (next.year != _selected.year || next.month != _selected.month) {
+        _selected = DateTime(next.year, next.month, 1);
+      }
     });
   }
 

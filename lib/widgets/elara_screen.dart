@@ -79,7 +79,14 @@ class _ElaraScreenState extends State<ElaraScreen> {
             ? _controller.offset.toDouble()
             : 0.0;
         final opacity = _barOpacity(offset);
-        return Stack(
+        // A pushed route is a bare `PageRouteBuilder` (see `elara_route.dart`),
+        // which is not a Scaffold, so without this the page painted straight
+        // onto the window background: near-black in the light theme, with the
+        // title and body copy almost invisible. Every other pushed page goes
+        // through `SubPage`, which does wrap in a Scaffold; this one did not.
+        return Scaffold(
+          backgroundColor: tokens.bgPrimary,
+          body: Stack(
           children: [
             // The scrollable content.
             CustomScrollView(
@@ -199,7 +206,8 @@ class _ElaraScreenState extends State<ElaraScreen> {
                   ),
                 ),
               ),
-          ],
+            ],
+          ),
         );
       },
     );

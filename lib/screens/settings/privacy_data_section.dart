@@ -98,6 +98,34 @@ class _PrivacyDataSectionState extends State<PrivacyDataSection> {
         ),
         const SizedBox(height: ElaraSpacing.lg),
 
+        // -- What leaves this phone --------------------------------------------
+        // The prototype's whole argument for the page is this pair of rows:
+        // the one network call the app makes, and the promise that the cycle
+        // data is never in it. The port was missing the section entirely, so
+        // the page listed a consent record, a toggle and a backup button and
+        // never actually said what leaves the device.
+        ElaraRise(
+          child: ProtoGroup(
+            label: 'What leaves this phone',
+            footer: 'Nothing else. No account, no analytics, no advertising '
+                'identifiers.',
+            children: [
+              _PrivacyRow(
+                icon: ElaraIcons.weather,
+                title: 'A weather forecast for ${_district(context)}',
+                subtitle: 'Sent to Open-Meteo with the district\u2019s '
+                    'coordinates, nothing about her.',
+              ),
+              _PrivacyRow(
+                icon: ElaraIcons.privacy,
+                title: 'Cycle dates, notes, symptoms',
+                subtitle: 'Never. They stay here.',
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: ElaraSpacing.lg),
+
         // -- Notification privacy ---------------------------------------------
         ElaraRise(
           child: ProtoGroup(
@@ -154,7 +182,9 @@ class _PrivacyDataSectionState extends State<PrivacyDataSection> {
                   Expanded(
                     child: ProtoButton(
                       icon: ElaraIcons.download,
-                      variant: ProtoButtonVariant.primary,
+                      // The prototype's `<Button variant="phase">`: the
+                      // export action takes the phase colour, not ink.
+                      variant: ProtoButtonVariant.phase,
                       onPressed: _working || cycles.isEmpty
                           ? null
                           : () => _export(context),
@@ -373,6 +403,53 @@ class _PrivacyDataSectionState extends State<PrivacyDataSection> {
     final day = date.day.toString().padLeft(2, '0');
     return '${date.year}-$month-$day';
   }
+}
+
+/// One line of "what leaves this phone": an icon, a claim, and the detail.
+class _PrivacyRow extends StatelessWidget {
+  const _PrivacyRow({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.elara;
+    final type = context.type;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Icon(icon, size: 20, color: tokens.textSecondaryStrong),
+        ),
+        const SizedBox(width: ElaraSpacing.md),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: type.bodyStrong(tokens.textPrimary, size: 16)),
+              const SizedBox(height: 2),
+              Text(subtitle, style: type.caption(tokens.textSecondaryStrong)),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The district the weather row names, matching the prototype's
+/// `loc.label.split(",")[0]`.
+String _district(BuildContext context) {
+  final label = context.watch<SettingsProvider>().locationLabel;
+  if (label.isEmpty) return 'your district';
+  return label.split(',').first;
 }
 
 class _PassphraseDialog extends StatefulWidget {

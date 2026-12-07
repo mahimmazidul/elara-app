@@ -47,14 +47,24 @@ class ProtoHero extends StatelessWidget {
     // the container (as before) shrank the Stack to the padding box, leaving
     // the gradient, grain and orbit rings 24px short of the edge — which read
     // as a pale frame inside a shadowed slab.
+    // `Clip.antiAlias` on a Container only clips when the decoration itself
+    // paints something to clip: this one carries a shadow and no colour, so
+    // the child Stack was never clipped and the hero rendered with four
+    // perfectly square corners — measured, not guessed: the left edge sits at
+    // the same x for the first 56px below the panel's top.
+    //
+    // An explicit ClipRRect outside a shadow-painting DecoratedBox is the
+    // arrangement that actually rounds it.
+    final radius = BorderRadius.circular(ElaraRadii.hero);
     return Container(
       width: double.infinity,
-      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(ElaraRadii.hero),
+        borderRadius: radius,
         boxShadow: ElaraShadows.lift,
       ),
-      child: Stack(
+      child: ClipRRect(
+        borderRadius: radius,
+        child: Stack(
         children: [
           // The prototype's HERO_BG: a lit radial highlight at the top fading
           // into a deep linear gradient, painted as one lacquered surface.
@@ -291,6 +301,7 @@ class ProtoHero extends StatelessWidget {
             },
           ),
         ],
+        ),
       ),
     );
   }

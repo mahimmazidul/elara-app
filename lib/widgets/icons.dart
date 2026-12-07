@@ -107,6 +107,12 @@ class ElaraIcons {
 
   static const IconData moon = Icons.nightlight_outlined;
 
+  /// A tablet/capsule: the hormonal-contraception choice.
+  static const IconData pill = Icons.medication_outlined;
+
+  /// Two bars: pause the forecast.
+  static const IconData pause = Icons.pause_rounded;
+
   static const IconData plus = Icons.add_rounded;
 
   static const IconData more = Icons.more_horiz_rounded;

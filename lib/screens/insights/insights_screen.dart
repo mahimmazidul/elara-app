@@ -61,17 +61,31 @@ class _InsightsScreenState extends State<InsightsScreen> {
     final sd = InsightsStats.sampleSd(lengths);
     final steady = sd < 1.5 ? 'Steady' : sd < 3.5 ? 'Fairly regular' : 'Irregular';
 
+    // The chart tints itself with today's phase, so open Insights in the
+    // luteal phase and the band is amber rather than green.
+    final todayPhase = result == null
+        ? 'follicular'
+        : phaseKeyOf(result.phaseOrUnknown);
+
+    // `completedLengths` runs oldest to newest, so the chart reads
+    // left-to-right in time and needs no reversal. The prototype labels the
+    // first n-1 starts (`starts[idx]` with `idx = len - 1 - (n - i)`), because
+    // the month a cycle *began* is the one preceding the interval that closed
+    // it. Pairing each length with its own start month instead shifted every
+    // label one month late.
+    final n = lengths.length;
+    final firstStart = cycles.cycles.isNotEmpty
+        ? cycles.cycles.length - n
+        : -1;
     final items = [
-      for (var i = 0; i < lengths.length; i++)
-        (label:
-            _monthShort(
-                cycles.cycles.isNotEmpty
-                    ? dateOnly(
-                        cycles.cycles[cycles.cycles.length - lengths.length + i]
-                            .startDate)
-                    : DateTime.now()),
-            days: lengths[i]),
-    ].reversed.toList();
+      for (var i = 0; i < n; i++)
+        (
+          label: firstStart >= 0
+              ? _monthShort(dateOnly(cycles.cycles[firstStart + i].startDate))
+              : _monthShort(DateTime.now()),
+          days: lengths[i],
+        ),
+    ];
 
     // The estimators from the contributing engines, with the fused answer.
     final estimators = result == null
@@ -95,7 +109,11 @@ class _InsightsScreenState extends State<InsightsScreen> {
       child: ListView(
         padding: ElaraSpacing.pageInsets(context),
         children: [
-          Text('Insights', style: type.headline(tokens.textPrimary, size: 28)),
+          // The prototype's Screen title: display serif, 40px.
+          Text(
+            'Insights',
+            style: type.display(tokens.textPrimary, size: 40),
+          ),
           const SizedBox(height: ElaraSpacing.xxs),
           Text(
             'What the last few cycles actually did.',
@@ -133,7 +151,15 @@ class _InsightsScreenState extends State<InsightsScreen> {
                       'average and the shaded band is one standard deviation. A '
                       'steady cycle sits tight around the line.',
                 ),
-                child: LengthChart(items: items, mean: mean, sd: sd),
+                // `color-mix(in oklab, var(--phase) 16%, transparent)`:
+                // the band and the dots take today's phase colour, so the
+                // chart changes with the cycle instead of always being green.
+                child: LengthChart(
+                  items: items,
+                  mean: mean,
+                  sd: sd,
+                  phase: todayPhase,
+                ),
               ),
           ),
 
