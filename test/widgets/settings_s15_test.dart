@@ -119,7 +119,7 @@ void main() {
     await pump(tester, const NotificationsPage());
 
     expect(tester.takeException(), isNull);
-    expect(find.text('Reminders'), findsOneWidget);
+    expect(find.text('REMINDERS'), findsOneWidget);
     expect(find.text('Enable notifications'), findsOneWidget);
     expect(find.text('Daily briefing'), findsOneWidget);
     expect(find.text('PMS warning'), findsOneWidget);
@@ -151,7 +151,7 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.text('Theme'), findsOneWidget);
-    expect(find.text('Mode'), findsOneWidget);
+    expect(find.text('MODE'), findsOneWidget);
     expect(find.text('System'), findsOneWidget);
     expect(find.text('Light'), findsOneWidget);
     expect(find.text('Dark'), findsOneWidget);

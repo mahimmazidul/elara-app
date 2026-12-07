@@ -177,6 +177,15 @@ void main() {
       'assets/fonts/HindSiliguri-SemiBold.ttf',
       'assets/fonts/HindSiliguri-Bold.ttf',
     ]);
+    // The display serif the theme draws every big number, heading and
+    // countdown in. Without it the headless render has no font for those
+    // glyphs and the numbers render as solid boxes.
+    await _loadFont('Newsreader', [
+      'assets/fonts/Newsreader-Regular.ttf',
+      'assets/fonts/Newsreader-Medium.ttf',
+      'assets/fonts/Newsreader-SemiBold.ttf',
+      'assets/fonts/Newsreader-Bold.ttf',
+    ]);
     // The incumbent family, kept only so that the font comparison can still
     // render the screens in it. The app does not ship it.
     await _loadFont('DM Sans', [

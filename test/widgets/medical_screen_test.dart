@@ -49,10 +49,13 @@ void main() {
       for (final topic in medicalTopics) {
         expect(find.text(topic.title), findsOneWidget);
       }
-      // The sources-checked footer sits at the bottom of the list, so scroll
-      // down to force ListView to build it before searching.
-      await tester.drag(find.byType(ListView), const Offset(0, -400));
-      await tester.pumpAndSettle();
+      // The sources-checked footer sits at the bottom of the list. ListView
+      // lazy-builds only visible children, so scroll well past the fold to
+      // force the deep content to build before searching.
+      for (var i = 0; i < 4; i++) {
+        await tester.drag(find.byType(ListView), const Offset(0, -500));
+        await tester.pumpAndSettle();
+      }
       expect(
         find.textContaining('Sources checked $medicalSourcesChecked'),
         findsOneWidget,

@@ -220,6 +220,7 @@ IconData _resolve(String name) {
     'Icons.radio_button_unchecked': Icons.radio_button_unchecked,
     'Icons.radio_button_checked_rounded': Icons.radio_button_checked_rounded,
     'Icons.radio_button_unchecked_rounded': Icons.radio_button_unchecked_rounded,
+    'Icons.sticky_note_2_outlined': Icons.sticky_note_2_outlined,
   };
   final icon = known[name];
   if (icon == null) {
