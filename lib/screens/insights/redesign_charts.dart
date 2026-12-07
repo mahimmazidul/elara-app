@@ -138,7 +138,7 @@ class _LengthPainter extends CustomPainter {
     final label = TextPainter(
       text: TextSpan(
         text: mean.toStringAsFixed(1),
-        style: TextStyle(color: ink3, fontSize: 11, fontWeight: FontWeight.w600),
+        style: _labelStyle(ink3, 11, FontWeight.w600),
       ),
       textDirection: TextDirection.ltr,
     )..layout();
@@ -159,7 +159,7 @@ class _LengthPainter extends CustomPainter {
       final vt = TextPainter(
         text: TextSpan(
           text: '${item.days}',
-          style: TextStyle(color: ink, fontSize: 12.5, fontWeight: FontWeight.w600),
+          style: _labelStyle(ink, 12.5, FontWeight.w600),
         ),
         textDirection: TextDirection.ltr,
       )..layout();
@@ -169,7 +169,7 @@ class _LengthPainter extends CustomPainter {
       final lt = TextPainter(
         text: TextSpan(
           text: item.label,
-          style: TextStyle(color: ink3, fontSize: 11.5),
+          style: _labelStyle(ink3, 11.5),
         ),
         textDirection: TextDirection.ltr,
       )..layout();
@@ -443,25 +443,25 @@ class _HeatPainter extends CustomPainter {
     }
     // Axis labels.
     final hiT = TextPainter(
-      text: TextSpan(text: '$hi°', style: TextStyle(color: ink3, fontSize: 10.5)),
+      text: TextSpan(text: '$hi°', style: _labelStyle(ink3, 10.5)),
       textDirection: TextDirection.ltr,
     )..layout();
     hiT.paint(canvas, Offset(_hw - _hRight + 6, _hTop + 8 - 10));
     hiT.dispose();
     final loT = TextPainter(
-      text: TextSpan(text: '$lo°', style: TextStyle(color: ink3, fontSize: 10.5)),
+      text: TextSpan(text: '$lo°', style: _labelStyle(ink3, 10.5)),
       textDirection: TextDirection.ltr,
     )..layout();
     loT.paint(canvas, Offset(_hw - _hRight + 6, _hh - _hBottom - 10));
     loT.dispose();
     final firstLabel = TextPainter(
-      text: TextSpan(text: _fmtDM(history.first.date), style: TextStyle(color: ink3, fontSize: 11.5)),
+      text: TextSpan(text: _fmtDM(history.first.date), style: _labelStyle(ink3, 11.5)),
       textDirection: TextDirection.ltr,
     )..layout();
     firstLabel.paint(canvas, Offset(_hLeft, _hh - 6 - 10));
     firstLabel.dispose();
     final todayLabel = TextPainter(
-      text: TextSpan(text: 'Today', style: TextStyle(color: ink3, fontSize: 11.5)),
+      text: TextSpan(text: 'Today', style: _labelStyle(ink3, 11.5)),
       textDirection: TextDirection.ltr,
     )..layout();
     todayLabel.paint(canvas, Offset(_hw - _hRight - todayLabel.width, _hh - 6 - 10));
@@ -486,4 +486,23 @@ class _HeatPainter extends CustomPainter {
       old.todayKey != todayKey ||
       old.scale != scale ||
       old.ink != ink;
+}
+
+/// A `TextSpan` style for text drawn inside a `CustomPainter`.
+///
+/// These painters lay text out by hand, so they get a bare `TextStyle` rather
+/// than the theme's `ElaraTypography`. A bare `TextStyle` has no `fontFamily`,
+/// so it falls back to the platform default — in the headless screenshot
+/// renderer that is the test font, which draws every glyph as a filled box.
+/// The chart axis labels and value callouts were rendering as black squares
+/// for exactly this reason.
+TextStyle _labelStyle(Color color, double size, [FontWeight weight = FontWeight.w500]) {
+  return TextStyle(
+    fontFamily: ElaraTypography.activeFamily,
+    fontFamilyFallback: ElaraTypography.activeFallbacks,
+    fontWeight: weight,
+    fontSize: size,
+    color: color,
+    fontFeatures: ElaraTypography.tabularFigures,
+  );
 }

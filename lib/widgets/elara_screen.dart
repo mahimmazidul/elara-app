@@ -105,7 +105,12 @@ class _ElaraScreenState extends State<ElaraScreen> {
                           ],
                           Text(
                             widget.title,
-                            style: type.headline(
+                            // The prototype's large title is `display` — the
+                            // Newsreader serif at 40px (32px for long titles),
+                            // `font-medium`, leading 1.06. `headline` is the
+                            // sans, which made every screen title look like a
+                            // different app next to the reference.
+                            style: type.displayHeading(
                               tokens.textPrimary,
                               size: widget.title.length > 24 ? 32 : 40,
                             ),
@@ -161,7 +166,7 @@ class _ElaraScreenState extends State<ElaraScreen> {
                     child: Center(
                       child: Text(
                         widget.title,
-                        style: type.title(tokens.textPrimary),
+                        style: type.display(tokens.textPrimary, size: 18),
                       ),
                     ),
                   ),
