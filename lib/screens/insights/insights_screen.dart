@@ -125,7 +125,12 @@ class _InsightsScreenState extends State<InsightsScreen> {
           const SizedBox(height: ElaraSpacing.xl),
 
           // 3-up stat card.
+          // The prototype is `<Rise i={0}> … <Rise i={3}>` on this screen
+          // (`.rise { animation-delay: calc(var(--i) * 60ms) }`). Every block
+          // here was left at the default index, so the four cards rose on the
+          // same beat and the screen had no entrance cascade at all.
           ElaraRise(
+            index: 0,
             child: _StatCard(
               entries: [
                 (value: mean.toStringAsFixed(1), unit: 'days', label: 'Average cycle'),
@@ -145,7 +150,8 @@ class _InsightsScreenState extends State<InsightsScreen> {
 
           // Cycle length chart.
           ElaraRise(
-              child: _ChartCard(
+            index: 1,
+            child: _ChartCard(
                 eyebrow: 'Cycle length',
                 headline: _headline(mean, sd, lengths),
                 foot: _Disclosure(
@@ -171,6 +177,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
 
           // The estimate.
           ElaraRise(
+            index: 2,
             child: result == null
                 ? _ChartCard(
                     eyebrow: 'The estimate',
@@ -236,7 +243,8 @@ class _InsightsScreenState extends State<InsightsScreen> {
 
           // Heat chart.
           ElaraRise(
-              child: _ChartCard(
+            index: 3,
+            child: _ChartCard(
                 eyebrow: 'Around her',
                 headline: points.isEmpty
                     ? 'No weather recorded yet.'
