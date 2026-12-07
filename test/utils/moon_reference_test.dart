@@ -29,7 +29,7 @@ void main() {
     };
 
     cases.forEach((key, expected) {
-      test('$key', () {
+      test(key, () {
         final parts = key.split('-').map(int.parse).toList();
         final phase =
             MoonPhase.forDate(DateTime.utc(parts[0], parts[1], parts[2], 12));
