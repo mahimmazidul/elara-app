@@ -51,6 +51,16 @@ class AboutSection extends StatelessWidget {
                 label: 'Typefaces',
                 value: 'Hind Siliguri \u00b7 Newsreader',
               ),
+            ],
+          ),
+        ),
+        const SizedBox(height: ElaraSpacing.lg),
+
+        // -- Links ------------------------------------------------------------
+        ElaraRise(
+          child: ProtoGroup(
+            label: 'Find it',
+            children: [
               _LinkRow(
                 label: 'Source code',
                 icon: ElaraIcons.github,
