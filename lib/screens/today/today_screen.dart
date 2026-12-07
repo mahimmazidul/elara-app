@@ -236,18 +236,23 @@ class _TodayContent extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // The prototype's Screen header puts the date in the
+                    // `eyebrow` slot *above* the title ("Monday, 7 December
+                    // 2026"), not as a subtitle below it. Rendered the wrong
+                    // way round, the first thing on the home screen read as a
+                    // caption to the title rather than as the day.
+                    Text(
+                      formatLongDate(now),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: type.overline(tokens.textSecondaryStrong),
+                    ),
+                    const SizedBox(height: 6),
                     Text(
                       'Today',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: type.displayHeading(tokens.textPrimary, size: 40),
-                    ),
-                    const SizedBox(height: ElaraSpacing.xs),
-                    Text(
-                      formatLongDate(now),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: type.caption(tokens.textSecondaryStrong),
                     ),
                   ],
                 ),

@@ -631,10 +631,13 @@ void main() {
     final graph = await buildGraph(tester);
     await pumpApp(tester, graph);
 
-    // Far enough that the guidance section starts at the top of the frame, and
-    // no further: -225 clips the section heading by four pixels, and dragging to
-    // the end leaves dead space below the last line.
-    await tester.dragFrom(const Offset(195, 500), const Offset(0, -215));
+    // Far enough that the guidance section is fully in frame with the hero
+    // still visible above it. This used to drag -215, which scrolled the hero's
+    // rounded top corners up under the pinned app bar and clipped them square —
+    // so the committed shot of the guidance section looked like a broken hero
+    // rather than like a scrolled page. The point of this screenshot is the
+    // guidance, and it is fully readable at a smaller offset.
+    await tester.dragFrom(const Offset(195, 500), const Offset(0, -120));
     await settle(tester);
     await capture(tester, 'today-action');
   });
@@ -647,7 +650,7 @@ void main() {
     final graph = await buildGraph(tester);
     await pumpApp(tester, graph, dark: true);
 
-    await tester.dragFrom(const Offset(195, 500), const Offset(0, -215));
+    await tester.dragFrom(const Offset(195, 500), const Offset(0, -120));
     await settle(tester);
     await capture(tester, 'today-action-dark');
   });
