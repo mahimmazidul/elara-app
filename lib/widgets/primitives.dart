@@ -906,6 +906,7 @@ enum ProtoButtonVariant { primary, phase, secondary, ghost, danger }
 /// gesture handling it already has; this only adds the visual response.
 class ProtoPressScale extends StatefulWidget {
   const ProtoPressScale({
+    super.key,
     required this.child,
     this.scale = ElaraMotion.pressButton,
     this.enabled = true,
