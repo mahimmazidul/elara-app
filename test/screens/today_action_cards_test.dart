@@ -271,9 +271,9 @@ void main() {
       // dial is painted in the panel's ink rather than the page's.
       expect(tester.widget<PhaseDial>(find.byType(PhaseDial)).onHero, isTrue);
 
-      // The ways Row is below the fold inside the CustomScrollView; scroll
-      // it into view so the PageView is on screen and its swipe is hit-testable.
-      await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -800));
+      // The ways Row is below the fold inside the CustomScrollView; bring the
+      // PageView on screen so its swipe is hit-testable.
+      await tester.ensureVisible(find.byType(PageView).first);
       await tester.pumpAndSettle();
 
       // The ways are a swipeable row, so the phase-derived "Take dinner"
