@@ -68,11 +68,12 @@ class _InsightsScreenState extends State<InsightsScreen> {
         : phaseKeyOf(result.phaseOrUnknown);
 
     // `completedLengths` runs oldest to newest, so the chart reads
-    // left-to-right in time and needs no reversal. The prototype labels the
-    // first n-1 starts (`starts[idx]` with `idx = len - 1 - (n - i)`), because
-    // the month a cycle *began* is the one preceding the interval that closed
-    // it. Pairing each length with its own start month instead shifted every
-    // label one month late.
+    // left-to-right in time and needs no reversal. The prototype labels each
+    // length with `starts[len - 1 - (n - i)]` — that is `firstStart + i - 1`,
+    // the start *before* the one the interval closed on. Using
+    // `firstStart + i` (each length's own start) put every label one month
+    // late: the reference's four dots over 28/29/29/30 read Aug Sep Sep Oct,
+    // and the same data read Sep Sep Oct Nov here.
     final n = lengths.length;
     final firstStart = cycles.cycles.isNotEmpty
         ? cycles.cycles.length - n
@@ -80,8 +81,10 @@ class _InsightsScreenState extends State<InsightsScreen> {
     final items = [
       for (var i = 0; i < n; i++)
         (
-          label: firstStart >= 0
-              ? _monthShort(dateOnly(cycles.cycles[firstStart + i].startDate))
+          label: firstStart + i - 1 >= 0
+              ? _monthShort(
+                  dateOnly(cycles.cycles[firstStart + i - 1].startDate),
+                )
               : _monthShort(DateTime.now()),
           days: lengths[i],
         ),
@@ -145,7 +148,8 @@ class _InsightsScreenState extends State<InsightsScreen> {
               child: _ChartCard(
                 eyebrow: 'Cycle length',
                 headline: _headline(mean, sd, lengths),
-                foot: const _Disclosure(
+                foot: _Disclosure(
+                  phase: todayPhase,
                   title: 'How to read this',
                   body: 'Each dot is one completed cycle. The dashed line is the '
                       'average and the shaded band is one standard deviation. A '
@@ -196,6 +200,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                         ),
                         const SizedBox(height: ElaraSpacing.md),
                         _Disclosure(
+                          phase: todayPhase,
                           title: 'How the prediction was made',
                           body: 'Three estimators run on the recorded starts and '
                               'their average is rounded to a whole day. The '
@@ -238,6 +243,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                     : 'Heat index is '
                             '${points.last.heatIndex.toStringAsFixed(0)}°C today.',
                 foot: _Disclosure(
+                  phase: todayPhase,
                   title: 'Why heat, and why with phases',
                   body: 'Heat index rather than air temperature, because it is '
                       'what the body feels with humidity. The phases are drawn '
@@ -320,15 +326,14 @@ class _StatCard extends StatelessWidget {
     final tokens = context.elara;
     final type = context.type;
     return Container(
+      // `grid grid-cols-3 divide-x divide-line rounded-[32px] bg-card py-6
+      // shadow-card` — 32px, not the 28px group radius, and no ring: the
+      // shadow's own 1px spread already draws the hairline.
       padding: const EdgeInsets.symmetric(vertical: ElaraSpacing.xl),
       decoration: BoxDecoration(
         color: tokens.bgCard,
-        borderRadius: BorderRadius.circular(ElaraRadii.card),
+        borderRadius: BorderRadius.circular(32),
         boxShadow: ElaraShadows.card,
-        border: Border.all(
-          color: tokens.divider,
-          width: 1,
-        ),
       ),
       child: Row(
         children: _statColumns(entries, tokens, type),
@@ -345,14 +350,24 @@ class _StatCard extends StatelessWidget {
       cols.add(Expanded(
         child: Column(
           children: [
-            Text(
-              entries[i].value,
-              style: type.displayNumber(tokens.textPrimary, size: 34),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              entries[i].unit,
-              style: type.caption(tokens.textSecondaryStrong, size: 13),
+            // The prototype puts the unit on the number's own baseline
+            // (`{s.v}<span className="ml-0.5 text-[16px]">{s.u}</span>`).
+            // Stacking it underneath turned "29.0 days" into two centred
+            // lines and left "88 %" reading as a percentage of nothing.
+            Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: entries[i].value,
+                    style: type.displayNumber(tokens.textPrimary, size: 34),
+                  ),
+                  TextSpan(
+                    text: ' ${entries[i].unit}',
+                    style: type.caption(tokens.textSecondaryStrong, size: 16),
+                  ),
+                ],
+              ),
+              textAlign: TextAlign.center,
             ),
             const SizedBox(height: ElaraSpacing.sm),
             Text(
@@ -421,13 +436,19 @@ class _ChartCard extends StatelessWidget {
 }
 
 class _Disclosure extends StatelessWidget {
-  const _Disclosure({required this.title, required this.body});
+  const _Disclosure({required this.title, required this.body, required this.phase});
   final String title;
   final String body;
+
+  /// The chart's phase, so "How to read this" is the same colour as the band
+  /// it explains rather than always follicular green.
+  final String phase;
   @override
   Widget build(BuildContext context) {
     return ProtoDisclosure(
       title: title,
+      initiallyOpen: false,
+      color: context.elara.phaseText(phase),
       child: body,
     );
   }

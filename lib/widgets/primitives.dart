@@ -1175,10 +1175,25 @@ class ProtoBadge extends StatelessWidget {
 /// The prototype's `Disclosure`: an expandable block whose title row is
 /// always there and whose body slides open, with a chevron that turns.
 class ProtoDisclosure extends StatefulWidget {
-  const ProtoDisclosure({super.key, required this.title, required this.child});
+  const ProtoDisclosure({
+    super.key,
+    required this.title,
+    required this.child,
+    this.initiallyOpen = false,
+    this.color,
+  });
 
   final String title;
   final String child;
+
+  /// The prototype's `Disclosure` starts closed (`useState(false)`). Insights
+  /// used to open it, which put a paragraph of method text above the fold of
+  /// the chart card; About wants it the other way round, so it is a flag.
+  final bool initiallyOpen;
+
+  /// The label colour. The prototype paints it `text-phase-ink`; Insights
+  /// should use the chart's phase, so this stays optional.
+  final Color? color;
 
   @override
   State<ProtoDisclosure> createState() => _ProtoDisclosureState();
@@ -1187,7 +1202,7 @@ class ProtoDisclosure extends StatefulWidget {
 class _ProtoDisclosureState extends State<ProtoDisclosure>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
-  bool _open = false;
+  late bool _open = widget.initiallyOpen;
 
   @override
   void initState() {
@@ -1195,6 +1210,7 @@ class _ProtoDisclosureState extends State<ProtoDisclosure>
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 300),
+      value: widget.initiallyOpen ? 1 : 0,
     );
   }
 
@@ -1226,7 +1242,9 @@ class _ProtoDisclosureState extends State<ProtoDisclosure>
             children: [
               Text(
                 widget.title,
-                style: context.type.bodyStrong(tokens.phaseText('follicular')),
+                style: context.type.bodyStrong(
+                  widget.color ?? tokens.phaseText('follicular'),
+                ),
               ),
               const Spacer(),
               AnimatedRotation(
