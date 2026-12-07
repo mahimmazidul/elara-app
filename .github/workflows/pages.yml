@@ -1,19 +1,25 @@
 name: Pages
 
-# The landing page has two ways to reach it:
+# The landing page is a Vite + React + Tailwind app under web/. It is built
+# here and deployed to GitHub Pages.
 #
-#   * a push to main that touches docs/, which redeploys the page as it stands;
-#   * a call from release.yml, which passes the freshly published version and APK
-#     link straight from the build job.
+# The page has two ways to reach it:
 #
-# Keeping it in one place means the substitution and the deploy happen in exactly
-# one implementation, whether or not a release caused them.
+#   * a push to main that touches web/ or docs/screenshots/, which rebuilds
+#     the page from the current source;
+#   * a call from release.yml, which passes the freshly published version and
+#     APK links so the page advertises exactly what was just released.
+#
+# The screenshots the page shows are the same PNGs the screenshots workflow
+# renders into docs/screenshots/ — they are copied into web/src/assets/shots/
+# before the build so the page and the source tree never drift apart.
 on:
   push:
     branches:
       - main
     paths:
-      - 'docs/**'
+      - 'web/**'
+      - 'docs/screenshots/**'
       - '.github/workflows/pages.yml'
   workflow_call:
     inputs:
@@ -23,7 +29,7 @@ on:
         required: false
         default: ''
       download_url:
-        description: APK URL for the button (the per-CPU build). Defaults to the newest release asset.
+        description: APK URL for the primary button. Defaults to the newest release asset.
         type: string
         required: false
         default: ''
@@ -39,8 +45,8 @@ permissions:
   pages: write
   id-token: write
 
-# One deployment at a time. A release-triggered deploy and a docs push would
-# otherwise race for the same Pages slot.
+# One deployment at a time. A release-triggered deploy and a push-triggered
+# deploy would otherwise race for the same Pages slot.
 concurrency:
   group: pages
   cancel-in-progress: true
@@ -49,7 +55,7 @@ jobs:
   deploy:
     name: Build and deploy the landing page
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
 
     environment:
       name: github-pages
@@ -61,7 +67,34 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Resolve the version and download link
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: web/package-lock.json
+
+      - name: Copy screenshots from docs/screenshots
+        # The page's phone mockups read the same PNGs the screenshots workflow
+        # renders. Copy them into the web app's asset folder so the build
+        # inlines them — the page and the source tree stay in lockstep.
+        run: |
+          set -euo pipefail
+          for name in today today-dark today-menstrual today-follicular \
+                      today-ovulatory today-luteal today-action today-action-dark \
+                      today-hormonal-contraception today-paused-after-loss \
+                      calendar calendar-dark insights settings settings-dark; do
+            src="docs/screenshots/${name}.png"
+            dst="web/src/assets/shots/${name}.png"
+            if [ ! -f "$src" ]; then
+              echo "::error::Screenshot missing: $src"
+              exit 1
+            fi
+            cp "$src" "$dst"
+          done
+          echo "Copied screenshots into web/src/assets/shots/"
+
+      - name: Resolve the release and write release.json
         id: resolve
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -71,80 +104,86 @@ jobs:
         run: |
           set -euo pipefail
 
+          # Which version to advertise. The release.yml call passes it; a plain
+          # push falls back to the newest tag, then to pubspec.
           version="$INPUT_VERSION"
           if [ -z "$version" ]; then
-            # Newest version tag, if any tag exists yet.
             version="$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -1 || true)"
           fi
           if [ -z "$version" ]; then
-            # No tag yet: show the version from pubspec, so the page is never
-            # published with an empty badge.
             version="v$(sed -n 's/^version: *\([0-9.]*\).*/\1/p' pubspec.yaml | head -1)"
           fi
 
-          # The button points at the arm64 build, which is what a phone released
-          # in the last several years needs; the page also offers the universal
-          # APK for anything older.
-          url="$INPUT_DOWNLOAD_URL"
-          universal="$INPUT_UNIVERSAL_URL"
+          # The version without the leading 'v', used in asset file names.
+          ver="${version#v}"
 
-          if [ -z "$url" ] && [ -n "$INPUT_VERSION" ]; then
-            base="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/download/${INPUT_VERSION}"
-            url="${base}/elara-${INPUT_VERSION}-arm64-v8a.apk"
-            universal="${base}/elara-${INPUT_VERSION}-universal.apk"
-          fi
+          # Build the release.json the web app reads. Each entry needs the file
+          # name and the size of that asset on the release, so query the GitHub
+          # API for the release's assets and match by name.
+          builds_json="[]"
 
-          if [ -z "$url" ]; then
-            # Newest published release that carries the per-CPU asset.
-            url="$(gh release view --json tagName,assets \
-              --jq '.tagName as $t | .assets[] | select(.name | endswith("-arm64-v8a.apk")) | "'"${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}"'/releases/download/\($t)/\(.name)"' 2>/dev/null | head -1 || true)"
-            universal="$(gh release view --json tagName,assets \
-              --jq '.tagName as $t | .assets[] | select(.name | endswith("-universal.apk")) | "'"${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}"'/releases/download/\($t)/\(.name)"' 2>/dev/null | head -1 || true)"
-          fi
+          declare -a wanted=(
+            "arm64|64-bit ARM|elara-${ver}-arm64-v8a.apk|Almost every phone made since 2015"
+            "armv7|32-bit ARM|elara-${ver}-armeabi-v7a.apk|Older, 32-bit phones"
+            "x86|x86_64|elara-${ver}-x86_64.apk|Emulators on a PC"
+            "universal|Universal|elara-${ver}-universal.apk|Fits everything, and is the biggest"
+          )
 
-          releases_page="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/latest"
-          if [ -z "$url" ] || [ "$url" = "null" ]; then
-            url="$releases_page"
-          fi
-          if [ -z "$universal" ] || [ "$universal" = "null" ]; then
-            universal="$releases_page"
-          fi
+          for entry in "${wanted[@]}"; do
+            IFS='|' read -r id label file note <<< "$entry"
 
-          echo "version=${version}" >> "$GITHUB_OUTPUT"
-          echo "download_url=${url}" >> "$GITHUB_OUTPUT"
-          echo "universal_url=${universal}" >> "$GITHUB_OUTPUT"
-          echo "Resolved ${version}: ${url} (universal: ${universal})"
+            size="—"
+            # Look up the asset size on the release.
+            size_str="$(gh release view "$version" --json assets \
+              --jq ".assets[] | select(.name == \"$file\") | .size" 2>/dev/null || true)"
+            if [ -n "$size_str" ] && [ "$size_str" != "null" ]; then
+              # Convert bytes to a human-readable MB value.
+              size="$(python3 -c "print(f'{$size_str/1048576:.1f} MB')" 2>/dev/null || echo "—")"
+            fi
 
-      - name: Fill in the version and download link
-        env:
-          VERSION: ${{ steps.resolve.outputs.version }}
-          APK_URL: ${{ steps.resolve.outputs.download_url }}
-          UNIVERSAL_URL: ${{ steps.resolve.outputs.universal_url }}
-        run: |
-          set -euo pipefail
-          test -f docs/index.html || { echo "::error::docs/index.html is missing."; exit 1; }
+            # Build a JSON object for this build.
+            builds_json="$(python3 -c "
+import json
+builds = json.loads('$builds_json')
+builds.append({
+    'id': '$id',
+    'label': '$label',
+    'file': '$file',
+    'size': '$size',
+    'note': '$note',
+})
+print(json.dumps(builds))
+")"
+          done
 
-          # A pipe is the delimiter: neither a version tag nor a URL contains one.
-          sed -i "s|{{LATEST_VERSION}}|${VERSION}|g" docs/index.html
-          sed -i "s|{{DOWNLOAD_URL}}|${APK_URL}|g" docs/index.html
-          sed -i "s|{{DOWNLOAD_URL_UNIVERSAL}}|${UNIVERSAL_URL}|g" docs/index.html
+          cat > web/src/data/release.json <<EOF
+{
+  "version": "$ver",
+  "minAndroid": "7.0",
+  "builds": $builds_json
+}
+EOF
 
-          # Publishing a page with an unsubstituted placeholder would be worse
-          # than failing the job.
-          if grep -q '{{' docs/index.html; then
-            echo "::error::Unsubstituted placeholder left in docs/index.html:"
-            grep -o '{{[A-Z_]*}}' docs/index.html | sort -u
-            exit 1
-          fi
-          echo "Page now advertises ${VERSION} with ${APK_URL}"
+          echo "Wrote release.json for version $ver:"
+          cat web/src/data/release.json
+
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Install web dependencies
+        working-directory: web
+        run: npm ci
+
+      - name: Build the landing page
+        working-directory: web
+        run: npm run build
 
       - name: Configure Pages
         uses: actions/configure-pages@v5
 
-      - name: Upload the docs folder
+      - name: Upload the built site
         uses: actions/upload-pages-artifact@v3
         with:
-          path: docs
+          path: web/dist
 
       - name: Deploy to GitHub Pages
         id: deploy
