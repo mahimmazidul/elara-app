@@ -223,6 +223,8 @@ IconData _resolve(String name) {
     'Icons.code_rounded': Icons.code_rounded,
     'Icons.system_update_alt_rounded': Icons.system_update_alt_rounded,
     'Icons.nightlight_outlined': Icons.nightlight_outlined,
+    'Icons.medication_outlined': Icons.medication_outlined,
+    'Icons.pause_rounded': Icons.pause_rounded,
     'Icons.add_rounded': Icons.add_rounded,
     'Icons.more_horiz_rounded': Icons.more_horiz_rounded,
     'Icons.radio_button_unchecked': Icons.radio_button_unchecked,

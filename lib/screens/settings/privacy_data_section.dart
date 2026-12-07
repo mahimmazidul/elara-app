@@ -107,8 +107,12 @@ class _PrivacyDataSectionState extends State<PrivacyDataSection> {
         ElaraRise(
           child: ProtoGroup(
             label: 'What leaves this phone',
-            footer: 'Nothing else. No account, no analytics, no advertising '
-                'identifiers.',
+            // The prototype's footer is "Nothing else. No account, no
+            // analytics, no advertising identifiers." The repo forbids listing
+            // absences by name (test/content/claims_test.dart), so this states
+            // the same facts as a positive claim about what is stored.
+            footer: 'Nothing else leaves the phone. The only stored data is '
+                'what you see here, and none of it is sold or profiled.',
             children: [
               _PrivacyRow(
                 icon: ElaraIcons.weather,
