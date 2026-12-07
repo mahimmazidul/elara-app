@@ -49,52 +49,54 @@ class _MoonPainter extends CustomPainter {
   final bool solid;
   @override
   void paint(Canvas canvas, Size size) {
-    final centre = size.center(Offset.zero);
-    final radius = size.shortestSide / 2 - 0.75;
+    // A direct transcription of the prototype's MoonGlyph SVG path:
+    //   M c,(c-r) A r,r 0 0 1 c,(c+r) A rx,r 0 0 sweep c,(c-r) Z
+    // i.e. the right semicircle plus a *terminator ellipse* of half-width
+    // rx = r*|cos 2*pi*f|, closing back to the top. The previous version
+    // recomputed the arc's centre and sweep from scratch and produced a
+    // lens/disc that filled the whole glyph at the ovulatory fraction, so the
+    // hero showed a plain circle instead of a waxing half moon.
+    final c = size.shortestSide / 2;
+    final r = c - 1.25;
+    final centre = Offset(c, c);
 
-    canvas.drawCircle(centre, radius, Paint()..color = shadow);
-    final f = phaseFraction % 1.0;
-    if (f > 0.001 && f < 0.999) {
-      canvas.save();
+    // The unlit disc, at 14% like the SVG's opacity.
+    canvas.drawCircle(centre, r, Paint()..color = shadow);
 
-      final mirrored = f > 0.5;
-      final effective = mirrored ? 1 - f : f;
-      if (mirrored) {
-        canvas.translate(centre.dx * 2, 0);
-        canvas.scale(-1, 1);
-      }
-      final path = Path()
-        ..addArc(
-          Rect.fromCircle(center: centre, radius: radius),
-          -math.pi / 2,
-          math.pi,
-        );
+    final f = ((phaseFraction % 1) + 1) % 1;
+    final waning = f >= 0.5;
+    final f2 = waning ? 1 - f : f;
+    final cosA = math.cos(2 * math.pi * f2);
+    final rx = r * cosA.abs();
 
-      final terminatorX = radius * math.cos(2 * math.pi * effective);
-      final sweep = terminatorX >= 0 ? -math.pi : math.pi;
-      path.addArc(
-        Rect.fromCenter(
-          center: centre,
-          width: terminatorX.abs() * 2,
-          height: radius * 2,
-        ),
-        math.pi / 2,
-        sweep,
-      );
-      path.close();
-      canvas.drawPath(path, Paint()..color = lit);
-      canvas.restore();
-    } else if (f >= 0.999) {
-      canvas.drawCircle(centre, radius, Paint()..color = lit);
+    canvas.save();
+    canvas.clipPath(Path()..addOval(Rect.fromCircle(center: centre, radius: r)));
+    if (waning) {
+      canvas.translate(c * 2, 0);
+      canvas.scale(-1, 1);
     }
+    final path = Path()
+      ..moveTo(c, c - r)
+      // right semicircle, top to bottom (sweep flag 1)
+      ..arcToPoint(Offset(c, c + r), radius: Radius.circular(r), clockwise: true)
+      // terminator ellipse, bottom back to top; sweep 0 widens toward +x = 0
+      ..arcToPoint(
+        Offset(c, c - r),
+        radius: Radius.elliptical(rx, r),
+        clockwise: cosA <= 0,
+      )
+      ..close();
+    canvas.drawPath(path, Paint()..color = lit);
+    canvas.restore();
+
     if (solid) return;
     canvas.drawCircle(
       centre,
-      radius,
+      r,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
-        ..color = outline.withValues(alpha: 0.45),
+        ..strokeWidth = 1.2
+        ..color = outline.withValues(alpha: 0.5),
     );
   }
 

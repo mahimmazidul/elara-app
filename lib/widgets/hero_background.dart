@@ -98,8 +98,13 @@ class ElaraGrain extends StatefulWidget {
           v += n;
           amp *= 0.5;
         }
-        // Map -1..1 to 0..255, centred on mid-grey, written as RGBA.
-        final val = ((v / 2 + 0.5).clamp(0.0, 1.0) * 255).round();
+        // Centred on mid-grey with a *narrow* spread. Two octaves of value
+        // noise spanning the full 0..255 range is far more contrast than the
+        // prototype's feTurbulence grain (baseFrequency .85, alpha .55): at
+        // that amplitude soft-light turns into visible speckle, which read as
+        // sandpaper at the size the hero is drawn. +/-32 around mid-grey keeps
+        // the fibre without the grit.
+        final val = (128 + v * 21).round().clamp(0, 255);
         final idx = (y * size + x) * 4;
         data[idx] = val;
         data[idx + 1] = val;
@@ -182,7 +187,7 @@ class GrainPainter extends CustomPainter {
   final Color color;
   final double opacity;
 
-  static const int _tile = 160;
+  static const int _tile = 64;
 
   @override
   void paint(Canvas canvas, Size size) {
