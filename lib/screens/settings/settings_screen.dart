@@ -294,7 +294,11 @@ class PrivacyPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return const ElaraSubPage(
       title: 'Privacy and data',
-      subtitle: 'What\u2019s stored, what protects it, how to remove it.',
+      // The prototype's subtitle. "What's stored, what protects it, how to
+      // remove it" described the page's sections; the reference says the one
+      // thing the page is for.
+      subtitle: 'One cycle history, on one phone, in the app\u2019s own '
+          'storage.',
       children: [PrivacyDataSection()],
     );
   }

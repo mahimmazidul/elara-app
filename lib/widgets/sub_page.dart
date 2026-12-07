@@ -34,11 +34,27 @@ class ElaraSubPage extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  IconButton(
-                    onPressed: () => Navigator.of(context).maybePop(),
-                    icon: const Icon(ElaraIcons.previous),
-                    color: tokens.textPrimary,
-                    tooltip: 'Back',
+                  // The prototype floats the back affordance as its own
+                  // `bg-card/80 shadow-card backdrop-blur` disc, clear of the
+                  // header, at `left-3` / safe+10. A bare IconButton put a
+                  // floating black chevron against the paper with nothing
+                  // holding it, and every pushed page started with it.
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: tokens.bgCard.withValues(alpha: 0.8),
+                      shape: BoxShape.circle,
+                      boxShadow: ElaraShadows.card,
+                    ),
+                    child: SizedBox(
+                      width: 44,
+                      height: 44,
+                      child: IconButton(
+                        onPressed: () => Navigator.of(context).maybePop(),
+                        icon: const Icon(ElaraIcons.previous),
+                        color: tokens.textPrimary,
+                        tooltip: 'Back',
+                      ),
+                    ),
                   ),
                 ],
               ),
