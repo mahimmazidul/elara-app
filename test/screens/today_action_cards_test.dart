@@ -220,6 +220,13 @@ void main() {
         );
       });
 
+      // The Today screen is tall; the ways PageView sits far below the
+      // default 800x600 fold, so the viewport is raised to keep it on screen
+      // for the swipe.
+      tester.view.physicalSize = const Size(800, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
       await tester.pumpWidget(
         MultiProvider(
           providers: [

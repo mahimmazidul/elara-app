@@ -27,10 +27,12 @@ class MedicalTopicScreen extends StatelessWidget {
       backgroundColor: tokens.bgPrimary,
       body: SafeArea(
         child: LayoutBuilder(
-          builder: (context, constraints) => ListView(
+          builder: (context, constraints) => SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: ElaraSpacing.pageInsets(context, underStatusBar: false),
-            children: [
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
               ElaraRise(
                 child: ProtoSectionHeader(
                   title: topic.title,
@@ -222,7 +224,8 @@ class MedicalTopicScreen extends StatelessWidget {
               ),
               const SizedBox(height: ElaraSpacing.xxl),
             ],
-          )
+            ),
+          ),
         ),
       ),
     );

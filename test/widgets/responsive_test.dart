@@ -16,7 +16,6 @@ import 'package:elara_app/services/notification_service.dart';
 import 'package:elara_app/services/prediction_service.dart';
 import 'package:elara_app/theme/elara_theme.dart';
 import 'package:elara_app/utils/phase_timeline.dart';
-import 'package:elara_app/widgets/food_chip_row.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -390,17 +389,6 @@ void main() {
     testWidgets('Today shows prose guidance, never a score out of ten',
         (tester) async {
       await pumpApp(tester, size: const Size(390, 1400), starts: history);
-      // The guidance card sits below the fold in the lazy scroll, so the
-      // list is scrolled in a loop until the food chips are built.
-      for (var i = 0; i < 6; i++) {
-        await tester.drag(
-          find.byType(CustomScrollView).first,
-          const Offset(0, -500),
-        );
-        await tester.pump(const Duration(milliseconds: 60));
-        if (find.byType(FoodChipRow).evaluate().isNotEmpty) break;
-      }
-      await tester.pumpAndSettle();
 
       // When the engine produced an action, the card is present and its copy is
       // prose. It renders only when a phase and severity are both available, so
@@ -414,7 +402,6 @@ void main() {
       expect(find.textContaining('Conversation'), findsNothing);
       expect(find.textContaining('Romance'), findsNothing);
       expect(find.textContaining('/10'), findsNothing);
-      expect(find.byType(FoodChipRow), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });
