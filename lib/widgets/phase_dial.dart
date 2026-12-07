@@ -37,7 +37,20 @@ class PhaseDial extends StatefulWidget {
 
   final int bleedDays;
 
-  static double moonFractionFor(String phaseKey) {
+  /// The prototype's MoonGlyph fraction on Today is *elapsed cycle*, not the
+  /// phase: `(day - 1) / cycleLength`. Snapping to a per-phase constant made
+  /// every ovulatory day render as a full disc, where the reference shows a
+  /// waxing moon whose terminator moves through the cycle.
+  ///
+  /// [phaseKey] is kept as a fallback for the callers that have no day yet.
+  static double moonFractionFor(String phaseKey, {int? cycleDay, int? cycleLength}) {
+    if (cycleDay != null && cycleLength != null && cycleLength > 0) {
+      return ((cycleDay - 1) / cycleLength) % 1.0;
+    }
+    return _phaseMoonFraction(phaseKey);
+  }
+
+  static double _phaseMoonFraction(String phaseKey) {
     switch (phaseKey) {
       case 'menstrual':
         return 0.0;
@@ -148,7 +161,11 @@ class _PhaseDialState extends State<PhaseDial>
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     MoonGlyph(
-                      phaseFraction: PhaseDial.moonFractionFor(widget.phaseKey),
+                      phaseFraction: PhaseDial.moonFractionFor(
+                        widget.phaseKey,
+                        cycleDay: widget.cycleDay,
+                        cycleLength: widget.cycleLength,
+                      ),
                       size: size * 0.20,
                       lit: cream,
                       shadow: cream.withValues(alpha: 0.16),
