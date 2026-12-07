@@ -271,12 +271,13 @@ void main() {
       // dial is painted in the panel's ink rather than the page's.
       expect(tester.widget<PhaseDial>(find.byType(PhaseDial)).onHero, isTrue);
 
-      // The ways Row is below the fold inside the CustomScrollView; scroll the
-      // CustomScrollView until the PageView is on screen so its swipe is
-      // hit-testable.
-      await tester.scrollUntilVisible(
-        find.byType(PageView).first,
-        500,
+      // The ways Row is below the fold inside the CustomScrollView; scroll to
+      // the "Ways to help" section so the PageView is on screen and its swipe
+      // is hit-testable.
+      await tester.dragUntilVisible(
+        find.text('Ways to help'),
+        find.byType(CustomScrollView).first,
+        const Offset(0, -500),
       );
       await tester.pumpAndSettle();
 
@@ -305,13 +306,6 @@ void main() {
       // certain day.
       expect(find.text('ESTIMATED PHASE'), findsOneWidget);
       expect(find.textContaining('±'), findsOneWidget);
-
-      await tester.dragUntilVisible(
-        find.text('Ways to help'),
-        find.byType(CustomScrollView).first,
-        const Offset(0, -500),
-      );
-      await tester.pumpAndSettle();
 
       // Her answer is rendered as the first thing to act on.
       expect(find.textContaining('khichuri'), findsWidgets);
