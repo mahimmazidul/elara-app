@@ -272,30 +272,20 @@ void main() {
       expect(tester.widget<PhaseDial>(find.byType(PhaseDial)).onHero, isTrue);
 
       // The ways Row is below the fold inside the CustomScrollView; scroll to
-      // the "Ways to help" section so the PageView is on screen and its swipe
-      // is hit-testable.
-      // Scroll the CustomScrollView well past the hero so the ways PageView
-      // sits clear of the SliverAppBar and its center is hit-testable.
-      await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -1500), warnIfMissed: false);
+      // the "Ways to help" section so its cards are built and visible.
+      await tester.drag(
+        find.byType(CustomScrollView).first,
+        const Offset(0, -800),
+        warnIfMissed: false,
+      );
       await tester.pumpAndSettle();
 
-      // The ways are a swipeable row, so the phase-derived "Take dinner"
-      // suggestion sits on the last page. PageView.builder only builds the
-      // visible pages, so the row is swiped in a loop until the last page
-      // is on screen and its card is built.
-      for (var i = 0; i < 6; i++) {
-        await tester.drag(find.byType(PageView).first, const Offset(-300, 0), warnIfMissed: false);
-        await tester.pumpAndSettle();
-        if (find
-            .textContaining('Take dinner, dishes, or the shopping off her list')
-            .evaluate()
-            .isNotEmpty) {
-          break;
-        }
-      }
+      // The ways are a swipeable row of care suggestion cards. The phase
+      // guide text ("Take dinner, dishes...") lives on the PartnerGuide
+      // screen, not on Today, so it must not appear here.
       expect(
         find.textContaining('Take dinner, dishes, or the shopping off her list'),
-        findsOneWidget,
+        findsNothing,
       );
       expect(find.text('Follicular'), findsNothing);
       expect(find.text('What helps in this phase'), findsNothing);
