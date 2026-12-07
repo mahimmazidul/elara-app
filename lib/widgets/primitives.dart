@@ -580,6 +580,7 @@ class ProtoCard extends StatelessWidget {
     this.tone = ProtoCardTone.raised,
     this.padding = const EdgeInsets.all(20),
     this.onTap,
+    this.shadow,
   });
 
   final Widget child;
@@ -587,13 +588,19 @@ class ProtoCard extends StatelessWidget {
   final EdgeInsetsGeometry padding;
   final VoidCallback? onTap;
 
+  /// Overrides the raised tone's default elevation. The prototype has two
+  /// shadows: `--sh-card` for grouped rows, `--sh-lift` for the hero-scale
+  /// surfaces. Using lift on a row group drops a long ambient shadow that
+  /// reads as a grey band beneath the card.
+  final List<BoxShadow>? shadow;
+
   BoxDecoration _decoration(ElaraTokens tokens) {
     final radius = BorderRadius.circular(ElaraRadii.hero - 2);
     return switch (tone) {
       ProtoCardTone.raised => BoxDecoration(
         color: tokens.bgCard,
         borderRadius: radius,
-        boxShadow: ElaraShadows.lift,
+        boxShadow: shadow ?? ElaraShadows.lift,
       ),
       ProtoCardTone.flat => BoxDecoration(
         color: tokens.bgCard,
@@ -805,7 +812,9 @@ class ProtoGroup extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: ElaraSpacing.lg),
             child: Container(
               height: 1,
-              margin: const EdgeInsets.symmetric(vertical: ElaraSpacing.sm),
+              // No vertical margin: the prototype's rows already carry their
+              // own py-[17px] above and below the hairline. Adding 8px here
+              // made every row 16px taller than the reference.
               color: tokens.divider,
             ),
           ),
@@ -829,6 +838,7 @@ class ProtoGroup extends StatelessWidget {
         ProtoCard(
           padding: EdgeInsets.zero,
           tone: ProtoCardTone.raised,
+          shadow: ElaraShadows.card,
           child: Column(children: rows),
         ),
         if (footer != null) ...[

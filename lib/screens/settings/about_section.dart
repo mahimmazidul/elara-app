@@ -269,23 +269,36 @@ class _DetailRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final type = context.type;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: ElaraSpacing.xs),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Text(label, style: type.label(tokens.textSecondaryStrong)),
-          ),
-          const SizedBox(width: ElaraSpacing.md),
-          Flexible(
-            child: Text(
-              value,
-              textAlign: TextAlign.end,
-              style: type.bodyStrong(tokens.textPrimary, size: 13),
+    // The prototype's Row: min-h-[68px], py-[17px], a 17px title and a 15px
+    // value that sits on one line. The value used to be 13px inside a Flexible
+    // at the default text scale, so "Hind Siliguri · Newsreader" wrapped onto
+    // two lines and made the row taller than every other row on the page.
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 68),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 17),
+        child: Row(
+          children: [
+            Expanded(
+              flex: 3,
+              child: Text(
+                label,
+                style: type.body(tokens.textPrimary, size: 17),
+              ),
             ),
-          ),
-        ],
+            const SizedBox(width: ElaraSpacing.md),
+            Flexible(
+              flex: 4,
+              child: Text(
+                value,
+                textAlign: TextAlign.end,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: type.body(tokens.textSecondaryStrong, size: 15),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -302,27 +315,33 @@ class _LinkRow extends StatelessWidget {
     final type = context.type;
     return ElaraPressable(
       onTap: () => openLink(context, url),
-      child: Row(
-        children: [
-          Container(
-            width: 30,
-            height: 30,
-            decoration: BoxDecoration(
-              color: tokens.divider.withValues(alpha: 0.28),
-              borderRadius: BorderRadius.circular(9),
-            ),
-            child: Icon(icon, size: 15, color: tokens.textSecondaryStrong),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 68),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 17),
+          child: Row(
+            children: [
+              Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: tokens.divider.withValues(alpha: 0.28),
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: Icon(icon, size: 15, color: tokens.textSecondaryStrong),
+              ),
+              const SizedBox(width: ElaraSpacing.md),
+              Expanded(
+                child: Text(
+                  label,
+                  style: type.body(tokens.textPrimary, size: 17),
+                ),
+              ),
+              const SizedBox(width: ElaraSpacing.sm),
+              Icon(ElaraIcons.disclosure, size: 18, color: tokens.textSecondaryStrong),
+            ],
           ),
-          const SizedBox(width: ElaraSpacing.md),
-          Expanded(
-            child: Text(
-              label,
-              style: type.bodyStrong(tokens.textPrimary, size: 14),
-            ),
-          ),
-          const SizedBox(width: ElaraSpacing.sm),
-          Icon(ElaraIcons.disclosure, size: 16, color: tokens.accentText),
-        ],
+        ),
       ),
     );
   }
