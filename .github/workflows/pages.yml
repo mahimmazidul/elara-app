@@ -99,8 +99,6 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           INPUT_VERSION: ${{ inputs.version }}
-          INPUT_DOWNLOAD_URL: ${{ inputs.download_url }}
-          INPUT_UNIVERSAL_URL: ${{ inputs.universal_url }}
         run: |
           set -euo pipefail
 
@@ -117,55 +115,65 @@ jobs:
           # The version without the leading 'v', used in asset file names.
           ver="${version#v}"
 
-          # Build the release.json the web app reads. Each entry needs the file
-          # name and the size of that asset on the release, so query the GitHub
-          # API for the release's assets and match by name.
-          builds_json="[]"
+          # A Python script writes the whole release.json: it queries the GitHub
+          # API for the release's assets, matches each expected file name to its
+          # size, and emits the JSON the web app reads. Doing it in one language
+          # avoids nested shell quoting. The heredoc is indented to stay inside
+          # the run block; the shell strips the common indentation.
+          VERSION="$version" VER="$ver" python3 <<'PYEOF'
+          import json, os, subprocess
 
-          declare -a wanted=(
-            "arm64|64-bit ARM|elara-${ver}-arm64-v8a.apk|Almost every phone made since 2015"
-            "armv7|32-bit ARM|elara-${ver}-armeabi-v7a.apk|Older, 32-bit phones"
-            "x86|x86_64|elara-${ver}-x86_64.apk|Emulators on a PC"
-            "universal|Universal|elara-${ver}-universal.apk|Fits everything, and is the biggest"
-          )
+          version = os.environ["VERSION"]
+          ver = os.environ["VER"]
 
-          for entry in "${wanted[@]}"; do
-            IFS='|' read -r id label file note <<< "$entry"
+          # The four builds the page lists, in order. Each needs the actual
+          # asset size from the release, which we get via the gh CLI.
+          wanted = [
+              ("arm64", "64-bit ARM", f"elara-{ver}-arm64-v8a.apk", "Almost every phone made since 2015"),
+              ("armv7", "32-bit ARM", f"elara-{ver}-armeabi-v7a.apk", "Older, 32-bit phones"),
+              ("x86", "x86_64", f"elara-{ver}-x86_64.apk", "Emulators on a PC"),
+              ("universal", "Universal", f"elara-{ver}-universal.apk", "Fits everything, and is the biggest"),
+          ]
 
-            size="—"
-            # Look up the asset size on the release.
-            size_str="$(gh release view "$version" --json assets \
-              --jq ".assets[] | select(.name == \"$file\") | .size" 2>/dev/null || true)"
-            if [ -n "$size_str" ] && [ "$size_str" != "null" ]; then
-              # Convert bytes to a human-readable MB value.
-              size="$(python3 -c "print(f'{$size_str/1048576:.1f} MB')" 2>/dev/null || echo "—")"
-            fi
+          # Query the release for asset sizes.
+          try:
+              out = subprocess.check_output(
+                  ["gh", "release", "view", version, "--json", "assets", "--jq",
+                   ".assets[] | {name, size}"],
+                  text=True, stderr=subprocess.DEVNULL,
+              )
+              assets = {a["name"]: a["size"] for a in json.loads(out)}
+          except Exception:
+              assets = {}
 
-            # Build a JSON object for this build.
-            builds_json="$(python3 -c "
-import json
-builds = json.loads('$builds_json')
-builds.append({
-    'id': '$id',
-    'label': '$label',
-    'file': '$file',
-    'size': '$size',
-    'note': '$note',
-})
-print(json.dumps(builds))
-")"
-          done
+          builds = []
+          for id, label, file, note in wanted:
+              size = assets.get(file)
+              if size is not None:
+                  size = f"{size / 1048576:.1f} MB"
+              else:
+                  size = "—"
+              builds.append({
+                  "id": id,
+                  "label": label,
+                  "file": file,
+                  "size": size,
+                  "note": note,
+              })
 
-          cat > web/src/data/release.json <<EOF
-{
-  "version": "$ver",
-  "minAndroid": "7.0",
-  "builds": $builds_json
-}
-EOF
+          config = {
+              "version": ver,
+              "minAndroid": "7.0",
+              "builds": builds,
+          }
 
-          echo "Wrote release.json for version $ver:"
-          cat web/src/data/release.json
+          with open("web/src/data/release.json", "w") as f:
+              json.dump(config, f, indent=2)
+              f.write("\n")
+
+          print(f"Wrote release.json for version {ver}:")
+          print(json.dumps(config, indent=2))
+          PYEOF
 
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
