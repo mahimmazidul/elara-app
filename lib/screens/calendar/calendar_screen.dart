@@ -137,10 +137,12 @@ class _CalendarScreenState extends State<CalendarScreen> {
       children: [
         // Header: title + subtitle + period-start action.
         Padding(
-          // This is the in-list header, not the page edge: keep the horizontal
-          // gutters but no nav inset.
-          padding: ElaraSpacing.pageInsets(context)
-              .copyWith(top: 0, bottom: ElaraSpacing.sm),
+          // The ListView above already applies `pageInsets` as its own
+          // padding, so a child must not apply them again: that halves the
+          // available width, which is what stopped the title and the action
+          // sharing a row and made this header stack in every render. Only the
+          // gap below the header belongs here.
+          padding: const EdgeInsets.only(bottom: ElaraSpacing.sm),
           // At 1.0 the title and the action share a row, which is the
           // prototype's header. At 2.0 they cannot: the 40px serif title alone
           // needs most of the width, and forcing the action onto the same line
@@ -221,7 +223,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
         // three separate surfaces, so the legend read as an unrelated card
         // floating below the calendar it explains.
         Padding(
-          padding: ElaraSpacing.pageInsets(context).copyWith(top: 0, bottom: 0),
+          padding: EdgeInsets.zero,
           child: ElaraCard(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
             child: Column(
