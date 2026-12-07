@@ -124,7 +124,12 @@ double moonEclipticLongitude(double jd) {
   final series = <(double, double)>[
     (6.288774, m),
     (1.274027, 2 * d - m),
-    (0.658314, d),
+    // Meeus, Astronomical Algorithms 2nd ed., table 47.A: the third-largest
+    // term of the Moon's mean longitude is 0.658314*sin(2D), not sin(D).
+    // Dropping the 2 gave an elongation error up to 1.16 degrees, which was
+    // enough to put ~10 days a year in the wrong named phase and to disagree
+    // with the web prototype, which uses 2D.
+    (0.658314, 2 * d),
     (0.213618, 2 * m),
     (-0.185116, mPrime),
     (-0.114332, 2 * f),
