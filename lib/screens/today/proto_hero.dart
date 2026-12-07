@@ -42,15 +42,19 @@ class ProtoHero extends StatelessWidget {
     final pg = partnerPhaseFor(phaseKey);
     final cycleDay = (fc.phase?.cycleDay ?? 1).clamp(1, fc.cycleLength);
 
+    // The background must reach the rounded edge, so the *clip* lives on the
+    // container and the padding lives on the content. Putting the padding on
+    // the container (as before) shrank the Stack to the padding box, leaving
+    // the gradient, grain and orbit rings 24px short of the edge — which read
+    // as a pale frame inside a shadowed slab.
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(24, 20, 24, 28),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(ElaraRadii.hero),
         boxShadow: ElaraShadows.lift,
       ),
       child: Stack(
-        clipBehavior: Clip.antiAlias,
         children: [
           // The prototype's HERO_BG: a lit radial highlight at the top fading
           // into a deep linear gradient, painted as one lacquered surface.
@@ -81,9 +85,11 @@ class ProtoHero extends StatelessWidget {
               ),
             ),
           ),
-          SingleChildScrollView(
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 20, 24, 28),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Row(
                   children: [

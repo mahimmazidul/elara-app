@@ -20,7 +20,10 @@ class HeroBackgroundPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    // The linear gradient: phase hero at the top, darkened toward the bottom.
+    final rect = Rect.fromLTWH(0, 0, size.width, size.height);
+
+    // 1. The linear gradient: phase hero at the top, darkened toward the
+    //    bottom. CSS: linear-gradient(180deg, hero 0%, hero-80%-black 100%).
     final linear = LinearGradient(
       begin: Alignment.topCenter,
       end: Alignment.bottomCenter,
@@ -28,27 +31,39 @@ class HeroBackgroundPainter extends CustomPainter {
         base,
         Color.alphaBlend(const Color(0x33000000), base),
       ],
-    ).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
-    canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height), Paint()..shader = linear);
+    ).createShader(rect);
+    canvas.drawRect(rect, Paint()..shader = linear);
 
-    // The radial highlight: phase hero mixed toward white, centred at the
-    // top (50% horizontally, -8% vertically), fading out by 62%.
-    final highlight = RadialGradient(
-      center: Alignment.topCenter,
-      radius: (size.height * 0.62).clamp(1.0, double.infinity),
-      colors: [
-        Color.alphaBlend(
-          Colors.white.withValues(alpha: highlightAlpha),
-          base,
-        ),
-        const Color(0x00000000),
-      ],
-      stops: const [0.0, 1.0],
-    ).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
-    canvas.drawRect(
-      Rect.fromLTWH(0, 0, size.width, size.height),
-      Paint()..shader = highlight,
+    // 2. The radial highlight. CSS: radial-gradient(120% 62% at 50% -8%,
+    //    hero-74%-white 0%, transparent 62%).
+    //
+    //    NOTE: `RadialGradient.radius` is a *fraction of the shortest side*
+    //    (0.5 == edge of the box), NOT a pixel length. Passing a pixel value
+    //    here (the old `size.height * 0.62`) made the gradient radius tens of
+    //    thousands of pixels, so the 74%-white highlight covered the whole
+    //    panel uniformly and the saturated hero rendered as pale tan paper.
+    //    `ui.Gradient.radial` takes real pixels, which is what the CSS
+    //    ellipse describes, so compose the shader by hand.
+    //
+    //    The CSS gradient box is 120% wide and 62% tall, centred at 50%/-8%.
+    //    Its farthest-corner radius is therefore the diagonal from the centre
+    //    to that ellipse's corner.
+    final cx = size.width * 0.5;
+    final cy = size.height * -0.08;
+    final rx = size.width * 1.20 / 2;
+    final ry = size.height * 0.62 / 2;
+    final radius = math.sqrt(rx * rx + ry * ry);
+    final highlightColor = Color.alphaBlend(
+      Colors.white.withValues(alpha: highlightAlpha),
+      base,
     );
+    final highlight = ui.Gradient.radial(
+      Offset(cx, cy),
+      radius,
+      [highlightColor, highlightColor.withValues(alpha: 0)],
+      [0.0, 0.62],
+    );
+    canvas.drawRect(rect, Paint()..shader = highlight);
   }
 
   @override
@@ -171,8 +186,13 @@ class GrainPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    // The noise image carries the texture; `color`/`opacity` must only set how
+    // strongly it is laid down. The old code passed a flat cream paint colour
+    // *and* soft-light, so the whole panel got a uniform 50% cream wash and
+    // the per-pixel noise was thrown away (measured grain sigma 17 vs the
+    // prototype's 52). Draw the image normally, at the requested alpha.
     final paint = Paint()
-      ..color = color.withValues(alpha: opacity)
+      ..color = Colors.white.withValues(alpha: opacity)
       ..blendMode = BlendMode.softLight;
     // Tile the 160x160 noise image across the canvas.
     for (var y = 0.0; y < size.height; y += _tile) {

@@ -116,20 +116,29 @@ class _LengthPainter extends CustomPainter {
       ),
       Paint()..color = phaseTint,
     );
-    // Mean dashed line.
+    // Mean line (drawn dashed below).
     final meanPaint = Paint()
       ..color = ink3
       ..strokeWidth = 1.2
       ..style = PaintingStyle.stroke;
-    final dash = Path()
-      ..moveTo(_lLeft, y(mean) / s)
-      ..lineTo(_cw - _lRight, y(mean) / s);
-    canvas.drawPath(dash, meanPaint);
+    // A dashed mean line, matching the prototype's 4-4 cap. `drawPath` with a
+    // plain Paint draws it solid, so dashes are laid out by hand.
+    final dashY = y(mean) / s;
+    const dashOn = 4.0;
+    const dashOff = 4.0;
+    for (var dx = _lLeft; dx < _cw - _lRight; dx += dashOn + dashOff) {
+      final end = dx + dashOn;
+      canvas.drawLine(
+        Offset(dx, dashY),
+        Offset(end > _cw - _lRight ? _cw - _lRight : end, dashY),
+        meanPaint,
+      );
+    }
     // Axis label.
     final label = TextPainter(
       text: TextSpan(
         text: mean.toStringAsFixed(1),
-        style: const TextStyle(color: Color(0xFF5F5A53), fontSize: 11, fontWeight: FontWeight.w600),
+        style: TextStyle(color: ink3, fontSize: 11, fontWeight: FontWeight.w600),
       ),
       textDirection: TextDirection.ltr,
     )..layout();
@@ -150,7 +159,7 @@ class _LengthPainter extends CustomPainter {
       final vt = TextPainter(
         text: TextSpan(
           text: '${item.days}',
-          style: const TextStyle(color: Color(0xFF231D1A), fontSize: 12.5, fontWeight: FontWeight.w600),
+          style: TextStyle(color: ink, fontSize: 12.5, fontWeight: FontWeight.w600),
         ),
         textDirection: TextDirection.ltr,
       )..layout();
@@ -160,7 +169,7 @@ class _LengthPainter extends CustomPainter {
       final lt = TextPainter(
         text: TextSpan(
           text: item.label,
-          style: const TextStyle(color: Color(0xFF5F5A53), fontSize: 11.5),
+          style: TextStyle(color: ink3, fontSize: 11.5),
         ),
         textDirection: TextDirection.ltr,
       )..layout();
@@ -320,6 +329,7 @@ class HeatChart extends StatelessWidget {
             ink3: tokens.textSecondary,
             phaseTint: (k) => tokens.phaseTint(k, pct: 20),
             phaseHero: tokens.heroFill('follicular'),
+            card: tokens.bgCard,
           ),
         );
       }),
@@ -338,6 +348,7 @@ class _HeatPainter extends CustomPainter {
     required this.ink3,
     required this.phaseTint,
     required this.phaseHero,
+    required this.card,
   });
   final List<({String date, double heatIndex})> history;
   final String Function(String date) phaseAt;
@@ -348,6 +359,7 @@ class _HeatPainter extends CustomPainter {
   final Color ink3;
   final Color Function(String k) phaseTint;
   final Color phaseHero;
+  final Color card;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -426,30 +438,30 @@ class _HeatPainter extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 2.5
-          ..color = const Color(0xFFFFFEFB),
+          ..color = card,
       );
     }
     // Axis labels.
     final hiT = TextPainter(
-      text: TextSpan(text: '$hi°', style: const TextStyle(color: Color(0xFF8B857C), fontSize: 10.5)),
+      text: TextSpan(text: '$hi°', style: TextStyle(color: ink3, fontSize: 10.5)),
       textDirection: TextDirection.ltr,
     )..layout();
     hiT.paint(canvas, Offset(_hw - _hRight + 6, _hTop + 8 - 10));
     hiT.dispose();
     final loT = TextPainter(
-      text: TextSpan(text: '$lo°', style: const TextStyle(color: Color(0xFF8B857C), fontSize: 10.5)),
+      text: TextSpan(text: '$lo°', style: TextStyle(color: ink3, fontSize: 10.5)),
       textDirection: TextDirection.ltr,
     )..layout();
     loT.paint(canvas, Offset(_hw - _hRight + 6, _hh - _hBottom - 10));
     loT.dispose();
     final firstLabel = TextPainter(
-      text: TextSpan(text: _fmtDM(history.first.date), style: const TextStyle(color: Color(0xFF5F5A53), fontSize: 11.5)),
+      text: TextSpan(text: _fmtDM(history.first.date), style: TextStyle(color: ink3, fontSize: 11.5)),
       textDirection: TextDirection.ltr,
     )..layout();
     firstLabel.paint(canvas, Offset(_hLeft, _hh - 6 - 10));
     firstLabel.dispose();
     final todayLabel = TextPainter(
-      text: TextSpan(text: 'Today', style: const TextStyle(color: Color(0xFF5F5A53), fontSize: 11.5)),
+      text: TextSpan(text: 'Today', style: TextStyle(color: ink3, fontSize: 11.5)),
       textDirection: TextDirection.ltr,
     )..layout();
     todayLabel.paint(canvas, Offset(_hw - _hRight - todayLabel.width, _hh - 6 - 10));

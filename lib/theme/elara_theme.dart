@@ -36,6 +36,7 @@ class ElaraPalette {
     required this.heroOvulatory,
     required this.heroLuteal,
     required this.onHero,
+    required this.accentSoft,
   });
 
   final Color bgPrimary;
@@ -84,6 +85,14 @@ class ElaraPalette {
 
   final Color onHero;
 
+  /// `--accent-soft`: the phase-independent soft accent used for selection
+  /// chrome (the nav pill, chips, quiet buttons). Distinct from [accent],
+  /// which is the *phase dye* and is re-pointed per phase by
+  /// [ElaraTheme.paletteFor]. Binding selection chrome to `accent` made the
+  /// nav pill change colour with the menstrual cycle; the prototype's pill is
+  /// always `#EBE4D8`.
+  final Color accentSoft;
+
   static const ElaraPalette light = ElaraPalette(
     bgPrimary: Color(0xFFF5F2EC),
     bgCard: Color(0xFFFFFEFB),
@@ -117,6 +126,7 @@ class ElaraPalette {
     heroOvulatory: Color(0xFF8C5A14),
     heroLuteal: Color(0xFF594384),
     onHero: Color(0xFFFFFBF4),
+    accentSoft: Color(0xFFEBE4D8),
   );
 
   static const ElaraPalette dark = ElaraPalette(
@@ -152,12 +162,14 @@ class ElaraPalette {
     heroOvulatory: Color(0xFF7A4C0E),
     heroLuteal: Color(0xFF4B3872),
     onHero: Color(0xFF1A1514),
+    accentSoft: Color(0xFF2B2723),
   );
 
   ElaraPalette copyWith({
     Color? bgPrimary,
     Color? bgCard,
     Color? accent,
+    Color? accentSoft,
     Color? accentText,
     Color? textPrimary,
     Color? textSecondary,
@@ -182,6 +194,7 @@ class ElaraPalette {
       phaseOvulatoryText: phaseOvulatoryText,
       phaseLutealText: phaseLutealText,
       accent: accent ?? this.accent,
+      accentSoft: accentSoft,
       accentText: accentText ?? this.accentText,
       success: success,
       successText: successText ?? this.successText,
@@ -203,30 +216,53 @@ class ElaraPalette {
     );
   }
 
-  // color-mix(in oklab, a, b, pct): mix `a` toward `b` by `pct` (0..1) in
-  // oklab space. oklab is perceptually uniform, so the result matches the
-  // redesign's tints instead of a raw sRGB blend.
-  static Color oklabMix(Color a, Color b, double pct) {
+  /// CSS `color-mix(in oklab, a <weight>%, b)`: `weight` is the proportion of
+  /// **`a`** kept, so `colorMixOklab(dye, card, 0.22)` is 22% dye + 78% card —
+  /// a soft tint. It used to lerp `a` *toward* `b` by the dye percentage,
+  /// which inverted the meaning of every call site: `phaseTint('ovulatory',
+  /// pct: 22)` was returning 78% *dye*, i.e. a near-solid honey block, and
+  /// `pct: 6` (the "projected day" wash) returned 94% dye — the darker of the
+  /// two, the opposite of what the calendar intends.
+  static Color colorMixOklab(Color a, Color b, double weight) {
+    return oklabMix(a, b, 1 - weight);
+  }
+
+  /// Linear interpolation in Oklab from [a] (t=0) to [b] (t=1).
+  static Color oklabMix(Color a, Color b, double t) {
     final ca = _toOklab(a);
     final cb = _toOklab(b);
     return _fromOklab(
-      ca[0] + (cb[0] - ca[0]) * pct,
-      ca[1] + (cb[1] - ca[1]) * pct,
-      ca[2] + (cb[2] - ca[2]) * pct,
+      ca[0] + (cb[0] - ca[0]) * t,
+      ca[1] + (cb[1] - ca[1]) * t,
+      ca[2] + (cb[2] - ca[2]) * t,
       (a.a * 255.0).round().clamp(0, 255),
     );
   }
 
+  // Oklab is defined on *linear* sRGB. Flutter's Color channels are
+  // gamma-encoded, so both directions have to cross the sRGB transfer
+  // function (IEC 61966-2-1). Skipping it is not a rounding error: it puts
+  // every mix out of gamut, and the clamp then collapses tints to black or
+  // blows them out. See test/theme/oklab_test.dart.
+  static double _srgbToLinear(double c) => c <= 0.04045
+      ? c / 12.92
+      : math.pow((c + 0.055) / 1.055, 2.4).toDouble();
+
+  static double _linearToSrgb(double c) {
+    final v = c <= 0.0031308 ? c * 12.92 : 1.055 * math.pow(c, 1 / 2.4) - 0.055;
+    return v.clamp(0.0, 1.0);
+  }
+
   static List<double> _toOklab(Color c) {
-    final r = c.r / 255;
-    final g = c.g / 255;
-    final b = c.b / 255;
+    final r = _srgbToLinear(c.r / 255);
+    final g = _srgbToLinear(c.g / 255);
+    final b = _srgbToLinear(c.b / 255);
     final l = 0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b;
     final m = 0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b;
     final s = 0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b;
-    final v = math.sqrt(l);
-    final w = math.sqrt(m);
-    final y = math.sqrt(s);
+    final v = math.pow(l, 1 / 3).toDouble();
+    final w = math.pow(m, 1 / 3).toDouble();
+    final y = math.pow(s, 1 / 3).toDouble();
     return <double>[
       0.2104542553 * v + 0.7936177850 * w - 0.0040720468 * y,
       1.9779984951 * v - 2.4285922050 * w + 0.4505937099 * y,
@@ -241,15 +277,15 @@ class ElaraPalette {
     final v2 = v * v * v;
     final w2 = w * w * w;
     final y2 = y * y * y;
-    final r =
-        1.5976826351 * v2 - 1.1067982344 * w2 + 0.4511013955 * y2;
-    final g =
-        -0.0349222750 * v2 + 1.9789226742 * w2 + 0.0633019467 * y2;
-    final bb2 =
-        0.0390979294 * v2 - 0.2149408598 * w2 + 1.8232778448 * y2;
-    final rf = (r * 255).round().clamp(0, 255);
-    final gf = (g * 255).round().clamp(0, 255);
-    final bf = (bb2 * 255).round().clamp(0, 255);
+    // The inverse of the LMS-from-linear-sRGB matrix. (The previous
+    // coefficients here were non-standard and did not invert the forward
+    // matrix, so even identity mixes drifted.)
+    final r = 4.0767416621 * v2 - 3.3077115913 * w2 + 0.2309699292 * y2;
+    final g = -1.2684380046 * v2 + 2.6097574011 * w2 - 0.3413193965 * y2;
+    final bb2 = -0.0041960863 * v2 - 0.7034186147 * w2 + 1.7076147010 * y2;
+    final rf = (_linearToSrgb(r) * 255).round().clamp(0, 255);
+    final gf = (_linearToSrgb(g) * 255).round().clamp(0, 255);
+    final bf = (_linearToSrgb(bb2) * 255).round().clamp(0, 255);
     return Color.fromARGB(alpha, rf, gf, bf);
   }
 }
@@ -579,6 +615,10 @@ class ElaraTokens extends ThemeExtension<ElaraTokens> {
   Color get textSecondary => palette.textSecondary;
   Color get textSecondaryStrong => palette.textSecondaryStrong;
   Color get accent => palette.accent;
+  Color get accentSoft => palette.accentSoft;
+
+  /// `--on-ink`: the ink that sits on a filled ink surface (primary buttons).
+  Color get onInk => isDark ? const Color(0xFF1A1514) : const Color(0xFFFFFBF4);
   Color get accentText => palette.accentText;
   Color get success => palette.success;
   Color get successText => palette.successText;
@@ -644,7 +684,7 @@ class ElaraTokens extends ThemeExtension<ElaraTokens> {
   // Solid alpha blends read muddy; oklab keeps the tint clean in light and
   // dark. pct is 0..100 of the dye.
   Color phaseTint(String phaseKey, {double pct = 18}) {
-    return ElaraPalette.oklabMix(
+    return ElaraPalette.colorMixOklab(
       phaseFill(phaseKey),
       palette.bgCard,
       pct / 100,
@@ -705,6 +745,7 @@ class ElaraTokens extends ThemeExtension<ElaraTokens> {
         phaseOvulatoryText: mix(a.phaseOvulatoryText, b.phaseOvulatoryText),
         phaseLutealText: mix(a.phaseLutealText, b.phaseLutealText),
         accent: mix(a.accent, b.accent),
+        accentSoft: mix(a.accentSoft, b.accentSoft),
         accentText: mix(a.accentText, b.accentText),
         success: mix(a.success, b.success),
         successText: mix(a.successText, b.successText),
@@ -1018,12 +1059,18 @@ class ElaraTheme {
           textStyle: tokens.typography.bodyStrong(palette.accentText),
         ),
       ),
+      // The prototype's primary button is `bg-ink text-on-ink`: near-black on
+      // paper, never a saturated phase slab. `palette.accent` is the phase dye
+      // (it gets re-pointed per phase by paletteFor), so binding the primary
+      // button to it painted "Period start" in solid honey — a loud slab that
+      // the reference does not have. Phase-coloured actions use
+      // ProtoButtonVariant.phase explicitly instead.
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: palette.accent,
-          foregroundColor: palette.onPhase,
+          backgroundColor: palette.textPrimary,
+          foregroundColor: tokens.onInk,
           elevation: 0,
-          textStyle: tokens.typography.bodyStrong(palette.onPhase),
+          textStyle: tokens.typography.bodyStrong(tokens.onInk),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(ElaraRadii.chip),
           ),

@@ -559,7 +559,7 @@ class _NavSlot extends StatelessWidget {
                         width: 60,
                         height: 30,
                         decoration: BoxDecoration(
-                          color: tokens.accent,
+                          color: tokens.accentSoft,
                           borderRadius: BorderRadius.circular(30),
                         ),
                       ),
