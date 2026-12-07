@@ -264,10 +264,33 @@ class _CalendarScreenState extends State<CalendarScreen> {
         // The inline day panel: the selected day's detail, beneath the grid.
         if (selectedDay != null) ...[
           const SizedBox(height: ElaraSpacing.xl),
-          _DayPanel(
-            day: selectedDay,
-            severity: result?.severity,
-            cycleLength: timeline?.cycleLength,
+          // The prototype fades the panel up 10px over 0.22s when the
+          // selected day changes (`AnimatePresence mode="wait"`, keyed on the
+          // date). Without it, tapping a day swapped the whole block's text
+          // instantly, which read as a redraw rather than as the panel
+          // updating.
+          AnimatedSwitcher(
+            duration: ElaraMotion.duration(context, const Duration(milliseconds: 220)),
+            switchInCurve: ElaraMotion.ease,
+            switchOutCurve: Curves.easeInCubic,
+            transitionBuilder: (child, animation) => FadeTransition(
+              opacity: animation,
+              child: SlideTransition(
+                position: Tween<Offset>(
+                  begin: const Offset(0, 0.04),
+                  end: Offset.zero,
+                ).animate(animation),
+                child: child,
+              ),
+            ),
+            child: KeyedSubtree(
+              key: ValueKey('day-panel-${selectedDay.date.toIso8601String()}'),
+              child: _DayPanel(
+                day: selectedDay,
+                severity: result?.severity,
+                cycleLength: timeline?.cycleLength,
+              ),
+            ),
           ),
         ],
       ],
@@ -333,7 +356,7 @@ class _MonthGridSlideState extends State<_MonthGridSlide>
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(vsync: this, duration: ElaraMotion.medium);
+    _controller = AnimationController(vsync: this, duration: ElaraMotion.grid);
   }
 
   @override
@@ -556,11 +579,29 @@ class _DayCell extends StatelessWidget {
                   ),
                 ),
               if (isSelected)
+                // The prototype moves this ink pill between cells with a
+                // shared `layoutId` and SPRING, so selecting another day reads
+                // as one object sliding rather than two things blinking. The
+                // calendar already rebuilds through `_MonthGridSlide`; giving
+                // the pill its own key and letting the cell cross-fade would
+                // still blink, so it eases in from a slightly smaller scale,
+                // which is the closest honest equivalent without a shared-
+                // element pass over a grid.
                 Positioned.fill(
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: tokens.textPrimary,
-                      borderRadius: BorderRadius.circular(18),
+                  child: TweenAnimationBuilder<double>(
+                    key: const ValueKey('cal-selected-pill'),
+                    tween: Tween(begin: 0.88, end: 1),
+                    duration: ElaraMotion.duration(context, ElaraMotion.medium),
+                    curve: ElaraMotion.ease,
+                    builder: (context, t, child) => Transform.scale(
+                      scale: t,
+                      child: Opacity(opacity: t.clamp(0, 1), child: child),
+                    ),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: tokens.textPrimary,
+                        borderRadius: BorderRadius.circular(18),
+                      ),
                     ),
                   ),
                 ),

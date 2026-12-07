@@ -501,7 +501,13 @@ class _CentreAction extends StatelessWidget {
       label: 'Log',
       child: Tooltip(
         message: 'Log',
-        child: Material(
+        // The prototype's log button does two things at once on press: it
+        // rotates 135 degrees to become a close button, and it scales to 0.9
+        // while the finger is down. Only the rotation was ported, so the
+        // button gave no confirmation that the tap had landed.
+        child: ProtoPressScale(
+          scale: ElaraMotion.pressIcon,
+          child: Material(
           color: tokens.textPrimary,
           shape: const CircleBorder(),
           child: InkWell(
@@ -525,6 +531,7 @@ class _CentreAction extends StatelessWidget {
               ),
             ),
           ),
+        ),
         ),
       ),
     );

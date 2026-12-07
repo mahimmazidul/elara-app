@@ -790,7 +790,20 @@ class ProtoGroup extends StatelessWidget {
       }
       rows.add(
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: ElaraSpacing.lg),
+          // The prototype's `Row` is `px-5 py-[17px] min-h-[68px]`: the
+          // padding belongs to the row, not the group. This group applied the
+          // horizontal half only, so every row that did not bring its own
+          // vertical padding — a plain `Row` with a toggle, a text block, an
+          // icon row — sat flush against the card's 28px rounded edge and the
+          // text visibly collided with it.
+          //
+          // 17px is `ElaraSpacing.lg + 1`, so a row with a single line clears
+          // the 68px minimum and a two-line row grows by exactly the
+          // prototype's amount.
+          padding: const EdgeInsets.symmetric(
+            horizontal: ElaraSpacing.lg,
+            vertical: 17,
+          ),
           child: children[i],
         ),
       );
@@ -886,6 +899,49 @@ class ProtoSectionHeader extends StatelessWidget {
 
 enum ProtoButtonVariant { primary, phase, secondary, ghost, danger }
 
+/// A tap-down scale, the Flutter equivalent of `whileTap`.
+///
+/// Scales to [scale] while a finger is down and springs back on release. It
+/// wraps rather than replaces the control, so the control keeps whatever
+/// gesture handling it already has; this only adds the visual response.
+class ProtoPressScale extends StatefulWidget {
+  const ProtoPressScale({
+    required this.child,
+    this.scale = ElaraMotion.pressButton,
+    this.enabled = true,
+  });
+
+  final Widget child;
+  final double scale;
+  final bool enabled;
+
+  @override
+  State<ProtoPressScale> createState() => _ProtoPressScaleState();
+}
+
+class _ProtoPressScaleState extends State<ProtoPressScale> {
+  bool _down = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final animate =
+        !widget.enabled || ElaraMotion.reduceMotion(context);
+    return Listener(
+      onPointerDown: animate ? null : (_) => setState(() => _down = true),
+      onPointerUp: animate ? null : (_) => setState(() => _down = false),
+      onPointerCancel: animate ? null : (_) => setState(() => _down = false),
+      child: AnimatedScale(
+        scale: _down ? widget.scale : 1,
+        duration: animate
+            ? Duration.zero
+            : (_down ? ElaraMotion.press : ElaraMotion.medium),
+        curve: ElaraMotion.ease,
+        child: widget.child,
+      ),
+    );
+  }
+}
+
 /// The prototype's `Button`: a full-width-by-default pill with a variant.
 class ProtoButton extends StatelessWidget {
   const ProtoButton({
@@ -925,7 +981,12 @@ class ProtoButton extends StatelessWidget {
     final padding = EdgeInsets.symmetric(
       horizontal: size == ProtoButtonSize.sm ? 20 : 28,
     );
-    return SizedBox(
+    // The prototype's `whileTap={{ scale: 0.96 }}` on every Button. There was
+    // no press feedback at all here, so a tap looked the same as a failed tap.
+    return ProtoPressScale(
+      scale: ElaraMotion.pressButton,
+      enabled: onPressed != null,
+      child: SizedBox(
       height: height,
       width: full ? double.infinity : null,
       child: ElevatedButton(
@@ -954,6 +1015,7 @@ class ProtoButton extends StatelessWidget {
             Flexible(child: child),
           ],
         ),
+      ),
       ),
     );
   }

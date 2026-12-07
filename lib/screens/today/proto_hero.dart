@@ -144,7 +144,12 @@ class ProtoHero extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              _phaseName(type, tokens, phaseLabel, wide: false),
+                              // No phase name here: `PhaseDial` already draws
+                              // the label and "Day 10 of 29" inside the dial,
+                              // so a second copy below it was the same two
+                              // lines twice — which is what "Ovulatory / Day
+                              // 10 of 29" appearing twice in every phase shot
+                              // was.
                               if (pg != null) ...[
                                 const SizedBox(height: ElaraSpacing.sm),
                                 _partnerLine(type, tokens, pg.aka),
@@ -156,8 +161,8 @@ class ProtoHero extends StatelessWidget {
                     )
                   else ...[
                     dial,
-                    const SizedBox(height: ElaraSpacing.xxs),
-                    _phaseName(type, tokens, phaseLabel, wide: true),
+                    // The dial carries the phase name and day count; only the
+                    // partner line belongs underneath it.
                     if (pg != null) ...[
                       const SizedBox(height: ElaraSpacing.sm),
                       Center(
@@ -303,23 +308,6 @@ class ProtoHero extends StatelessWidget {
         ],
         ),
       ),
-    );
-  }
-
-  /// The phase name, at the prototype's 35px, shrinking on the wide layout
-  /// where it sits beside the dial rather than under it.
-  Widget _phaseName(
-    ElaraTypography type,
-    ElaraTokens tokens,
-    String label, {
-    required bool wide,
-  }) {
-    return Text(
-      label,
-      textAlign: wide ? TextAlign.center : TextAlign.start,
-      maxLines: 2,
-      overflow: TextOverflow.ellipsis,
-      style: type.display(tokens.onHero, size: 35),
     );
   }
 

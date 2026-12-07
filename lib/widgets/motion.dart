@@ -260,7 +260,10 @@ class ElaraPressable extends StatefulWidget {
     required this.child,
     this.onTap,
     this.onLongPress,
-    this.scale = 0.97,
+    // The prototype's `whileTap` on a whole card is 0.985 — barely a
+    // movement, which is right for something the size of a card. 0.97 was
+    // close enough in isolation but visibly too much on the Ways cards.
+    this.scale = ElaraMotion.pressCard,
     this.behaviour = HitTestBehavior.opaque,
     this.pressedColour,
   });

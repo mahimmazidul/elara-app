@@ -10,6 +10,15 @@ class ElaraMotion {
 
   static const Duration slow = Duration(milliseconds: 280);
 
+  /// The month grid's directional slide: the prototype's 0.34s with EASE.
+  /// Distinct from [slow] because it is a page-turn, and at 200ms the old
+  /// value it was set to the outgoing and incoming grids overlapped visibly
+  /// instead of reading as one replacing the other.
+  static const Duration grid = Duration(milliseconds: 340);
+
+  /// The prototype's `AutoHeight`: 0.38s with EASE.
+  static const Duration height = Duration(milliseconds: 380);
+
   static const Duration press = Duration(milliseconds: 90);
 
   static bool reduceMotion(BuildContext context) {
@@ -30,6 +39,22 @@ class ElaraMotion {
   static const Curve curve = ease;
 
   static const Curve exitCurve = Curves.easeInCubic;
+
+  // Press scales, one per control class, straight from the prototype's
+  // `whileTap` values. They differ on purpose: a big card barely moves, a
+  // small icon button moves a lot, and using one number for all of them makes
+  // chips feel sluggish and cards feel jittery.
+  /// A whole card that is tappable (`whileTap={{ scale: 0.985 }}`).
+  static const double pressCard = 0.985;
+
+  /// A primary/secondary button (`0.96`).
+  static const double pressButton = 0.96;
+
+  /// An icon button (`0.9`).
+  static const double pressIcon = 0.9;
+
+  /// A chip or a dense control (`0.86`).
+  static const double pressChip = 0.86;
 
   // The prototype's springs, kept as constants so a screen can pick the
   // right feel without re-deriving the numbers. SPRING is a crisp entrance,

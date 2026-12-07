@@ -430,12 +430,10 @@ class _PrivacyRow extends StatelessWidget {
     // was overflowing to the card's border on both sides because the icon and
     // the text together exceeded the inner box: the Expanded column below is
     // what keeps it inside.
-    return Padding(
-      // The prototype's `Row` carries `py-[17px]`; ProtoGroup supplies only
-      // horizontal gutters, so without this the first row's text sat flush
-      // against the card's rounded top edge.
-      padding: const EdgeInsets.symmetric(vertical: ElaraSpacing.md),
-      child: Row(
+    // No vertical padding here: ProtoGroup supplies the prototype's
+    // `py-[17px]` per row, and doubling it made these two rows visibly taller
+    // than the ones above them.
+    return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
@@ -454,7 +452,6 @@ class _PrivacyRow extends StatelessWidget {
           ),
         ),
       ],
-      ),
     );
   }
 }
