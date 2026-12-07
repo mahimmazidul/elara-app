@@ -240,10 +240,11 @@ class ElaraPalette {
   }
 
   // Oklab is defined on *linear* sRGB. Flutter's Color channels are
-  // gamma-encoded, so both directions have to cross the sRGB transfer
-  // function (IEC 61966-2-1). Skipping it is not a rounding error: it puts
-  // every mix out of gamut, and the clamp then collapses tints to black or
-  // blows them out. See test/theme/oklab_test.dart.
+  // gamma-encoded (and already normalised to 0..1), so both directions have to
+  // cross the sRGB transfer function (IEC 61966-2-1). Skipping it is not a
+  // rounding error: it puts every mix out of gamut, and the clamp then
+  // collapses tints to black or blows them out.
+  // See test/theme/oklab_test.dart for the round-trip and direction asserts.
   static double _srgbToLinear(double c) => c <= 0.04045
       ? c / 12.92
       : math.pow((c + 0.055) / 1.055, 2.4).toDouble();
@@ -254,9 +255,13 @@ class ElaraPalette {
   }
 
   static List<double> _toOklab(Color c) {
-    final r = _srgbToLinear(c.r / 255);
-    final g = _srgbToLinear(c.g / 255);
-    final b = _srgbToLinear(c.b / 255);
+    // `Color.r/.g/.b` are already 0..1 on this Flutter. The old code divided
+    // them by 255 as well, so every channel arrived at ~0.0039 and every
+    // colour decoded back as pure black — the tint was wrong before the
+    // transfer function or the matrix even came into it.
+    final r = _srgbToLinear(c.r);
+    final g = _srgbToLinear(c.g);
+    final b = _srgbToLinear(c.b);
     final l = 0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b;
     final m = 0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b;
     final s = 0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b;
