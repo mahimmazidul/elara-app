@@ -274,11 +274,9 @@ void main() {
       // The ways Row is below the fold inside the CustomScrollView; scroll to
       // the "Ways to help" section so the PageView is on screen and its swipe
       // is hit-testable.
-      await tester.dragUntilVisible(
-        find.text('Ways to help'),
-        find.byType(CustomScrollView).first,
-        const Offset(0, -500),
-      );
+      // Scroll the CustomScrollView well past the hero so the ways PageView
+      // sits clear of the SliverAppBar and its center is hit-testable.
+      await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -1500), warnIfMissed: false);
       await tester.pumpAndSettle();
 
       // The ways are a swipeable row, so the phase-derived "Take dinner"
