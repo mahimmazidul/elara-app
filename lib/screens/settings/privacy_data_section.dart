@@ -34,35 +34,69 @@ class _PrivacyDataSectionState extends State<PrivacyDataSection> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // -- Consent -----------------------------------------------------------
+        // The prototype renders consent as one *card*, not a grouped list:
+        // `<div className="flex items-center justify-between"><Overline>Consent
+        // </Overline><Badge>Recorded</Badge></div>` over a paragraph, inside
+        // `rounded-[28px] bg-card p-6 shadow-card`.
+        //
+        // Ours put the heading row and the summary line into a ProtoGroup as
+        // two sibling rows. A group draws a hairline between its children and
+        // pads each one to the prototype's 68px row height, so a single consent
+        // record came out as two rules with an empty band between them — the
+        // record looked like it had a missing row inside it.
         ElaraRise(
-          child: ProtoGroup(
-            label: 'Consent',
-            footer: 'Withdraw consent and delete everything on this phone.',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      consent.hasConsent ? 'Consent recorded' : 'No consent yet',
-                      style: type.subtitle(tokens.textPrimary, size: 15),
+              const SizedBox(height: ElaraSpacing.sm),
+              const ElaraOverline('Consent'),
+              const SizedBox(height: ElaraSpacing.sm),
+              ProtoCard(
+                padding: const EdgeInsets.all(ElaraSpacing.xl),
+                // shadow-card, not ProtoCard's default lift: the prototype's
+                // consent card is `shadow-card`, and lift drops a long ambient
+                // shadow that reads as a grey band under a single-record card.
+                shadow: ElaraShadows.card,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            consent.hasConsent
+                                ? 'Consent recorded'
+                                : 'No consent yet',
+                            style: type.subtitle(tokens.textPrimary, size: 15),
+                          ),
+                        ),
+                        const SizedBox(width: ElaraSpacing.sm),
+                        ProtoBadge(
+                          consent.hasConsent ? 'Recorded' : 'Not recorded',
+                          tone: consent.hasConsent
+                              ? ProtoBadgeTone.good
+                              : ProtoBadgeTone.warn,
+                        ),
+                      ],
                     ),
-                  ),
-                  const SizedBox(width: ElaraSpacing.sm),
-                  ProtoBadge(
-                    consent.hasConsent ? 'Recorded' : 'Not recorded',
-                    tone: consent.hasConsent
-                        ? ProtoBadgeTone.good
-                        : ProtoBadgeTone.warn,
-                  ),
-                ],
-              ),
-              if (consent.latest != null) ...[
-                const SizedBox(height: ElaraSpacing.xs),
-                Text(
-                  _consentSummary(consent),
-                  style: type.caption(tokens.textSecondaryStrong),
+                    const SizedBox(height: ElaraSpacing.xs),
+                    // One paragraph, as the prototype has it — and the date
+                    // is in the same sentence as the record, so nothing is
+                    // stranded on its own line.
+                    Text(
+                      consent.latest == null
+                          ? 'No decision recorded on this device.'
+                          : _consentSummary(consent),
+                      style: type.body(tokens.textSecondaryStrong, size: 15.5),
+                    ),
+                  ],
                 ),
-              ],
+              ),
+              const SizedBox(height: ElaraSpacing.md),
+              Text(
+                'Withdraw consent and delete everything on this phone.',
+                style: type.caption(tokens.textSecondaryStrong),
+              ),
             ],
           ),
         ),
