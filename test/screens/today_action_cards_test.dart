@@ -271,12 +271,17 @@ void main() {
       // dial is painted in the panel's ink rather than the page's.
       expect(tester.widget<PhaseDial>(find.byType(PhaseDial)).onHero, isTrue);
 
+      // The ways Row is below the fold inside the CustomScrollView; scroll
+      // it into view so the PageView is on screen and its swipe is hit-testable.
+      await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -800));
+      await tester.pumpAndSettle();
+
       // The ways are a swipeable row, so the phase-derived "Take dinner"
       // suggestion sits on the last page. PageView.builder only builds the
       // visible pages, so the row is swiped in a loop until the last page
       // is on screen and its card is built.
       for (var i = 0; i < 6; i++) {
-        await tester.drag(find.byType(PageView).first, const Offset(-300, 0));
+        await tester.drag(find.byType(PageView).first, const Offset(-300, 0), warnIfMissed: false);
         await tester.pumpAndSettle();
         if (find
             .textContaining('Take dinner, dishes, or the shopping off her list')

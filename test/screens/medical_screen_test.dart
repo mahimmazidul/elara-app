@@ -160,15 +160,11 @@ void main() {
 
       expect(find.text(medicalDisclaimer), findsOneWidget);
 
-      // The red-flag list sits below the body. Scroll down first to force the
-      // ListView to build the off-screen children, then find them.
-      await tester.drag(find.byType(ListView), const Offset(0, -350));
-      await tester.pumpAndSettle();
+      // The screen builds eagerly (SingleChildScrollView over a Column), so
+      // the red-flag list and sources are in the tree without scrolling.
       expect(find.text('When to see a clinician'), findsOneWidget);
       expect(find.text(topic.whenToSeekHelp.first), findsOneWidget);
 
-      await tester.drag(find.byType(ListView), const Offset(0, -350));
-      await tester.pumpAndSettle();
       expect(find.text('SOURCES'), findsOneWidget);
       expect(find.text(topic.sources.first.label), findsOneWidget);
     });
@@ -178,10 +174,8 @@ void main() {
       final topic = medicalTopics.firstWhere((t) => t.id == 'heavy-bleeding');
       await pump(tester, MedicalTopicScreen(topic: topic), const Size(390, 844));
 
-      // The sources sit near the bottom of the list, so scroll down first to
-      // force ListView to build them before searching.
-      await tester.drag(find.byType(ListView), const Offset(0, -700));
-      await tester.pumpAndSettle();
+      // The screen builds eagerly, so the sources are in the tree without
+      // scrolling.
 
       // The address is data, not copy. A phone screen full of
       // "https://www.nice.org.uk/guidance/ng88" is unreadable, and it makes a
