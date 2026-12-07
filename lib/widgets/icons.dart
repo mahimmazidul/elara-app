@@ -114,7 +114,13 @@ class ElaraIcons {
   static const IconData moon = Icons.nightlight_outlined;
 
   /// A tablet/capsule: the hormonal-contraception choice.
-  static const IconData pill = Icons.medication_outlined;
+  ///
+  /// Material ships no capsule glyph. Lucide's `Pill` is a rotated capsule;
+  /// Material's nearest are `medication_outlined` (a blister pack) and
+  /// `medication_liquid_outlined` (a bottle). The bottle has the capsule's tall
+  /// proportions and reads as a pill at 24px; the blister reads as blister
+  /// packaging. Recorded as a vocabulary gap, not as prototype behaviour.
+  static const IconData pill = Icons.medication_liquid_outlined;
 
   /// Two bars: pause the forecast.
   static const IconData pause = Icons.pause_rounded;

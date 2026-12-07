@@ -1090,11 +1090,18 @@ class ProtoCheckCircle extends StatelessWidget {
     required this.checked,
     this.onChanged,
     this.size = 22,
+    this.color,
   });
 
   final bool checked;
   final ValueChanged<bool>? onChanged;
   final double size;
+
+  /// The fill when checked. Defaults to the phase hero colour, matching the
+  /// prototype, whose checked circle is `bg-phase-hero`. It was hardcoded to
+  /// follicular green, so the ring on a selected Cycle mode card was today's
+  /// phase while the tick inside it was always green.
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -1103,7 +1110,7 @@ class ProtoCheckCircle extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: checked ? tokens.heroFill('follicular') : Colors.transparent,
+        color: checked ? (color ?? tokens.accentText) : Colors.transparent,
         borderRadius: BorderRadius.circular(size / 2),
         border: Border.all(color: tokens.divider, width: 1.5),
       ),

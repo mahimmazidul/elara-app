@@ -229,10 +229,13 @@ class _OptionCard extends StatelessWidget {
             children: [
               Padding(
                 padding: const EdgeInsets.only(top: 3),
+                // The prototype paints the selected card's icon in the phase
+                // colour (it sits inside `text-phase-ink`); ink would read as
+                // the same weight as every unselected card.
                 child: Icon(
                   icon,
                   size: 24,
-                  color: selected ? tokens.accentText : tokens.textSecondaryStrong,
+                  color: selected ? tokens.phaseText(phase) : tokens.textSecondaryStrong,
                 ),
               ),
               const SizedBox(width: ElaraSpacing.lg),
@@ -255,7 +258,11 @@ class _OptionCard extends StatelessWidget {
               const SizedBox(width: ElaraSpacing.md),
               Padding(
                 padding: const EdgeInsets.only(top: 2),
-                child: ProtoCheckCircle(checked: selected, size: 24),
+                child: ProtoCheckCircle(
+                  checked: selected,
+                  size: 24,
+                  color: ring,
+                ),
               ),
             ],
           ),
