@@ -595,7 +595,10 @@ class ProtoCard extends StatelessWidget {
   final List<BoxShadow>? shadow;
 
   BoxDecoration _decoration(ElaraTokens tokens) {
-    final radius = BorderRadius.circular(ElaraRadii.hero - 2);
+    // The prototype has two radii: rounded-[28px] for row groups and cards,
+    // rounded-[40px] for the hero panel and sheets. `hero - 2` was a guess
+    // that sat between them and matched neither.
+    final radius = BorderRadius.circular(ElaraRadii.card);
     return switch (tone) {
       ProtoCardTone.raised => BoxDecoration(
         color: tokens.bgCard,

@@ -61,7 +61,15 @@ class ElaraSubPage extends StatelessWidget {
                         Expanded(
                           child: Text(
                             title,
-                            style: type.headline(tokens.textPrimary, size: 26),
+                            // The prototype renders every title with the
+                            // `display` serif: 40px, or 32px once the title is
+                            // longer than 24 characters. This was 26px sans,
+                            // so pushed pages were the one place the serif
+                            // disappeared.
+                            style: type.display(
+                              tokens.textPrimary,
+                              size: title.length > 24 ? 32 : 40,
+                            ),
                           ),
                         ),
                         if (trailing != null) ...[
@@ -74,7 +82,7 @@ class ElaraSubPage extends StatelessWidget {
                       const SizedBox(height: ElaraSpacing.xs),
                       Text(
                         subtitle!,
-                        style: type.caption(tokens.textSecondaryStrong),
+                        style: type.body(tokens.textSecondaryStrong, size: 16),
                       ),
                     ],
                     const SizedBox(height: ElaraSpacing.lg),

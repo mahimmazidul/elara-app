@@ -292,8 +292,11 @@ class _DetailRow extends StatelessWidget {
               child: Text(
                 value,
                 textAlign: TextAlign.end,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+                // Wraps rather than truncates. The prototype lets a long value
+                // take a second line, and that is better than cutting it: the
+                // developer's name and the Typefaces line both ellipsised at
+                // "…" mid-word, which loses the information the row exists to
+                // give. The row grows to fit, as it does on the web.
                 style: type.body(tokens.textSecondaryStrong, size: 15),
               ),
             ),
