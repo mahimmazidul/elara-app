@@ -248,6 +248,30 @@ jobs:
       - name: Confirm every APK is signed with the release key
         run: python3 tool/verify_apk_signature.py dist/*.apk
 
+      - name: Compute SHA256 checksums
+        id: sha256
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          # Write the checksum section as a separate file so it can be
+          # appended to the auto-generated release notes without losing the
+          # changelog.
+          {
+            echo ""
+            echo "## Checksums"
+            echo ""
+            echo "Verify a downloaded file with:"
+            echo '```'
+            echo "sha256sum -c <<EOF"
+            for f in dist/*; do
+              echo "$(sha256sum "$f" | awk '{print $1}')  $(basename "$f")"
+            done
+            echo "EOF"
+            echo '```'
+          } > sha256.txt
+          cat sha256.txt
+
       - name: Publish the tag and the GitHub Release
         id: publish
         env:
@@ -274,10 +298,17 @@ jobs:
               dist/*
           fi
 
+          # --generate-notes only writes the commit log. Capture that body,
+          # append the SHA256 table, and write the combined notes back so the
+          # release carries both the changelog and the checksums.
+          gh release view "$VERSION" --json body --jq .body > full_notes.md
+          cat sha256.txt >> full_notes.md
+          gh release edit "$VERSION" --notes-file full_notes.md
+
           base="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/download/${VERSION}"
           echo "apk_url=${base}/elara-${VERSION}-arm64-v8a.apk" >> "$GITHUB_OUTPUT"
           echo "universal_url=${base}/elara-${VERSION}-universal.apk" >> "$GITHUB_OUTPUT"
-          echo "Released ${VERSION} with per-CPU APKs"
+          echo "Released ${VERSION} with per-CPU APKs and SHA256 checksums"
 
   pages:
     name: Deploy the landing page

@@ -19,10 +19,7 @@ class AboutSection extends StatelessWidget {
     final type = context.type;
     final settings = context.watch<SettingsProvider>();
     final updates = context.watch<UpdateProvider>();
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(
-          ElaraSpacing.xl, ElaraSpacing.lg, ElaraSpacing.xl, 0),
-      child: Column(
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ElaraRise(
@@ -205,7 +202,6 @@ class AboutSection extends StatelessWidget {
           ),
         ),
       ],
-      ),
     );
   }
 

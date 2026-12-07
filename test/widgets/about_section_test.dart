@@ -56,7 +56,9 @@ void main() {
               child: SizedBox(
                 height: 800,
                 width: double.infinity,
-                child: AboutSection(),
+                child: SingleChildScrollView(
+                  child: AboutSection(),
+                ),
               ),
             ),
           ),

@@ -30,10 +30,7 @@ class _PrivacyDataSectionState extends State<PrivacyDataSection> {
     final cycles = context.watch<CycleProvider>();
     final settings = context.watch<SettingsProvider>();
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(
-          ElaraSpacing.xl, ElaraSpacing.lg, ElaraSpacing.xl, 0),
-      child: Column(
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // -- Consent -----------------------------------------------------------
@@ -219,7 +216,6 @@ class _PrivacyDataSectionState extends State<PrivacyDataSection> {
           ),
         ),
       ],
-      ),
     );
   }
 
