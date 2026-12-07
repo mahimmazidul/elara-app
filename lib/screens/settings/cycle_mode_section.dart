@@ -20,10 +20,14 @@ class CycleModeSection extends StatelessWidget {
     final settings = context.watch<SettingsProvider>();
     final mode = settings.cycleMode;
     // The ring on the selected card is the phase hero colour, so it tracks the
-    // cycle instead of always being follicular green.
-    final result = context.watch<PredictionProvider>().result;
+    // cycle instead of always being follicular green. `watch` would throw
+    // where no PredictionProvider is in scope (a widget test mounting this
+    // section alone), and the ring is decoration: the fallback is the same
+    // phase the card already drew before this change.
+    final prediction =
+        Provider.of<PredictionProvider?>(context, listen: true)?.result;
     final selectedPhase =
-        result == null ? 'follicular' : phaseKeyOf(result.phaseOrUnknown);
+        prediction == null ? 'follicular' : phaseKeyOf(prediction.phaseOrUnknown);
     return SingleChildScrollView(
       // No horizontal padding: ElaraSubPage already applies the page gutters,
       // and adding 24 more each side squeezed the cards to ~232pt at 390pt
