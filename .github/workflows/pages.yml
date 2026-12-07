@@ -80,6 +80,7 @@ jobs:
         # inlines them — the page and the source tree stay in lockstep.
         run: |
           set -euo pipefail
+          mkdir -p web/src/assets/shots
           for name in today today-dark today-menstrual today-follicular \
                       today-ovulatory today-luteal today-action today-action-dark \
                       today-hormonal-contraception today-paused-after-loss \
