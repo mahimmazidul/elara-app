@@ -13,6 +13,7 @@ import 'package:elara_app/providers/settings_provider.dart';
 import 'package:elara_app/screens/consent/consent_gate.dart';
 import 'package:elara_app/screens/root_scaffold.dart';
 import 'package:elara_app/screens/settings/settings_screen.dart';
+import 'package:elara_app/widgets/primitives.dart';
 import 'package:elara_app/services/backup_service.dart';
 import 'package:elara_app/services/climate_service.dart';
 import 'package:elara_app/services/notification_service.dart';
@@ -348,13 +349,11 @@ void main() {
       await pumpSettings(tester);
       await openPrivacy(tester);
 
-      // The switch that governs what appears on a lock screen must start off.
-      final toggle = tester.widget<Switch>(
-        find.byWidgetPredicate(
-          (w) => w is Switch && w.value == false,
-        ).first,
+      // The toggle that governs what appears on a lock screen must start off.
+      final toggle = tester.widget<ProtoToggle>(
+        find.byType(ProtoToggle).first,
       );
-      expect(toggle.value, isFalse);
+      expect(toggle.checked, isFalse);
       expect(
         find.text('Open Elara for today\u2019s note.'),
         findsNothing,

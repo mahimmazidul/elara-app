@@ -95,23 +95,25 @@ void main() {
 
     testWidgets('renders recorded symptoms grouped by day', (tester) async {
       final today = dateOnly(DateTime.now());
-      await db.upsertSymptom(
-        Symptom(
-          date: today,
-          kind: SymptomKind.cramps,
-          severity: 2,
-          note: 'Worse in the evening',
-          createdAt: DateTime.now(),
-        ),
-      );
-      await db.upsertSymptom(
-        Symptom(
-          date: today.subtract(const Duration(days: 2)),
-          kind: SymptomKind.headache,
-          severity: 1,
-          createdAt: DateTime.now(),
-        ),
-      );
+      await tester.runAsync(() async {
+        await db.upsertSymptom(
+          Symptom(
+            date: today,
+            kind: SymptomKind.cramps,
+            severity: 2,
+            note: 'Worse in the evening',
+            createdAt: DateTime.now(),
+          ),
+        );
+        await db.upsertSymptom(
+          Symptom(
+            date: today.subtract(const Duration(days: 2)),
+            kind: SymptomKind.headache,
+            severity: 1,
+            createdAt: DateTime.now(),
+          ),
+        );
+      });
 
       final symptoms = SymptomsProvider(database: db)..load();
       await pumpScreen(tester, const SymptomsScreen(), symptoms: symptoms);
@@ -144,21 +146,23 @@ void main() {
 
     testWidgets('renders planned reminders by section', (tester) async {
       final today = dateOnly(DateTime.now());
-      await db.insertReminder(
-        CareReminder(
-          date: today,
-          title: 'Restock supplies',
-          note: 'The one from the shop',
-          createdAt: DateTime.now(),
-        ),
-      );
-      await db.insertReminder(
-        CareReminder(
-          date: today.add(const Duration(days: 2)),
-          title: 'A quiet evening',
-          createdAt: DateTime.now(),
-        ),
-      );
+      await tester.runAsync(() async {
+        await db.insertReminder(
+          CareReminder(
+            date: today,
+            title: 'Restock supplies',
+            note: 'The one from the shop',
+            createdAt: DateTime.now(),
+          ),
+        );
+        await db.insertReminder(
+          CareReminder(
+            date: today.add(const Duration(days: 2)),
+            title: 'A quiet evening',
+            createdAt: DateTime.now(),
+          ),
+        );
+      });
 
       final reminders = RemindersProvider(database: db)..load();
       await pumpScreen(tester, const RemindersScreen(), reminders: reminders);
