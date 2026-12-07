@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../data/models/cycle_mode.dart';
+import '../../providers/prediction_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../theme/elara_motion.dart';
 import '../../theme/elara_theme.dart';
@@ -8,6 +9,7 @@ import '../../widgets/icons.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/primitives.dart';
 import '../../widgets/prototype_ui.dart';
+import '../../utils/phase_timeline.dart';
 
 class CycleModeSection extends StatelessWidget {
   const CycleModeSection({super.key});
@@ -17,6 +19,11 @@ class CycleModeSection extends StatelessWidget {
     final type = context.type;
     final settings = context.watch<SettingsProvider>();
     final mode = settings.cycleMode;
+    // The ring on the selected card is the phase hero colour, so it tracks the
+    // cycle instead of always being follicular green.
+    final result = context.watch<PredictionProvider>().result;
+    final selectedPhase =
+        result == null ? 'follicular' : phaseKeyOf(result.phaseOrUnknown);
     return SingleChildScrollView(
       // No horizontal padding: ElaraSubPage already applies the page gutters,
       // and adding 24 more each side squeezed the cards to ~232pt at 390pt
@@ -39,6 +46,7 @@ class CycleModeSection extends StatelessWidget {
                   title: option.title,
                   body: option.body,
                   selected: mode == option.mode,
+                  phase: selectedPhase,
                   onTap: () => _set(context, option.mode),
                 ),
               ),
@@ -172,6 +180,7 @@ class _OptionCard extends StatelessWidget {
     required this.body,
     required this.selected,
     required this.onTap,
+    this.phase = 'follicular',
   });
 
   final IconData icon;
@@ -180,11 +189,17 @@ class _OptionCard extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
+  /// Today's phase key, for the selected card's ring.
+  final String phase;
+
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final type = context.type;
-    final ring = tokens.heroFill('follicular');
+    // The prototype's `ring-phase-hero`: the *current* phase colour, not a
+    // fixed green. `fill` is passed in by the caller, which knows today's
+    // phase; the fallback only applies when prediction has no phase yet.
+    final ring = tokens.heroFill(phase);
     return Semantics(
       button: true,
       selected: selected,
