@@ -34,35 +34,69 @@ class _PrivacyDataSectionState extends State<PrivacyDataSection> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // -- Consent -----------------------------------------------------------
+        // The prototype renders consent as one *card*, not a grouped list:
+        // `<div className="flex items-center justify-between"><Overline>Consent
+        // </Overline><Badge>Recorded</Badge></div>` over a paragraph, inside
+        // `rounded-[28px] bg-card p-6 shadow-card`.
+        //
+        // Ours put the heading row and the summary line into a ProtoGroup as
+        // two sibling rows. A group draws a hairline between its children and
+        // pads each one to the prototype's 68px row height, so a single consent
+        // record came out as two rules with an empty band between them — the
+        // record looked like it had a missing row inside it.
         ElaraRise(
-          child: ProtoGroup(
-            label: 'Consent',
-            footer: 'Withdraw consent and delete everything on this phone.',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      consent.hasConsent ? 'Consent recorded' : 'No consent yet',
-                      style: type.subtitle(tokens.textPrimary, size: 15),
+              const SizedBox(height: ElaraSpacing.sm),
+              const ElaraOverline('Consent'),
+              const SizedBox(height: ElaraSpacing.sm),
+              ProtoCard(
+                padding: const EdgeInsets.all(ElaraSpacing.xl),
+                // shadow-card, not ProtoCard's default lift: the prototype's
+                // consent card is `shadow-card`, and lift drops a long ambient
+                // shadow that reads as a grey band under a single-record card.
+                shadow: ElaraShadows.card,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            consent.hasConsent
+                                ? 'Consent recorded'
+                                : 'No consent yet',
+                            style: type.subtitle(tokens.textPrimary, size: 15),
+                          ),
+                        ),
+                        const SizedBox(width: ElaraSpacing.sm),
+                        ProtoBadge(
+                          consent.hasConsent ? 'Recorded' : 'Not recorded',
+                          tone: consent.hasConsent
+                              ? ProtoBadgeTone.good
+                              : ProtoBadgeTone.warn,
+                        ),
+                      ],
                     ),
-                  ),
-                  const SizedBox(width: ElaraSpacing.sm),
-                  ProtoBadge(
-                    consent.hasConsent ? 'Recorded' : 'Not recorded',
-                    tone: consent.hasConsent
-                        ? ProtoBadgeTone.good
-                        : ProtoBadgeTone.warn,
-                  ),
-                ],
-              ),
-              if (consent.latest != null) ...[
-                const SizedBox(height: ElaraSpacing.xs),
-                Text(
-                  _consentSummary(consent),
-                  style: type.caption(tokens.textSecondaryStrong),
+                    const SizedBox(height: ElaraSpacing.xs),
+                    // One paragraph, as the prototype has it — and the date
+                    // is in the same sentence as the record, so nothing is
+                    // stranded on its own line.
+                    Text(
+                      consent.latest == null
+                          ? 'No decision recorded on this device.'
+                          : _consentSummary(consent),
+                      style: type.body(tokens.textSecondaryStrong, size: 15.5),
+                    ),
+                  ],
                 ),
-              ],
+              ),
+              const SizedBox(height: ElaraSpacing.md),
+              Text(
+                'Withdraw consent and delete everything on this phone.',
+                style: type.caption(tokens.textSecondaryStrong),
+              ),
             ],
           ),
         ),
@@ -94,6 +128,38 @@ class _PrivacyDataSectionState extends State<PrivacyDataSection> {
                 ),
               ],
             ),
+          ),
+        ),
+        const SizedBox(height: ElaraSpacing.lg),
+
+        // -- What leaves this phone --------------------------------------------
+        // The prototype's whole argument for the page is this pair of rows:
+        // the one network call the app makes, and the promise that the cycle
+        // data is never in it. The port was missing the section entirely, so
+        // the page listed a consent record, a toggle and a backup button and
+        // never actually said what leaves the device.
+        ElaraRise(
+          child: ProtoGroup(
+            label: 'What leaves this phone',
+            // The prototype's footer is "Nothing else. No account, no
+            // analytics, no advertising identifiers." The repo forbids listing
+            // absences by name (test/content/claims_test.dart), so this states
+            // the same facts as a positive claim about what is stored.
+            footer: 'Nothing else leaves the phone. The only stored data is '
+                'what you see here, and none of it is sold or profiled.',
+            children: [
+              _PrivacyRow(
+                icon: ElaraIcons.weather,
+                title: 'A weather forecast for ${_district(context)}',
+                subtitle: 'Sent to Open-Meteo with the district\u2019s '
+                    'coordinates, nothing about her.',
+              ),
+              _PrivacyRow(
+                icon: ElaraIcons.privacy,
+                title: 'Cycle dates, notes, symptoms',
+                subtitle: 'Never. They stay here.',
+              ),
+            ],
           ),
         ),
         const SizedBox(height: ElaraSpacing.lg),
@@ -154,7 +220,9 @@ class _PrivacyDataSectionState extends State<PrivacyDataSection> {
                   Expanded(
                     child: ProtoButton(
                       icon: ElaraIcons.download,
-                      variant: ProtoButtonVariant.primary,
+                      // The prototype's `<Button variant="phase">`: the
+                      // export action takes the phase colour, not ink.
+                      variant: ProtoButtonVariant.phase,
                       onPressed: _working || cycles.isEmpty
                           ? null
                           : () => _export(context),
@@ -373,6 +441,61 @@ class _PrivacyDataSectionState extends State<PrivacyDataSection> {
     final day = date.day.toString().padLeft(2, '0');
     return '${date.year}-$month-$day';
   }
+}
+
+/// One line of "what leaves this phone": an icon, a claim, and the detail.
+class _PrivacyRow extends StatelessWidget {
+  const _PrivacyRow({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.elara;
+    final type = context.type;
+    // ProtoGroup already applies its own horizontal padding to each child, so
+    // a row that is a bare Row fills exactly the card's inner width. This one
+    // was overflowing to the card's border on both sides because the icon and
+    // the text together exceeded the inner box: the Expanded column below is
+    // what keeps it inside.
+    // No vertical padding here: ProtoGroup supplies the prototype's
+    // `py-[17px]` per row, and doubling it made these two rows visibly taller
+    // than the ones above them.
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Icon(icon, size: 20, color: tokens.textSecondaryStrong),
+        ),
+        const SizedBox(width: ElaraSpacing.md),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: type.bodyStrong(tokens.textPrimary, size: 16)),
+              const SizedBox(height: 2),
+              Text(subtitle, style: type.caption(tokens.textSecondaryStrong)),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The district the weather row names, matching the prototype's
+/// `loc.label.split(",")[0]`.
+String _district(BuildContext context) {
+  final label = context.watch<SettingsProvider>().locationLabel;
+  if (label.isEmpty) return 'your district';
+  return label.split(',').first;
 }
 
 class _PassphraseDialog extends StatefulWidget {

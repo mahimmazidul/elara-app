@@ -27,10 +27,15 @@ class LengthChart extends StatelessWidget {
     required this.items,
     required this.mean,
     required this.sd,
+    this.phase = 'follicular',
   });
   final List<({String label, int days})> items;
   final double mean;
   final double sd;
+
+  /// Which phase's colour the band and dots take. The prototype uses
+  /// `var(--phase)` — today's — so this is not a fixed accent.
+  final String phase;
 
   @override
   Widget build(BuildContext context) {
@@ -52,11 +57,11 @@ class LengthChart extends StatelessWidget {
             mean: mean,
             sd: sd,
             scale: scale,
-            hero: tokens.heroFill('follicular'),
+            hero: tokens.heroFill(phase),
             ink: tokens.textPrimary,
             ink2: tokens.textSecondaryStrong,
             ink3: tokens.textSecondary,
-            phaseTint: tokens.phaseTint('follicular', pct: 16),
+            phaseTint: tokens.phaseTint(phase, pct: 16),
           ),
         );
       }),
@@ -144,6 +149,20 @@ class _LengthPainter extends CustomPainter {
     )..layout();
     label.paint(canvas, Offset(_cw - _lRight + 6, y(mean) / s - 8));
     label.dispose();
+    // The top and bottom of the scale, e.g. "32" and "26". The prototype
+    // draws these at mean+half and mean-half in ink-3; the port had only the
+    // mean, so the dots floated without a scale to read them against.
+    for (final bound in [mean + half, mean - half]) {
+      final bt = TextPainter(
+        text: TextSpan(
+          text: '${bound.round()}',
+          style: _labelStyle(ink3, 10.5),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      bt.paint(canvas, Offset(_cw - _lRight + 6, y(bound) / s - 6));
+      bt.dispose();
+    }
     for (var i = 0; i < items.length; i++) {
       final item = items[i];
       final up = item.days >= mean;
@@ -163,7 +182,16 @@ class _LengthPainter extends CustomPainter {
         ),
         textDirection: TextDirection.ltr,
       )..layout();
-      vt.paint(canvas, Offset(x(i) / s - vt.width / 2, y(item.days) / s + (up ? -15 : 26)));
+      // -15 / +26 are the prototype's offsets relative to the *centre* of a
+      // 7px dot. Painting the text's top-left at that offset instead put the
+      // glyph 15px above the centre, which is inside the dot: the labels
+      // collided with their own markers in the render. The dot radius plus a
+      // 4px gap is what the numbers describe, so the text box is positioned
+      // from its top edge going up, and its top going down.
+      final dy = up
+          ? y(item.days) / s - 7 - 4 - vt.height
+          : y(item.days) / s + 7 + 4;
+      vt.paint(canvas, Offset(x(i) / s - vt.width / 2, dy));
       vt.dispose();
       // Month label.
       final lt = TextPainter(
@@ -186,6 +214,7 @@ class _LengthPainter extends CustomPainter {
       old.sd != sd ||
       old.scale != scale ||
       old.hero != hero ||
+      old.phaseTint != phaseTint ||
       old.ink != ink;
 }
 

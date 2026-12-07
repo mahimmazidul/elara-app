@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../data/models/cycle_mode.dart';
+import '../../providers/prediction_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../theme/elara_motion.dart';
 import '../../theme/elara_theme.dart';
@@ -8,6 +9,7 @@ import '../../widgets/icons.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/primitives.dart';
 import '../../widgets/prototype_ui.dart';
+import '../../utils/phase_timeline.dart';
 
 class CycleModeSection extends StatelessWidget {
   const CycleModeSection({super.key});
@@ -17,120 +19,110 @@ class CycleModeSection extends StatelessWidget {
     final type = context.type;
     final settings = context.watch<SettingsProvider>();
     final mode = settings.cycleMode;
+    // The ring on the selected card is the phase hero colour, so it tracks the
+    // cycle instead of always being follicular green. `watch` would throw
+    // where no PredictionProvider is in scope (a widget test mounting this
+    // section alone), and the ring is decoration: the fallback is the same
+    // phase the card already drew before this change.
+    final prediction =
+        Provider.of<PredictionProvider?>(context, listen: true)?.result;
+    final selectedPhase =
+        prediction == null ? 'follicular' : phaseKeyOf(prediction.phaseOrUnknown);
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(
-          ElaraSpacing.xl, ElaraSpacing.lg, ElaraSpacing.xl, 0),
+      // No horizontal padding: ElaraSubPage already applies the page gutters,
+      // and adding 24 more each side squeezed the cards to ~232pt at 390pt
+      // wide, wrapping every body paragraph to six lines where the prototype
+      // uses three.
+      padding: EdgeInsets.zero,
       child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        ElaraRise(
-          child: ProtoSectionHeader(
-            title: 'Her cycle',
-            subtitle:
-                'Elara estimates the next period from what\u2019s recorded. '
-                'Sometimes that estimate isn\u2019t meaningful, and the app is '
-                'better off saying so than counting anyway.',
-          ),
-        ),
-        ElaraRise(
-          child: ProtoGroup(
-            label: 'Mode',
-            children: [
-              _ModeChoice(
-                label: 'Estimate my cycle',
-                detail: 'Phase, next period and the uncertainty window.',
-                selected: mode == CycleMode.predicting,
-                onTap: () => _set(context, CycleMode.predicting),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // The prototype does not use a section header and a radio list here.
+          // It stacks three large selectable cards, each with its own icon, a
+          // 21px serif title and a plain-language body: the choice *is* the
+          // explanation, so there is nothing to read separately.
+          for (final option in _options)
+            Padding(
+              padding: const EdgeInsets.only(bottom: ElaraSpacing.lg),
+              child: ElaraRise(
+                child: _OptionCard(
+                  icon: option.icon,
+                  title: option.title,
+                  body: option.body,
+                  selected: mode == option.mode,
+                  phase: selectedPhase,
+                  onTap: () => _set(context, option.mode),
+                ),
               ),
-              _ModeChoice(
-                label: 'She uses hormonal contraception',
-                detail:
-                    'Pills, implant, injection or a hormonal IUD. While this '
-                    'is set the calendar stays plain and the forecast waits. '
-                    'Bleeding and symptoms still get logged, and turning it off '
-                    'brings the date back.',
-                selected: mode == CycleMode.hormonalContraception,
-                onTap: () => _set(context, CycleMode.hormonalContraception),
-              ),
-              _ModeChoice(
-                label: 'Pause prediction',
-                detail:
-                    'For a pregnancy, a loss, after a birth, or just because '
-                    'she would rather not be given a date.',
-                selected: mode == CycleMode.paused,
-                onTap: () => _set(context, CycleMode.paused),
-              ),
-            ],
-          ),
-        ),
-        if (mode == CycleMode.paused) ...[
-          const SizedBox(height: ElaraSpacing.lg),
-          ElaraRise(
-            child: ProtoCard(
-              tone: ProtoCardTone.flat,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+            ),
+          // The pause reasons sit directly under the paused card, as chips, and
+          // only while it is the chosen mode.
+          if (mode == CycleMode.paused)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                  ElaraSpacing.sm, 0, ElaraSpacing.sm, ElaraSpacing.lg),
+              child: Wrap(
+                spacing: ElaraSpacing.sm,
+                runSpacing: ElaraSpacing.xs,
                 children: [
-                  Text(
-                    'Saying why is optional',
-                    style: type.subtitle(tokens.textPrimary, size: 14),
-                  ),
-                  const SizedBox(height: ElaraSpacing.xs),
-                  Text(
-                    'It changes the wording on Today, and it stays on this '
-                    'phone.',
-                    style: type.caption(tokens.textSecondaryStrong),
-                  ),
-                  const SizedBox(height: ElaraSpacing.sm),
-                  Wrap(
-                    spacing: ElaraSpacing.sm,
-                    runSpacing: ElaraSpacing.xs,
-                    children: [
-                      for (final reason in PauseReason.values)
-                        ProtoChip(
-                          label: _reasonLabel(reason),
-                          selected: settings.pauseReason == reason,
-                          onTap: () => _set(
-                            context,
-                            CycleMode.paused,
-                            reason: settings.pauseReason == reason
-                                ? null
-                                : reason,
-                          ),
-                        ),
-                    ],
-                  ),
+                  for (final reason in PauseReason.values)
+                    ProtoChip(
+                      label: _reasonLabel(reason),
+                      selected: settings.pauseReason == reason,
+                      onTap: () => _set(
+                        context,
+                        CycleMode.paused,
+                        reason: settings.pauseReason == reason ? null : reason,
+                      ),
+                    ),
                 ],
               ),
             ),
-          ),
-        ],
-        if (!mode.predicts) ...[
           const SizedBox(height: ElaraSpacing.lg),
-          ElaraRise(
-            child: Row(
-              children: [
-                Icon(
-                  ElaraIcons.info,
-                  size: 16,
-                  color: tokens.textSecondaryStrong,
-                ),
-                const SizedBox(width: ElaraSpacing.sm),
-                Expanded(
-                  child: Text(
-                    'Period, fertile-window and PMS reminders are off while '
-                    'this is set. Nothing already logged gets deleted.',
-                    style: type.caption(tokens.textSecondaryStrong),
-                  ),
-                ),
-              ],
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: ElaraSpacing.sm),
+            child: Text(
+              'Whatever you choose, bleeding you log is kept, and the advice '
+              'that does not depend on a forecast stays on Today.',
+              style: type.caption(tokens.textSecondaryStrong),
             ),
           ),
+          const SizedBox(height: ElaraSpacing.xxl),
         ],
-      ],
       ),
     );
   }
+
+  /// The three choices, in the prototype's order and wording.
+  static const _options = <({
+    CycleMode mode,
+    IconData icon,
+    String title,
+    String body,
+  })>[
+    (
+      mode: CycleMode.predicting,
+      icon: ElaraIcons.moon,
+      title: 'Estimate from recorded history',
+      body: 'The default. Three estimators run on the period starts you '
+          'record and agree on a date with a window.',
+    ),
+    (
+      mode: CycleMode.hormonalContraception,
+      icon: ElaraIcons.pill,
+      title: 'She uses hormonal contraception',
+      body: 'Pills, implants, injections and most hormonal IUDs stop '
+          'ovulation. The bleeding they cause is not the end of a cycle, so '
+          'Elara stops forecasting.',
+    ),
+    (
+      mode: CycleMode.paused,
+      icon: ElaraIcons.pause,
+      title: 'Pause the forecast',
+      body: 'For pregnancy, a loss, the months after a birth, or anything the '
+          'app does not need to know. History is kept as it is.',
+    ),
+  ];
 
   Future<void> _set(
     BuildContext context,
@@ -181,70 +173,99 @@ class CycleModeSection extends StatelessWidget {
   }
 }
 
-class _ModeChoice extends StatelessWidget {
-  const _ModeChoice({
-    required this.label,
-    required this.detail,
+/// One choice: a full-width card, the icon, a serif title, the body, and a
+/// filled radio circle on the right. Selected cards get a 2px phase ring and
+/// the card shadow; unselected ones a hairline and a translucent fill, which is
+/// the prototype's `bg-card/60 ring-1 ring-line`.
+class _OptionCard extends StatelessWidget {
+  const _OptionCard({
+    required this.icon,
+    required this.title,
+    required this.body,
     required this.selected,
     required this.onTap,
+    this.phase = 'follicular',
   });
-  final String label;
-  final String detail;
+
+  final IconData icon;
+  final String title;
+  final String body;
   final bool selected;
   final VoidCallback onTap;
+
+  /// Today's phase key, for the selected card's ring.
+  final String phase;
+
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final type = context.type;
-    return ElaraPressable(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: ElaraSpacing.sm),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 22,
-              height: 22,
-              margin: const EdgeInsets.only(top: 2),
-              decoration: BoxDecoration(
-                color: selected
-                    ? tokens.heroFill('follicular')
-                    : Colors.transparent,
-                borderRadius: BorderRadius.circular(11),
-                border: Border.all(
-                  color: selected
-                      ? tokens.heroFill('follicular')
-                      : tokens.divider,
-                  width: 1.5,
+    // The prototype's `ring-phase-hero`: the *current* phase colour, not a
+    // fixed green. `fill` is passed in by the caller, which knows today's
+    // phase; the fallback only applies when prediction has no phase yet.
+    final ring = tokens.heroFill(phase);
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: ElaraPressable(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: ElaraMotion.medium,
+          curve: ElaraMotion.curve,
+          padding: const EdgeInsets.all(ElaraSpacing.xl),
+          decoration: BoxDecoration(
+            color: selected
+                ? tokens.bgCard
+                : tokens.bgCard.withValues(alpha: 0.6),
+            borderRadius: BorderRadius.circular(ElaraRadii.card),
+            border: Border.all(
+              color: selected ? ring : tokens.divider,
+              width: selected ? 2 : 1,
+            ),
+            boxShadow: selected ? ElaraShadows.card : null,
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 3),
+                // The prototype paints the selected card's icon in the phase
+                // colour (it sits inside `text-phase-ink`); ink would read as
+                // the same weight as every unselected card.
+                child: Icon(
+                  icon,
+                  size: 24,
+                  color: selected ? tokens.phaseText(phase) : tokens.textSecondaryStrong,
                 ),
               ),
-              child: selected
-                  ? Icon(
-                      ElaraIcons.confirmed,
-                      size: 14,
-                      color: tokens.onHero,
-                    )
-                  : null,
-            ),
-            const SizedBox(width: ElaraSpacing.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    label,
-                    style: type.bodyStrong(tokens.textPrimary, size: 15),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    detail,
-                    style: type.caption(tokens.textSecondaryStrong),
-                  ),
-                ],
+              const SizedBox(width: ElaraSpacing.lg),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: type.displayHeading(tokens.textPrimary, size: 21),
+                    ),
+                    const SizedBox(height: ElaraSpacing.xs),
+                    Text(
+                      body,
+                      style: type.body(tokens.textSecondaryStrong, size: 15),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+              const SizedBox(width: ElaraSpacing.md),
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: ProtoCheckCircle(
+                  checked: selected,
+                  size: 24,
+                  color: ring,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

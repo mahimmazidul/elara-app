@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../../data/partner_phases.dart';
 import '../../models/elara_result.dart';
+import '../../theme/elara_motion.dart';
 import '../../theme/elara_theme.dart';
 import '../../utils/date_format.dart';
 import '../../utils/history_quality.dart';
@@ -47,14 +48,24 @@ class ProtoHero extends StatelessWidget {
     // the container (as before) shrank the Stack to the padding box, leaving
     // the gradient, grain and orbit rings 24px short of the edge — which read
     // as a pale frame inside a shadowed slab.
+    // `Clip.antiAlias` on a Container only clips when the decoration itself
+    // paints something to clip: this one carries a shadow and no colour, so
+    // the child Stack was never clipped and the hero rendered with four
+    // perfectly square corners — measured, not guessed: the left edge sits at
+    // the same x for the first 56px below the panel's top.
+    //
+    // An explicit ClipRRect outside a shadow-painting DecoratedBox is the
+    // arrangement that actually rounds it.
+    final radius = BorderRadius.circular(ElaraRadii.hero);
     return Container(
       width: double.infinity,
-      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(ElaraRadii.hero),
+        borderRadius: radius,
         boxShadow: ElaraShadows.lift,
       ),
-      child: Stack(
+      child: ClipRRect(
+        borderRadius: radius,
+        child: Stack(
         children: [
           // The prototype's HERO_BG: a lit radial highlight at the top fading
           // into a deep linear gradient, painted as one lacquered surface.
@@ -134,7 +145,12 @@ class ProtoHero extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              _phaseName(type, tokens, phaseLabel, wide: false),
+                              // No phase name here: `PhaseDial` already draws
+                              // the label and "Day 10 of 29" inside the dial,
+                              // so a second copy below it was the same two
+                              // lines twice — which is what "Ovulatory / Day
+                              // 10 of 29" appearing twice in every phase shot
+                              // was.
                               if (pg != null) ...[
                                 const SizedBox(height: ElaraSpacing.sm),
                                 _partnerLine(type, tokens, pg.aka),
@@ -146,8 +162,8 @@ class ProtoHero extends StatelessWidget {
                     )
                   else ...[
                     dial,
-                    const SizedBox(height: ElaraSpacing.xxs),
-                    _phaseName(type, tokens, phaseLabel, wide: true),
+                    // The dial carries the phase name and day count; only the
+                    // partner line belongs underneath it.
                     if (pg != null) ...[
                       const SizedBox(height: ElaraSpacing.sm),
                       Center(
@@ -244,11 +260,11 @@ class ProtoHero extends StatelessWidget {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                '${formatShortDate(fc.nextPeriodDate)} '
+                                '${formatDayMonthShort(fc.nextPeriodDate)} '
                                 '± ${fc.windowDays} '
                                 '${fc.windowDays == 1 ? 'day' : 'days'}',
-                                softWrap: true,
-                                maxLines: 2,
+                                softWrap: false,
+                                maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: type.number(
                                   tokens.onHero,
@@ -291,24 +307,8 @@ class ProtoHero extends StatelessWidget {
             },
           ),
         ],
+        ),
       ),
-    );
-  }
-
-  /// The phase name, at the prototype's 35px, shrinking on the wide layout
-  /// where it sits beside the dial rather than under it.
-  Widget _phaseName(
-    ElaraTypography type,
-    ElaraTokens tokens,
-    String label, {
-    required bool wide,
-  }) {
-    return Text(
-      label,
-      textAlign: wide ? TextAlign.center : TextAlign.start,
-      maxLines: 2,
-      overflow: TextOverflow.ellipsis,
-      style: type.display(tokens.onHero, size: 35),
     );
   }
 
@@ -335,18 +335,24 @@ class _HeroInfoButton extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
-      child: Container(
-        width: 40,
-        height: 40,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: tokens.onHero.withValues(alpha: 0.15),
-          shape: BoxShape.circle,
-        ),
-        child: Icon(
-          ElaraIcons.info,
-          size: 20,
-          color: tokens.onHero.withValues(alpha: 0.85),
+      // The prototype draws a bare 20px icon inside a 40px hit area and only
+      // washes it on press (`active:bg-white/15`). A resting 15% disc made it
+      // read as a second badge sitting in the hero's corner.
+      child: ProtoPressScale(
+        scale: ElaraMotion.pressIcon,
+        child: Semantics(
+          button: true,
+          label: 'How sure is this estimate?',
+          child: SizedBox(
+            key: const Key('hero-how-sure'),
+            width: 40,
+            height: 40,
+            child: Icon(
+              ElaraIcons.info,
+              size: 20,
+              color: tokens.onHero.withValues(alpha: 0.85),
+            ),
+          ),
         ),
       ),
     );

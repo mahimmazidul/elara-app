@@ -236,18 +236,27 @@ class _TodayContent extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // The prototype's Screen header puts the date in the
+                    // `eyebrow` slot *above* the title ("Monday, 7 December
+                    // 2026"), not as a subtitle below it. Rendered the wrong
+                    // way round, the first thing on the home screen read as a
+                    // caption to the title rather than as the day.
+                    Text(
+                      // `Monday, 7 December 2026`: the prototype's
+                      // `${fmtWeekday(today)}, ${fmtLong(today)}`. The
+                      // weekday was missing, which is the one thing an
+                      // eyebrow on a cycle screen is there to establish.
+                      '${formatWeekday(now)}, ${formatLongDate(now)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: type.overline(tokens.textSecondaryStrong),
+                    ),
+                    const SizedBox(height: 6),
                     Text(
                       'Today',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: type.displayHeading(tokens.textPrimary, size: 40),
-                    ),
-                    const SizedBox(height: ElaraSpacing.xs),
-                    Text(
-                      formatLongDate(now),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: type.caption(tokens.textSecondaryStrong),
                     ),
                   ],
                 ),
@@ -273,10 +282,12 @@ class _TodayContent extends StatelessWidget {
                       phaseKey: phaseKey,
                       phaseLabel: phaseLabel,
                       historyNotes: historyNotes,
-                      onInfo: result.unavailableReason == null
-                          ? null
-                          : () =>
-                              _showHowSure(context, result, phaseKey, phaseLabel),
+                      // Always shown. The prototype renders the button
+                      // unconditionally and it explains how the estimate is
+                      // arrived at; gating it on an unavailable prediction
+                      // meant the button was missing on every normal day.
+                      onInfo: () =>
+                          _showHowSure(context, result, phaseKey, phaseLabel),
                     ),
                   ),
                   const SizedBox(height: ElaraSpacing.section),

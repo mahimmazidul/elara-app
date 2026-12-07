@@ -174,7 +174,9 @@ void main() {
     await pumpQuiet(tester);
 
     // The section survives; it is the *claims* that are gone, not the help.
-    expect(find.text('Ways to help today'), findsOneWidget);
+    // The header is "Ways to help" — "Ways to help today" is the expanded
+    // sheet's title, per the prototype.
+    expect(find.text('Ways to help'), findsOneWidget);
     // And it is explicit that the guidance is not phase-derived.
     expect(
       find.textContaining('Where a phase would normally decide'),

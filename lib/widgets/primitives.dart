@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import '../theme/elara_motion.dart';
 import '../theme/elara_theme.dart';
@@ -642,7 +641,7 @@ class ProtoCard extends StatelessWidget {
         children: [
           Positioned.fill(
             child: CustomPaint(
-              painter: _DashedRoundedRectPainter(
+              painter: DashedRoundedRectPainter(
                 color: tokens.divider,
                 radius: radius,
               ),
@@ -661,133 +660,99 @@ class ProtoCard extends StatelessWidget {
   }
 }
 
-/// Draws a dashed rounded-rect outline. Flutter has no dashed border style
-/// and PathMetric is not exported in this SDK, so the perimeter is sampled
-/// by hand - the four straight edges and the four corner arcs are walked at
-/// even dash intervals, and each dash is drawn as a line with a round cap.
-class _DashedRoundedRectPainter extends CustomPainter {
-  _DashedRoundedRectPainter({required this.color, required this.radius});
+/// A dashed rounded-rect outline on its own, for a surface that already has
+/// its fill painted elsewhere. The Calendar's projected days fill through one
+/// positioned layer and need the dashed outline as a separate overlay, so they
+/// cannot use [ProtoCardTone.dashed].
+class DashedRoundedRectOutline extends StatelessWidget {
+  const DashedRoundedRectOutline({
+    super.key,
+    required this.color,
+    required this.radius,
+  });
 
   final Color color;
   final BorderRadius radius;
-  static const double _dash = 5;
-  static const double _inset = 0.75;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+        painter: DashedRoundedRectPainter(color: color, radius: radius),
+      );
+}
+
+/// Draws a dashed rounded-rect outline.
+///
+/// This used to walk the perimeter by hand, sampling the four edges and the
+/// four corner arcs at 1px steps and drawing line segments. That was wrong in
+/// two ways that only showed up at the size the Calendar draws it: the corner
+/// arcs swept outside the rect, so a cell with an 18px radius on a 34px-tall
+/// box grew loops hanging below the grid, and the gap between dashes was a
+/// single skipped sample, so the line read as solid.
+///
+/// `Path.computeMetrics()` does exist in Flutter, so the outline is now the
+/// RRect's own path, walked by arc length and cut into alternating dashes.
+class DashedRoundedRectPainter extends CustomPainter {
+  DashedRoundedRectPainter({
+    required this.color,
+    required this.radius,
+    this.dash = 3,
+    this.gap = 2.5,
+    this.strokeWidth = 1.5,
+  });
+
+  final Color color;
+  final BorderRadius radius;
+  final double dash;
+  final double gap;
+  final double strokeWidth;
 
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5
+      ..strokeWidth = strokeWidth
       ..strokeCap = StrokeCap.round;
 
-    final rect = Rect.fromLTWH(0, 0, size.width, size.height);
-    final r = rect.deflate(_inset);
-    final tl = radius.topLeft;
-    final tr = radius.topRight;
-    final br = radius.bottomRight;
-    final bl = radius.bottomLeft;
+    final rect = (Offset.zero & size).deflate(strokeWidth / 2);
+    if (rect.isEmpty) return;
 
-    // Build the perimeter as a flat list of points, walking each edge and
-    // arc in order so the dashes run continuously around the shape.
-    final pts = <Offset>[];
-    // top edge
-    for (var x = r.left + tl.x; x <= r.right - tr.x; x += 1) {
-      pts.add(Offset(x, r.top));
-    }
-    // top-right arc
-    _arc(
-      canvas,
-      pts,
-      Offset(r.right - tr.x, r.top + tr.y),
-      Offset(r.right, r.top + tr.y),
-      -math.pi / 2,
-      0,
-    );
-    // right edge
-    for (var y = r.top + tr.y; y <= r.bottom - br.y; y += 1) {
-      pts.add(Offset(r.right, y));
-    }
-    // bottom-right arc
-    _arc(
-      canvas,
-      pts,
-      Offset(r.right - br.x, r.bottom),
-      Offset(r.right - br.x, r.bottom - br.y),
-      0,
-      math.pi / 2,
-    );
-    // bottom edge (right to left)
-    for (var x = r.right - br.x; x >= r.left + bl.x; x -= 1) {
-      pts.add(Offset(x, r.bottom));
-    }
-    // bottom-left arc
-    _arc(
-      canvas,
-      pts,
-      Offset(r.left, r.bottom - bl.y),
-      Offset(r.left, r.top + bl.y),
-      math.pi / 2,
-      math.pi,
-    );
-    // left edge (bottom to top)
-    for (var y = r.bottom - bl.y; y >= r.top + tl.y; y -= 1) {
-      pts.add(Offset(r.left, y));
-    }
-    // top-left arc
-    _arc(
-      canvas,
-      pts,
-      Offset(r.left + tl.x, r.top),
-      Offset(r.left + tl.x, r.top + tl.y),
-      math.pi,
-      math.pi * 1.5,
+    // Corner radii larger than the box are legal on a BorderRadius but not
+    // drawable; clamp so a small cell gets a pill outline, not a tangle.
+    final maxR = rect.shortestSide / 2;
+    Radius clampR(Radius r) => Radius.elliptical(
+          r.x.clamp(0.0, maxR),
+          r.y.clamp(0.0, maxR),
+        );
+
+    final rrect = RRect.fromRectAndCorners(
+      rect,
+      topLeft: clampR(radius.topLeft),
+      topRight: clampR(radius.topRight),
+      bottomRight: clampR(radius.bottomRight),
+      bottomLeft: clampR(radius.bottomLeft),
     );
 
-    // Walk the sampled points, drawing a dash then skipping a gap.
-    var drawn = 0.0;
-    var i = 0;
-    while (i < pts.length - 1) {
-      final start = pts[i];
-      final end = pts[i + 1];
-      if (drawn < _dash) {
-        canvas.drawLine(start, end, paint);
-        drawn += (end - start).distance;
-        i++;
-      } else {
-        drawn = 0.0;
-        i++;
+    final source = Path()..addRRect(rrect);
+    final dashed = Path();
+    for (final metric in source.computeMetrics()) {
+      var distance = 0.0;
+      while (distance < metric.length) {
+        final next = (distance + dash).clamp(0.0, metric.length);
+        dashed.addPath(metric.extractPath(distance, next), Offset.zero);
+        distance = next + gap;
       }
     }
-  }
-
-  /// Push arc points (at 1px steps) onto `pts`, from `from` angle to `to`.
-  void _arc(
-    Canvas canvas,
-    List<Offset> pts,
-    Offset c,
-    Offset p0,
-    double from,
-    double to,
-  ) {
-    final radius = (p0 - c).distance;
-    if (radius <= 0) return;
-    final steps = (radius * math.max(0, to - from)).ceil().toInt().clamp(
-      1,
-      120,
-    );
-    for (var s = 0; s <= steps; s++) {
-      final t = s / steps;
-      final ang = from + (to - from) * t;
-      pts.add(
-        Offset(c.dx + radius * math.cos(ang), c.dy + radius * math.sin(ang)),
-      );
-    }
+    canvas.drawPath(dashed, paint);
   }
 
   @override
-  bool shouldRepaint(covariant _DashedRoundedRectPainter oldDelegate) =>
-      color != oldDelegate.color || radius != oldDelegate.radius;
+  bool shouldRepaint(covariant DashedRoundedRectPainter oldDelegate) =>
+      color != oldDelegate.color ||
+      radius != oldDelegate.radius ||
+      dash != oldDelegate.dash ||
+      gap != oldDelegate.gap ||
+      strokeWidth != oldDelegate.strokeWidth;
 }
 
 /// The prototype's `Group`: an overline, a card holding rows separated by
@@ -825,7 +790,20 @@ class ProtoGroup extends StatelessWidget {
       }
       rows.add(
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: ElaraSpacing.lg),
+          // The prototype's `Row` is `px-5 py-[17px] min-h-[68px]`: the
+          // padding belongs to the row, not the group. This group applied the
+          // horizontal half only, so every row that did not bring its own
+          // vertical padding — a plain `Row` with a toggle, a text block, an
+          // icon row — sat flush against the card's 28px rounded edge and the
+          // text visibly collided with it.
+          //
+          // 17px is `ElaraSpacing.lg + 1`, so a row with a single line clears
+          // the 68px minimum and a two-line row grows by exactly the
+          // prototype's amount.
+          padding: const EdgeInsets.symmetric(
+            horizontal: ElaraSpacing.lg,
+            vertical: 17,
+          ),
           child: children[i],
         ),
       );
@@ -921,6 +899,50 @@ class ProtoSectionHeader extends StatelessWidget {
 
 enum ProtoButtonVariant { primary, phase, secondary, ghost, danger }
 
+/// A tap-down scale, the Flutter equivalent of `whileTap`.
+///
+/// Scales to [scale] while a finger is down and springs back on release. It
+/// wraps rather than replaces the control, so the control keeps whatever
+/// gesture handling it already has; this only adds the visual response.
+class ProtoPressScale extends StatefulWidget {
+  const ProtoPressScale({
+    super.key,
+    required this.child,
+    this.scale = ElaraMotion.pressButton,
+    this.enabled = true,
+  });
+
+  final Widget child;
+  final double scale;
+  final bool enabled;
+
+  @override
+  State<ProtoPressScale> createState() => _ProtoPressScaleState();
+}
+
+class _ProtoPressScaleState extends State<ProtoPressScale> {
+  bool _down = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final animate =
+        !widget.enabled || ElaraMotion.reduceMotion(context);
+    return Listener(
+      onPointerDown: animate ? null : (_) => setState(() => _down = true),
+      onPointerUp: animate ? null : (_) => setState(() => _down = false),
+      onPointerCancel: animate ? null : (_) => setState(() => _down = false),
+      child: AnimatedScale(
+        scale: _down ? widget.scale : 1,
+        duration: animate
+            ? Duration.zero
+            : (_down ? ElaraMotion.press : ElaraMotion.medium),
+        curve: ElaraMotion.ease,
+        child: widget.child,
+      ),
+    );
+  }
+}
+
 /// The prototype's `Button`: a full-width-by-default pill with a variant.
 class ProtoButton extends StatelessWidget {
   const ProtoButton({
@@ -960,7 +982,12 @@ class ProtoButton extends StatelessWidget {
     final padding = EdgeInsets.symmetric(
       horizontal: size == ProtoButtonSize.sm ? 20 : 28,
     );
-    return SizedBox(
+    // The prototype's `whileTap={{ scale: 0.96 }}` on every Button. There was
+    // no press feedback at all here, so a tap looked the same as a failed tap.
+    return ProtoPressScale(
+      scale: ElaraMotion.pressButton,
+      enabled: onPressed != null,
+      child: SizedBox(
       height: height,
       width: full ? double.infinity : null,
       child: ElevatedButton(
@@ -989,6 +1016,7 @@ class ProtoButton extends StatelessWidget {
             Flexible(child: child),
           ],
         ),
+      ),
       ),
     );
   }
@@ -1062,11 +1090,18 @@ class ProtoCheckCircle extends StatelessWidget {
     required this.checked,
     this.onChanged,
     this.size = 22,
+    this.color,
   });
 
   final bool checked;
   final ValueChanged<bool>? onChanged;
   final double size;
+
+  /// The fill when checked. Defaults to the phase hero colour, matching the
+  /// prototype, whose checked circle is `bg-phase-hero`. It was hardcoded to
+  /// follicular green, so the ring on a selected Cycle mode card was today's
+  /// phase while the tick inside it was always green.
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -1075,7 +1110,7 @@ class ProtoCheckCircle extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: checked ? tokens.heroFill('follicular') : Colors.transparent,
+        color: checked ? (color ?? tokens.accentText) : Colors.transparent,
         borderRadius: BorderRadius.circular(size / 2),
         border: Border.all(color: tokens.divider, width: 1.5),
       ),
@@ -1140,10 +1175,25 @@ class ProtoBadge extends StatelessWidget {
 /// The prototype's `Disclosure`: an expandable block whose title row is
 /// always there and whose body slides open, with a chevron that turns.
 class ProtoDisclosure extends StatefulWidget {
-  const ProtoDisclosure({super.key, required this.title, required this.child});
+  const ProtoDisclosure({
+    super.key,
+    required this.title,
+    required this.child,
+    this.initiallyOpen = false,
+    this.color,
+  });
 
   final String title;
   final String child;
+
+  /// The prototype's `Disclosure` starts closed (`useState(false)`). Insights
+  /// used to open it, which put a paragraph of method text above the fold of
+  /// the chart card; About wants it the other way round, so it is a flag.
+  final bool initiallyOpen;
+
+  /// The label colour. The prototype paints it `text-phase-ink`; Insights
+  /// should use the chart's phase, so this stays optional.
+  final Color? color;
 
   @override
   State<ProtoDisclosure> createState() => _ProtoDisclosureState();
@@ -1152,7 +1202,7 @@ class ProtoDisclosure extends StatefulWidget {
 class _ProtoDisclosureState extends State<ProtoDisclosure>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
-  bool _open = false;
+  late bool _open = widget.initiallyOpen;
 
   @override
   void initState() {
@@ -1160,6 +1210,7 @@ class _ProtoDisclosureState extends State<ProtoDisclosure>
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 300),
+      value: widget.initiallyOpen ? 1 : 0,
     );
   }
 
@@ -1191,7 +1242,9 @@ class _ProtoDisclosureState extends State<ProtoDisclosure>
             children: [
               Text(
                 widget.title,
-                style: context.type.bodyStrong(tokens.phaseText('follicular')),
+                style: context.type.bodyStrong(
+                  widget.color ?? tokens.phaseText('follicular'),
+                ),
               ),
               const Spacer(),
               AnimatedRotation(

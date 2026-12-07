@@ -43,8 +43,17 @@ class _CalendarScreenState extends State<CalendarScreen> {
   }
 
   void _shiftMonth(int delta) {
+    final next = DateTime(_visibleMonth.year, _visibleMonth.month + delta);
     setState(() {
-      _visibleMonth = DateTime(_visibleMonth.year, _visibleMonth.month + delta);
+      _visibleMonth = next;
+      // Keep the day panel and the grid in step with the month on screen.
+      // Without this, stepping back to November left the panel reporting
+      // "30 November" while the grid still highlighted the old selection, and
+      // the phase colours on the panel described a different month from the
+      // cells above it.
+      if (next.year != _selected.year || next.month != _selected.month) {
+        _selected = DateTime(next.year, next.month, 1);
+      }
     });
   }
 
@@ -77,7 +86,13 @@ class _CalendarScreenState extends State<CalendarScreen> {
                   _formatMonthYear(_visibleMonth),
                   style: type.display(tokens.textPrimary, size: 22),
                 ),
-                if (dateOnly(_visibleMonth) != dateOnly(DateTime.now()))
+                // The prototype compares the *month*: this is a "jump back a
+                // month" affordance and is hidden while you are already in
+                // this month, whatever day is selected. Comparing to the day
+                // showed it permanently, since the first of the month is never
+                // today.
+                if (_visibleMonth.year != DateTime.now().year ||
+                    _visibleMonth.month != DateTime.now().month)
                   Text(
                     'Back to today',
                     style: type.caption(tokens.accentText).copyWith(
@@ -131,54 +146,84 @@ class _CalendarScreenState extends State<CalendarScreen> {
       children: [
         // Header: title + subtitle + period-start action.
         Padding(
-          // This is the in-list header, not the page edge: keep the horizontal
-          // gutters but no nav inset.
-          padding: ElaraSpacing.pageInsets(context)
-              .copyWith(top: 0, bottom: ElaraSpacing.sm),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
+          // The ListView above already applies `pageInsets` as its own
+          // padding, so a child must not apply them again: that halves the
+          // available width, which is what stopped the title and the action
+          // sharing a row and made this header stack in every render. Only the
+          // gap below the header belongs here.
+          padding: const EdgeInsets.only(bottom: ElaraSpacing.sm),
+          // At 1.0 the title and the action share a row, which is the
+          // prototype's header. At 2.0 they cannot: the 40px serif title alone
+          // needs most of the width, and forcing the action onto the same line
+          // overflowed by 13px. Past that point the action drops beneath the
+          // subtitle, which is where a large-text reader expects it anyway.
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final scale = MediaQuery.textScalerOf(context).scale(1);
+              // Only genuinely inaccessible layouts stack. The action's own
+              // padding is 16px a side, so at 390pt there is ~186pt left for a
+              // 40px serif title and ~172pt for the pill; that fits, and the
+              // prototype keeps them on one row. Stacking too eagerly made the
+              // normal render differ from the reference it is meant to match.
+              final stacked = scale > 1.35 || constraints.maxWidth < 300;
+              final heading = Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // The prototype's Screen title: display serif, 40px.
+                  Text(
+                    'Calendar',
+                    style: type.display(tokens.textPrimary, size: 40),
+                  ),
+                  const SizedBox(height: ElaraSpacing.xxs),
+                  Text(
+                    timeline == null
+                        ? 'Recorded starts only; the forecast is paused'
+                        : 'Coloured by estimated phase',
+                    style: type.caption(tokens.textSecondaryStrong),
+                  ),
+                ],
+              );
+              // The prototype's `Button size="sm"`, and its default variant
+              // is primary: a solid dark pill, 40px tall, 14.5px semibold.
+              // This is deliberately the loudest thing in the header.
+              final action = FilledButton.icon(
+                onPressed: _logPeriodStart,
+                icon: const Icon(ElaraIcons.plus, size: 18),
+                label: const Text('Period start'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: tokens.textPrimary,
+                  foregroundColor: tokens.onInk,
+                  elevation: 0,
+                  minimumSize: const Size(0, 40),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: ElaraSpacing.lg,
+                  ),
+                  textStyle: type.bodyStrong(tokens.onInk, size: 14.5),
+                  shape: const StadiumBorder(),
+                ),
+              );
+              if (stacked) {
+                return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Calendar', style: type.headline(tokens.textPrimary, size: 28)),
-                    const SizedBox(height: ElaraSpacing.xxs),
-                    Text(
-                      timeline == null
-                          ? 'Recorded starts only; the forecast is paused'
-                          : 'Coloured by estimated phase',
-                      style: type.caption(tokens.textSecondaryStrong),
-                    ),
+                    heading,
+                    const SizedBox(height: ElaraSpacing.sm),
+                    action,
                   ],
-                ),
-              ),
-              Flexible(
-                // The prototype's `Button size="sm"`: a 40px pill of the card
-                // colour with a hairline border and ink text. `FilledButton`
-                // is solid `textPrimary`, which rendered as a heavy black slab
-                // beside the title and was the first thing the eye went to.
-                child: OutlinedButton.icon(
-                  onPressed: _logPeriodStart,
-                  icon: const Icon(ElaraIcons.plus, size: 18),
-                  label: const Text('Period start'),
-                  style: OutlinedButton.styleFrom(
-                    backgroundColor: tokens.bgCard,
-                    foregroundColor: tokens.textPrimary,
-                    side: BorderSide(color: tokens.divider),
-                    elevation: 0,
-                    minimumSize: const Size(0, 40),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: ElaraSpacing.lg,
-                    ),
-                    textStyle: type.bodyStrong(
-                      tokens.textPrimary,
-                      size: 14.5,
-                    ),
-                    shape: const StadiumBorder(),
-                  ),
-                ),
-              ),
-            ],
+                );
+              }
+              return Row(
+                // The prototype centres the action against the whole
+                // title+subtitle block, so it sits beside the two-line
+                // heading rather than floating up at the title's baseline.
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(child: heading),
+                  const SizedBox(width: ElaraSpacing.sm),
+                  Flexible(child: action),
+                ],
+              );
+            },
           ),
         ),
 
@@ -187,7 +232,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
         // three separate surfaces, so the legend read as an unrelated card
         // floating below the calendar it explains.
         Padding(
-          padding: ElaraSpacing.pageInsets(context).copyWith(top: 0, bottom: 0),
+          padding: EdgeInsets.zero,
           child: ElaraCard(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
             child: Column(
@@ -219,10 +264,33 @@ class _CalendarScreenState extends State<CalendarScreen> {
         // The inline day panel: the selected day's detail, beneath the grid.
         if (selectedDay != null) ...[
           const SizedBox(height: ElaraSpacing.xl),
-          _DayPanel(
-            day: selectedDay,
-            severity: result?.severity,
-            cycleLength: timeline?.cycleLength,
+          // The prototype fades the panel up 10px over 0.22s when the
+          // selected day changes (`AnimatePresence mode="wait"`, keyed on the
+          // date). Without it, tapping a day swapped the whole block's text
+          // instantly, which read as a redraw rather than as the panel
+          // updating.
+          AnimatedSwitcher(
+            duration: ElaraMotion.duration(context, const Duration(milliseconds: 220)),
+            switchInCurve: ElaraMotion.ease,
+            switchOutCurve: Curves.easeInCubic,
+            transitionBuilder: (child, animation) => FadeTransition(
+              opacity: animation,
+              child: SlideTransition(
+                position: Tween<Offset>(
+                  begin: const Offset(0, 0.04),
+                  end: Offset.zero,
+                ).animate(animation),
+                child: child,
+              ),
+            ),
+            child: KeyedSubtree(
+              key: ValueKey('day-panel-${selectedDay.date.toIso8601String()}'),
+              child: _DayPanel(
+                day: selectedDay,
+                severity: result?.severity,
+                cycleLength: timeline?.cycleLength,
+              ),
+            ),
           ),
         ],
       ],
@@ -288,7 +356,7 @@ class _MonthGridSlideState extends State<_MonthGridSlide>
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(vsync: this, duration: ElaraMotion.medium);
+    _controller = AnimationController(vsync: this, duration: ElaraMotion.grid);
   }
 
   @override
@@ -496,22 +564,44 @@ class _DayCell extends StatelessWidget {
                             ? tokens.phaseTint(phaseKey, pct: isProjected ? 6 : 22)
                             : null,
                     borderRadius: BorderRadius.circular(18),
-                    border: isProjected
-                        ? Border.all(
-                            color: tokens.phaseFill(phaseKey)
-                                .withValues(alpha: 0.7),
-                            width: 1.5,
-                          )
-                        : null,
+                    // A projected day is outlined by a *dashed* hairline, so
+                    // the grid reads as "certain, then estimated" at a glance.
+                    // Drawn separately below, because Flutter's Border has no
+                    // dashed style.
                   ),
                 ),
               ),
-              if (isSelected)
+              if (isProjected)
                 Positioned.fill(
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: tokens.textPrimary,
-                      borderRadius: BorderRadius.circular(18),
+                  child: DashedRoundedRectOutline(
+                    color: tokens.phaseFill(phaseKey).withValues(alpha: 0.7),
+                    radius: BorderRadius.circular(18),
+                  ),
+                ),
+              if (isSelected)
+                // The prototype moves this ink pill between cells with a
+                // shared `layoutId` and SPRING, so selecting another day reads
+                // as one object sliding rather than two things blinking. The
+                // calendar already rebuilds through `_MonthGridSlide`; giving
+                // the pill its own key and letting the cell cross-fade would
+                // still blink, so it eases in from a slightly smaller scale,
+                // which is the closest honest equivalent without a shared-
+                // element pass over a grid.
+                Positioned.fill(
+                  child: TweenAnimationBuilder<double>(
+                    key: const ValueKey('cal-selected-pill'),
+                    tween: Tween(begin: 0.88, end: 1),
+                    duration: ElaraMotion.duration(context, ElaraMotion.medium),
+                    curve: ElaraMotion.ease,
+                    builder: (context, t, child) => Transform.scale(
+                      scale: t,
+                      child: Opacity(opacity: t.clamp(0, 1), child: child),
+                    ),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: tokens.textPrimary,
+                        borderRadius: BorderRadius.circular(18),
+                      ),
                     ),
                   ),
                 ),
@@ -636,12 +726,21 @@ class _LegendContents extends StatelessWidget {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // The prototype's `<Dot dashed size={11} />`: an 11px circle with a
+            // dashed hairline. This is not a moon — it is the same marker
+            // vocabulary as the phase dots on the line above, and using a
+            // crescent here read as a stray decoration rather than a key.
             Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: Icon(
-                ElaraIcons.moon,
-                size: 13,
-                color: tokens.textSecondaryStrong,
+              padding: const EdgeInsets.only(top: 3),
+              child: CustomPaint(
+                size: const Size(11, 11),
+                painter: DashedRoundedRectPainter(
+                  color: tokens.textSecondaryStrong,
+                  radius: BorderRadius.circular(5.5),
+                  dash: 2.5,
+                  gap: 2,
+                  strokeWidth: 1.2,
+                ),
               ),
             ),
             const SizedBox(width: ElaraSpacing.sm),

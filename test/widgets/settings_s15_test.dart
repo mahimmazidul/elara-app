@@ -87,17 +87,24 @@ void main() {
     await pump(tester, const CycleModeSection());
 
     expect(tester.takeException(), isNull);
-    // Section header.
-    expect(find.text('Her cycle'), findsOneWidget);
-    // The three mode choices.
-    expect(find.text('Estimate my cycle'), findsOneWidget);
+    // The three mode choices. The wording is the prototype's: the cards carry
+    // the whole explanation, so there is no separate section header or "MODE"
+    // group label above them.
+    expect(find.text('Estimate from recorded history'), findsOneWidget);
     expect(
       find.text('She uses hormonal contraception'),
       findsOneWidget,
     );
-    expect(find.text('Pause prediction'), findsOneWidget);
-    // The group label.
-    expect(find.text('MODE'), findsOneWidget);
+    expect(find.text('Pause the forecast'), findsOneWidget);
+    // Each card explains itself rather than relying on a caption elsewhere.
+    expect(
+      find.textContaining('Three estimators run on the period starts'),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('bleeding you log is kept'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('cycle mode shows pause reasons when prediction is paused', (
@@ -107,7 +114,7 @@ void main() {
     await pump(tester, const CycleModeSection());
 
     expect(tester.takeException(), isNull);
-    expect(find.text('Saying why is optional'), findsOneWidget);
+    // The reasons are chips under the paused card, shown only while paused.
     expect(find.text('Pregnancy'), findsOneWidget);
     expect(find.text('After a loss'), findsOneWidget);
     expect(find.text('After a birth'), findsOneWidget);

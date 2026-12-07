@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -142,15 +143,19 @@ class _RootScaffoldState extends State<RootScaffold>
   ];
   static const List<({IconData icon, IconData selected, String label})>
   _destinations = [
-    (icon: Icons.today_outlined, selected: Icons.today, label: 'Today'),
+    // The prototype's `Icon` map, not Material's analogues: `today` is a Sun,
+    // `calendar` is CalendarDays, `insights` is a TrendingUp arrow. Material's
+    // filled/outlined pairs (today = a date card, insights = a chart axis)
+    // are different drawings that only share a meaning.
+    (icon: ElaraIcons.sun, selected: ElaraIcons.sun, label: 'Today'),
     (
-      icon: Icons.calendar_month_outlined,
-      selected: Icons.calendar_month,
+      icon: ElaraIcons.calendarMonth,
+      selected: ElaraIcons.calendarMonth,
       label: 'Calendar',
     ),
     (
-      icon: Icons.insights_outlined,
-      selected: Icons.insights,
+      icon: ElaraIcons.trend,
+      selected: ElaraIcons.trend,
       label: 'Insights',
     ),
     (
@@ -381,6 +386,9 @@ class ElaraNavBar extends StatefulWidget {
 
   final VoidCallback onLog;
 
+  // The prototype's bar is `h-[76px]` *including* a 1px ring on each side.
+  // Flutter's `Border.all` is painted inside the box, so an 76px bar with a
+  // border was 76px of ink and read as a fatter capsule than the reference.
   static const double barHeight = 76;
 
   static const double addButtonSize = 66;
@@ -431,24 +439,46 @@ class _ElaraNavBarState extends State<ElaraNavBar> {
               ),
             ),
           ),
-          Container(
-            key: ElaraNavBar.cardKey,
-            constraints: const BoxConstraints(minHeight: ElaraNavBar.barHeight),
+          // The bar is `bg-card/90 backdrop-blur-xl` in the prototype: content
+          // scrolling underneath is frosted, not read through. Painting 90%
+          // card over the page left the labels of the scrolled card behind it
+          // legible through the bar, which the reference never shows.
+          //
+          // The shadow is painted by this unclipped layer and the bar itself
+          // sits inside the clip: a BackdropFilter blurs everything painted
+          // into the bounds it is given, which includes a box's *shadow*, so
+          // clipping the shadowing BoxDecoration blurred the bar's own shadow
+          // into a grey halo.
+          DecoratedBox(
             decoration: BoxDecoration(
-              color: tokens.bgCard.withValues(alpha: 0.9),
               borderRadius: BorderRadius.circular(38),
-              border: Border.all(color: tokens.divider),
               boxShadow: ElaraShadows.bar,
             ),
-            child: Row(
-              children: [
-                _slot(0),
-                _slot(1),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(38),
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                child: Container(
+                  key: ElaraNavBar.cardKey,
+                  constraints: const BoxConstraints(
+                    minHeight: ElaraNavBar.barHeight,
+                  ),
+                  decoration: BoxDecoration(
+                    color: tokens.bgCard.withValues(alpha: 0.9),
+                    borderRadius: BorderRadius.circular(38),
+                  ),
+                  child: Row(
+                    children: [
+                      _slot(0),
+                      _slot(1),
 
-                const SizedBox(width: ElaraNavBar.addButtonSize),
-                _slot(2),
-                _slot(3),
-              ],
+                      const SizedBox(width: ElaraNavBar.addButtonSize),
+                      _slot(2),
+                      _slot(3),
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
           // The "+" rises above the bar and rotates 135° when the log is open.
@@ -501,7 +531,13 @@ class _CentreAction extends StatelessWidget {
       label: 'Log',
       child: Tooltip(
         message: 'Log',
-        child: Material(
+        // The prototype's log button does two things at once on press: it
+        // rotates 135 degrees to become a close button, and it scales to 0.9
+        // while the finger is down. Only the rotation was ported, so the
+        // button gave no confirmation that the tap had landed.
+        child: ProtoPressScale(
+          scale: ElaraMotion.pressIcon,
+          child: Material(
           color: tokens.textPrimary,
           shape: const CircleBorder(),
           child: InkWell(
@@ -525,6 +561,7 @@ class _CentreAction extends StatelessWidget {
               ),
             ),
           ),
+        ),
         ),
       ),
     );
@@ -564,14 +601,14 @@ class _NavSlot extends StatelessWidget {
               // The selected tab gets the full accent-soft rounded-full pill
               // behind its icon (the redesign's layoutId="tab-pill").
               SizedBox(
-                height: 30,
+                height: 32,
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
                     if (isSelected)
                       Container(
                         width: 60,
-                        height: 30,
+                        height: 32,
                         decoration: BoxDecoration(
                           color: tokens.accentSoft,
                           borderRadius: BorderRadius.circular(30),
@@ -628,8 +665,11 @@ class _NavIconState extends State<_NavIcon> {
     final iconData = selected
         ? _RootScaffoldState._destinations[widget.i].selected
         : _RootScaffoldState._destinations[widget.i].icon;
+    // The prototype scales the *unselected* icons to 0.94 and leaves the
+    // selected one at 1.0 (`animate={{ scale: on ? 1 : 0.94 }}`). Inverted,
+    // the current tab was the shrunken one.
     return AnimatedScale(
-      scale: reduced ? 1.0 : (selected ? 0.94 : 1.0),
+      scale: reduced || selected ? 1.0 : 0.94,
       duration: ElaraMotion.press,
       curve: ElaraMotion.curve,
       child: Icon(iconData, size: 23, color: colour),

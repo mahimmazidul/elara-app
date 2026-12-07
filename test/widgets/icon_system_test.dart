@@ -223,12 +223,17 @@ IconData _resolve(String name) {
     'Icons.code_rounded': Icons.code_rounded,
     'Icons.system_update_alt_rounded': Icons.system_update_alt_rounded,
     'Icons.nightlight_outlined': Icons.nightlight_outlined,
+    'Icons.medication_outlined': Icons.medication_outlined,
+    'Icons.medication_liquid_outlined': Icons.medication_liquid_outlined,
+    'Icons.pause_rounded': Icons.pause_rounded,
     'Icons.add_rounded': Icons.add_rounded,
     'Icons.more_horiz_rounded': Icons.more_horiz_rounded,
     'Icons.radio_button_unchecked': Icons.radio_button_unchecked,
     'Icons.radio_button_checked_rounded': Icons.radio_button_checked_rounded,
     'Icons.radio_button_unchecked_rounded': Icons.radio_button_unchecked_rounded,
     'Icons.sticky_note_2_outlined': Icons.sticky_note_2_outlined,
+    'Icons.wb_sunny_outlined': Icons.wb_sunny_outlined,
+    'Icons.calendar_month_outlined': Icons.calendar_month_outlined,
   };
   final icon = known[name];
   if (icon == null) {

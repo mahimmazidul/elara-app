@@ -36,25 +36,25 @@ class AppearancePage extends StatelessWidget {
           child: ProtoGroup(
             label: 'Mode',
             children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: ElaraSpacing.sm),
-                child: Wrap(
-                  spacing: ElaraSpacing.sm,
-                  runSpacing: ElaraSpacing.xs,
-                  children: [
-                    for (final (mode, label, icon) in const [
-                      (ThemeMode.system, 'System', ElaraIcons.themeSystem),
-                      (ThemeMode.light, 'Light', ElaraIcons.themeLight),
-                      (ThemeMode.dark, 'Dark', ElaraIcons.themeDark),
-                    ])
-                      ProtoChip(
-                        label: label,
-                        icon: icon,
-                        selected: settings.themeMode == mode,
-                        onTap: () => settings.setThemeMode(mode),
-                      ),
-                  ],
-                ),
+              // No vertical padding here: ProtoGroup already gives the row the
+              // prototype's py-[17px]. A second 8px on top made this row 16px
+              // taller than the rows around it.
+              Wrap(
+                spacing: ElaraSpacing.sm,
+                runSpacing: ElaraSpacing.xs,
+                children: [
+                  for (final (mode, label, icon) in const [
+                    (ThemeMode.system, 'System', ElaraIcons.themeSystem),
+                    (ThemeMode.light, 'Light', ElaraIcons.themeLight),
+                    (ThemeMode.dark, 'Dark', ElaraIcons.themeDark),
+                  ])
+                    ProtoChip(
+                      label: label,
+                      icon: icon,
+                      selected: settings.themeMode == mode,
+                      onTap: () => settings.setThemeMode(mode),
+                    ),
+                ],
               ),
             ],
           ),

@@ -32,22 +32,94 @@ Everything stays on one phone, in the app's own storage.
 
 ## Screens
 
+Every screen the app has, rendered from the running Flutter build over a fixed
+fictional dataset. Nothing here is a mockup: these come out of
+`tool/screenshots/screenshots_test.dart`, which is run in CI on every push and
+commits the result to [`docs/screenshots/`](docs/screenshots). The
+[contact sheet](docs/screenshots/contact-sheet.png) is all of them at once.
+
+### Today
+
+The home screen, in each cycle state it can be in. The dial shows where the
+cycle is; the moon inside it shows tonight's actual moon.
+
 <p align="center">
-<img src="docs/screenshots/today.png" width="240" alt="Today: an estimated-phase dial, a countdown to the next period with its window, and care suggestions labelled with where they came from">
-<img src="docs/screenshots/insights.png" width="240" alt="Insights: three rows — cycle length, how steady it is, and how the prediction was made — each summarising before it makes you open it">
+<img src="docs/screenshots/today.png" width="200" alt="Today: an estimated-phase dial, a countdown to the next period with its window, and care suggestions labelled with where they came from">
+<img src="docs/screenshots/today-menstrual.png" width="200" alt="Today during the menstrual phase">
+<img src="docs/screenshots/today-follicular.png" width="200" alt="Today during the follicular phase">
+<img src="docs/screenshots/today-ovulatory.png" width="200" alt="Today around ovulation">
+<img src="docs/screenshots/today-luteal.png" width="200" alt="Today during the luteal phase">
 </p>
+
+### Bodies that are not on a textbook cycle
+
+Prediction switches off with a stated reason rather than guessing, and the
+screen keeps its shape while saying so.
+
 <p align="center">
-<img src="docs/screenshots/settings.png" width="240" alt="Settings: three glass panels of rows, one subject each, every row carrying the line that says whether it needs opening">
-<img src="docs/screenshots/today-action.png" width="240" alt="The advice section: a personal suggestion, then general guidance for the phase with its sources">
+<img src="docs/screenshots/today-paused-after-birth.png" width="200" alt="Today while prediction is paused after a birth">
+<img src="docs/screenshots/today-paused-after-loss.png" width="200" alt="Today while prediction is paused after a loss">
+<img src="docs/screenshots/today-hormonal-contraception.png" width="200" alt="Today while on hormonal contraception, where phases are not estimated">
 </p>
+
+### Guidance and reports
+
+<p align="center">
+<img src="docs/screenshots/today-action.png" width="200" alt="The advice section: a personal suggestion, then general guidance for the phase with its sources">
+<img src="docs/screenshots/insights.png" width="200" alt="Insights: three rows — cycle length, how steady it is, and how the prediction was made — each summarising before it makes you open it">
+</p>
+
+### Calendar
+
+Filled means a recorded day, dashed means a projection, and selecting a day
+opens a panel underneath so the space below the grid is never empty.
+
+<p align="center">
+<img src="docs/screenshots/calendar.png" width="200" alt="Calendar: a month grid tinted by estimated phase, with a legend and a selected-day panel">
+<img src="docs/screenshots/calendar-detail.png" width="200" alt="A calendar day opened into its detail panel">
+</p>
+
+### Settings
+
+<p align="center">
+<img src="docs/screenshots/settings.png" width="200" alt="Settings: three glass panels of rows, one subject each, every row carrying the line that says whether it needs opening">
+<img src="docs/screenshots/settings-cycle-mode.png" width="200" alt="Choosing a cycle mode: textbook, hormonal contraception, paused, or after a loss">
+<img src="docs/screenshots/preferences.png" width="200" alt="Preferences: what she likes and how she would rather be supported">
+<img src="docs/screenshots/settings-privacy.png" width="200" alt="The privacy page: what is stored, where it lives, and what leaves the device">
+<img src="docs/screenshots/about.png" width="200" alt="About: the version, the moon tonight, and the credits">
+</p>
+
+### Design vocabulary
+
 <p align="center">
 <img src="docs/screenshots/phase-0-primitives.png" width="240" alt="The shared primitives: a segmented control, chip groups, a labelled field, a date picker, and a bottom sheet, all drawn from one vocabulary">
 </p>
 
-<sub>Real renders of the running app over a fixed fictional dataset, from
-`tool/screenshots/screenshots_test.dart`. The primitives shot is rendered by
-`tool/screenshots/phase0_primitives_test.dart`. Full-size originals in
-[`docs/screenshots/`](docs/screenshots).</sub>
+### Dark
+
+Every screen is drawn from the same tokens, so the dark theme is the same
+layouts in a different palette rather than a second design.
+
+<p align="center">
+<img src="docs/screenshots/today-dark.png" width="200" alt="Today in the dark theme">
+<img src="docs/screenshots/today-action-dark.png" width="200" alt="Today's guidance section in the dark theme">
+<img src="docs/screenshots/calendar-dark.png" width="200" alt="Calendar in the dark theme">
+<img src="docs/screenshots/settings-dark.png" width="200" alt="Settings in the dark theme">
+</p>
+
+### Tablet
+
+The prototype had no wide layout to copy, so the wide layout is designed here:
+past 640px the hero puts the dial beside the text, and past 720px the tab bar
+becomes a rail.
+
+<p align="center">
+<img src="docs/screenshots/tablet.png" width="520" alt="Today on a 1024x768 tablet: a side rail for navigation, and the dial beside the hero text">
+</p>
+
+<sub>All images are regenerated automatically: `.github/workflows/screenshots.yml`
+runs the renderer, rebuilds the contact sheet from the output, and commits
+whatever changed.</sub>
 
 ## What it does
 

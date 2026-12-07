@@ -61,6 +61,12 @@ class ElaraIcons {
 
   static const IconData trend = Icons.show_chart;
 
+  /// The prototype's `today: Sun`, the tab-bar glyph for Today.
+  static const IconData sun = Icons.wb_sunny_outlined;
+
+  /// The prototype's `calendar: CalendarDays`, the tab-bar glyph for Calendar.
+  static const IconData calendarMonth = Icons.calendar_month_outlined;
+
   static const IconData weather = Icons.thermostat_outlined;
 
   static const IconData heat = Icons.thermostat;
@@ -106,6 +112,18 @@ class ElaraIcons {
   static const IconData download = Icons.system_update_alt_rounded;
 
   static const IconData moon = Icons.nightlight_outlined;
+
+  /// A tablet/capsule: the hormonal-contraception choice.
+  ///
+  /// Material ships no capsule glyph. Lucide's `Pill` is a rotated capsule;
+  /// Material's nearest are `medication_outlined` (a blister pack) and
+  /// `medication_liquid_outlined` (a bottle). The bottle has the capsule's tall
+  /// proportions and reads as a pill at 24px; the blister reads as blister
+  /// packaging. Recorded as a vocabulary gap, not as prototype behaviour.
+  static const IconData pill = Icons.medication_liquid_outlined;
+
+  /// Two bars: pause the forecast.
+  static const IconData pause = Icons.pause_rounded;
 
   static const IconData plus = Icons.add_rounded;
 

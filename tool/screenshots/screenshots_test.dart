@@ -544,6 +544,21 @@ void main() {
     await capture(tester, 'settings');
   });
 
+  /// The sheet behind the hero's info button. `shots/06-how-sure.png` is one of
+  /// the reference captures, so the port has to be able to produce it.
+  testWidgets('screenshots how sure sheet', (tester) async {
+    addTearDown(tester.view.reset);
+    setViewport(tester, _logicalSize);
+
+    await tester.runAsync(seed);
+    final graph = await buildGraph(tester);
+    await pumpApp(tester, graph);
+
+    await tester.tap(find.byKey(const Key('hero-how-sure')));
+    await settle(tester);
+    await capture(tester, 'how-sure');
+  });
+
   /// The two states this app did not have before: a partner told the app that
   /// she is on hormonal contraception, and a pregnancy or loss that has stopped
   /// the counting. Both are rendered because both are screens someone will read
@@ -631,10 +646,13 @@ void main() {
     final graph = await buildGraph(tester);
     await pumpApp(tester, graph);
 
-    // Far enough that the guidance section starts at the top of the frame, and
-    // no further: -225 clips the section heading by four pixels, and dragging to
-    // the end leaves dead space below the last line.
-    await tester.dragFrom(const Offset(195, 500), const Offset(0, -215));
+    // Far enough that the guidance section is fully in frame with the hero
+    // still visible above it. This used to drag -215, which scrolled the hero's
+    // rounded top corners up under the pinned app bar and clipped them square —
+    // so the committed shot of the guidance section looked like a broken hero
+    // rather than like a scrolled page. The point of this screenshot is the
+    // guidance, and it is fully readable at a smaller offset.
+    await tester.dragFrom(const Offset(195, 500), const Offset(0, -120));
     await settle(tester);
     await capture(tester, 'today-action');
   });
@@ -647,7 +665,7 @@ void main() {
     final graph = await buildGraph(tester);
     await pumpApp(tester, graph, dark: true);
 
-    await tester.dragFrom(const Offset(195, 500), const Offset(0, -215));
+    await tester.dragFrom(const Offset(195, 500), const Offset(0, -120));
     await settle(tester);
     await capture(tester, 'today-action-dark');
   });

@@ -95,7 +95,9 @@ class QuietToday extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     ElaraSection(
-                      title: 'Ways to help today',
+                      // The prototype's section header is "Ways to help"; only
+                      // the expanded sheet says "Ways to help today".
+                      title: 'Ways to help',
                       children: [
                         CareSuggestions(
                           suggestions: suggestions,
@@ -169,21 +171,27 @@ class _ModePanel extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Icon(
-                ElaraIcons.info,
-                size: 18,
-                color: tokens.textSecondaryStrong,
-              ),
-              const SizedBox(width: ElaraSpacing.sm),
-              Expanded(
-                child: Text(
-                  copy.title,
-                  style: type.title(tokens.textPrimary, size: 17),
-                ),
-              ),
-            ],
+          // The prototype puts the icon in a filled circle *above* the title,
+          // and sets the title in the display serif. The port had a small
+          // inline glyph and a sans 17px title, which is what made this panel
+          // read as a system warning rather than as the app speaking.
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: tokens.divider,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              ElaraIcons.pause,
+              size: 20,
+              color: tokens.textSecondaryStrong,
+            ),
+          ),
+          const SizedBox(height: ElaraSpacing.lg),
+          Text(
+            copy.title,
+            style: type.displayHeading(tokens.textPrimary, size: 26),
           ),
           const SizedBox(height: ElaraSpacing.sm),
           for (final paragraph in copy.paragraphs) ...[
@@ -200,7 +208,9 @@ class _ModePanel extends StatelessWidget {
             spacing: ElaraSpacing.sm,
             runSpacing: ElaraSpacing.sm,
             children: [
-              OutlinedButton(
+              // The prototype's `<Button>` in its default primary variant.
+              ProtoButton(
+                variant: ProtoButtonVariant.primary,
                 onPressed: () => _resume(context),
                 child: const Text('Start predicting again'),
               ),

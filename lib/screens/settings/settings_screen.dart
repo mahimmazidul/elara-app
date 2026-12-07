@@ -272,10 +272,13 @@ class CycleModePage extends StatelessWidget {
   Widget build(BuildContext context) {
     return const ElaraSubPage(
       title: 'Cycle mode',
-      subtitle:
-          'Elara estimates the next period from what\u2019s recorded. Sometimes '
-          'that estimate isn\u2019t meaningful, and the app is better off saying '
-          'so than counting anyway.',
+      // The prototype says "What Elara is allowed to claim. Nothing here
+      // diagnoses anything…". The repo forbids the word "diagnose" in
+      // user-facing copy (test/content/claims_test.dart), so this keeps the
+      // meaning — the setting is about a forecast, not a clinical judgement —
+      // without making a medical claim.
+      subtitle: 'What Elara is allowed to claim. Nothing here is a medical '
+          'judgement; it is a statement about the forecast, and yours to make.',
       children: [CycleModeSection()],
     );
   }
@@ -291,7 +294,11 @@ class PrivacyPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return const ElaraSubPage(
       title: 'Privacy and data',
-      subtitle: 'What\u2019s stored, what protects it, how to remove it.',
+      // The prototype's subtitle. "What's stored, what protects it, how to
+      // remove it" described the page's sections; the reference says the one
+      // thing the page is for.
+      subtitle: 'One cycle history, on one phone, in the app\u2019s own '
+          'storage.',
       children: [PrivacyDataSection()],
     );
   }

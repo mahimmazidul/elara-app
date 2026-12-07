@@ -24,6 +24,14 @@ String formatLongDate(DateTime date) =>
 String formatShortDate(DateTime date) =>
     '${date.day} ${_monthNames[date.month - 1].substring(0, 3)} ${date.year}';
 
+/// The day and abbreviated month, with **no year**: "27 Dec".
+///
+/// The prototype's `fmtDM`. The hero's "Estimated" column uses it — with the
+/// year attached ("27 Dec 2026 ± 2 days") the string needs two lines at 15px
+/// inside a phone-width hero and pushes the footer over the tab bar.
+String formatDayMonthShort(DateTime date) =>
+    '${date.day} ${_monthNames[date.month - 1].substring(0, 3)}';
+
 const List<String> _weekdayNames = [
   'Monday',
   'Tuesday',
