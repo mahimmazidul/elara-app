@@ -28,7 +28,6 @@ class TodayScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final cycles = context.watch<CycleProvider>();
     final prediction = context.watch<PredictionProvider>();
-    final tokens = context.elara;
 
     if (!context.watch<SettingsProvider>().cycleMode.predicts) {
       return const QuietToday();
@@ -49,17 +48,7 @@ class TodayScreen extends StatelessWidget {
                 'Log the next one when it begins.',
       );
     }
-    return RefreshIndicator(
-      color: tokens.accent,
-      backgroundColor: tokens.bgCard,
-      onRefresh: () async {
-        await prediction.refresh(force: true);
-        if (context.mounted) {
-          await context.read<ClimateProvider>().load();
-        }
-      },
-      child: _TodayContent(result: result),
-    );
+    return _TodayContent(result: result);
   }
 }
 
@@ -86,48 +75,94 @@ class _NeedsMoreHistory extends StatelessWidget {
     final tokens = context.elara;
     final type = context.type;
     final latest = context.watch<CycleProvider>().latest;
-    return ListView(
-      padding: ElaraSpacing.pageInsets(context),
-      children: [
-        Text('Today', style: type.headline(tokens.textPrimary, size: 28)),
-        const SizedBox(height: ElaraSpacing.xs),
-        Text(
-          formatLongDate(DateTime.now()),
-          style: type.caption(tokens.textSecondaryStrong),
-        ),
-        const SizedBox(height: ElaraSpacing.xl),
-        EmptyState(
-          icon: ElaraIcons.timeline,
-          title: 'Not enough history yet',
-          message: message,
-        ),
-        if (latest != null) ...[
-          const SizedBox(height: ElaraSpacing.md),
-          ElaraCard(
-            child: Row(
+    return CustomScrollView(
+      slivers: [
+        SliverAppBar(
+          pinned: true,
+          expandedHeight: 156,
+          automaticallyImplyLeading: false,
+          elevation: 0,
+          toolbarHeight: 64,
+          backgroundColor: tokens.bgPrimary,
+          surfaceTintColor: Colors.transparent,
+          flexibleSpace: FlexibleSpaceBar(
+            centerTitle: false,
+            collapseMode: CollapseMode.parallax,
+            expandedTitleScale: 1.0,
+            titlePadding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+            title: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(
-                  ElaraIcons.recorded,
-                  size: 18,
-                  color: tokens.textSecondaryStrong,
+                Text(
+                  'Today',
+                  style: type.displayHeading(tokens.textPrimary, size: 40),
                 ),
-                const SizedBox(width: ElaraSpacing.sm),
-                Expanded(
-                  child: Text(
-                    'Last start recorded: ${formatShortDate(latest.startDate)}',
-                    style: type.body(tokens.textPrimary),
-                  ),
+                const SizedBox(height: ElaraSpacing.xs),
+                Text(
+                  formatLongDate(DateTime.now()),
+                  style: type.caption(tokens.textSecondaryStrong),
                 ),
               ],
             ),
           ),
-        ],
-        const SizedBox(height: ElaraSpacing.md),
-        TextButton.icon(
-          onPressed: () =>
-              Navigator.of(context).push(PartnerGuideScreen.route(context)),
-          icon: const Icon(ElaraIcons.care),
-          label: const Text('Read the phase guide'),
+        ),
+        SliverPadding(
+          padding: ElaraSpacing.pageInsets(
+            context,
+            top: 0,
+            underStatusBar: false,
+          ),
+          sliver: SliverList(
+            delegate: SliverChildBuilderDelegate(
+              (context, index) {
+                if (index == 0) {
+                  return EmptyState(
+                    icon: ElaraIcons.timeline,
+                    title: 'Not enough history yet',
+                    message: message,
+                  );
+                }
+                if (index == 1 && latest != null) {
+                  return Padding(
+                    padding: const EdgeInsets.only(top: ElaraSpacing.md),
+                    child: ElaraCard(
+                      child: Row(
+                        children: [
+                          Icon(
+                            ElaraIcons.recorded,
+                            size: 18,
+                            color: tokens.textSecondaryStrong,
+                          ),
+                          const SizedBox(width: ElaraSpacing.sm),
+                          Expanded(
+                            child: Text(
+                              'Last start recorded: '
+                              '${formatShortDate(latest.startDate)}',
+                              style: type.body(tokens.textPrimary),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }
+                return Padding(
+                  padding: const EdgeInsets.only(
+                    top: ElaraSpacing.md,
+                  ),
+                  child: TextButton.icon(
+                    onPressed: () =>
+                        Navigator.of(context).push(
+                          PartnerGuideScreen.route(context),
+                        ),
+                    icon: const Icon(ElaraIcons.care),
+                    label: const Text('Read the phase guide'),
+                  ),
+                );
+              },
+              childCount: 3,
+            ),
+          ),
         ),
       ],
     );
@@ -168,66 +203,135 @@ class _TodayContent extends StatelessWidget {
     );
 
     final general = recommender.generalFor(phaseKey);
-    return ListView(
-      padding: ElaraSpacing.pageInsets(context),
-      children: [
-        ElaraRise(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Today', style: type.headline(tokens.textPrimary, size: 28)),
-              const SizedBox(height: ElaraSpacing.xxs),
-              Text(
-                formatLongDate(now),
-                style: type.caption(tokens.textSecondaryStrong),
+    return RefreshIndicator(
+      color: tokens.accent,
+      backgroundColor: tokens.bgCard,
+      onRefresh: () async {
+        await context.read<PredictionProvider>().refresh(force: true);
+        if (context.mounted) {
+          await context.read<ClimateProvider>().load();
+        }
+      },
+      child: CustomScrollView(
+        slivers: [
+          SliverAppBar(
+            pinned: true,
+            expandedHeight: 156,
+            automaticallyImplyLeading: false,
+            elevation: 0,
+            toolbarHeight: 64,
+            backgroundColor: tokens.bgPrimary,
+            surfaceTintColor: Colors.transparent,
+            flexibleSpace: FlexibleSpaceBar(
+              // The redesign's Screen: a large display title that collapses
+              // into a compact bar on scroll. Parallax collapse is the
+              // flicker-free canonical Flutter approach.
+              centerTitle: false,
+              collapseMode: CollapseMode.parallax,
+              expandedTitleScale: 1.0,
+              titlePadding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+              title: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Today',
+                    style: type.displayHeading(tokens.textPrimary, size: 40),
+                  ),
+                  const SizedBox(height: ElaraSpacing.xs),
+                  Text(
+                    formatLongDate(now),
+                    style: type.caption(tokens.textSecondaryStrong),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
-        ),
-
-        const SizedBox(height: ElaraSpacing.lg),
-        ElaraRise(
-          child: ProtoHero(
-            result: result,
-            phaseKey: phaseKey,
-            phaseLabel: phaseLabel,
-            historyNotes: historyNotes,
-            onInfo: result.unavailableReason == null
-                ? null
-                : () => _showHowSure(context, result, phaseKey, phaseLabel),
+          SliverPadding(
+            padding: ElaraSpacing.pageInsets(
+              context,
+              top: 0,
+              underStatusBar: false,
+            ),
+            sliver: SliverList(
+              delegate: SliverChildBuilderDelegate(
+                (context, index) => _todaySection(
+                  context,
+                  index,
+                  tokens,
+                  type,
+                  result,
+                  phaseKey,
+                  phaseLabel,
+                  historyNotes,
+                  suggestions,
+                  general,
+                ),
+                childCount: 4,
+              ),
+            ),
           ),
-        ),
+        ],
+      ),
+    );
+  }
 
-        const SizedBox(height: ElaraSpacing.xl),
-        ElaraRise(
-          child: ProtoWays(
-            suggestions: suggestions,
-            phaseKey: phaseKey,
-            general: general,
-            onOpenPhaseGuide: ElaraTheme.isCyclePhase(phaseKey)
-                ? () => Navigator.of(context).push(
-                    PartnerGuideScreen.route(
-                      context,
-                      currentPhaseKey: phaseKey,
-                    ),
-                  )
-                : null,
+  Widget _todaySection(
+    BuildContext context,
+    int index,
+    ElaraTokens tokens,
+    ElaraTypography type,
+    ElaraResult result,
+    String phaseKey,
+    String phaseLabel,
+    List<HistoryNote> historyNotes,
+    List<CareSuggestion> suggestions,
+    List<CareSuggestion> general,
+  ) {
+    // The redesign's space-y-11: 44px between Today's top-level sections.
+    final hasTop = index > 0;
+    final body = switch (index) {
+      0 => ElaraRise(
+            child: ProtoHero(
+              result: result,
+              phaseKey: phaseKey,
+              phaseLabel: phaseLabel,
+              historyNotes: historyNotes,
+              onInfo: result.unavailableReason == null
+                  ? null
+                  : () =>
+                      _showHowSure(context, result, phaseKey, phaseLabel),
+            ),
           ),
-        ),
-
-        const SizedBox(height: ElaraSpacing.xl),
-        ElaraRise(
-          child: ProtoPeeks(result: result),
-        ),
-
-        const SizedBox(height: ElaraSpacing.xl),
-        Text(
-          'Elara estimates from the dates you record. For contraception, '
-          'talk to a clinician.',
-          style: type.caption(tokens.textSecondaryStrong),
-          textAlign: TextAlign.center,
-        ),
-      ],
+      1 => ElaraRise(
+            child: ProtoWays(
+              suggestions: suggestions,
+              phaseKey: phaseKey,
+              general: general,
+              onOpenPhaseGuide: ElaraTheme.isCyclePhase(phaseKey)
+                  ? () => Navigator.of(context).push(
+                      PartnerGuideScreen.route(
+                        context,
+                        currentPhaseKey: phaseKey,
+                      ),
+                    )
+                  : null,
+            ),
+          ),
+      2 => ElaraRise(
+            child: ProtoPeeks(result: result),
+          ),
+      _ => Text(
+            'Elara estimates from the dates you record. For contraception, '
+            'talk to a clinician.',
+            style: type.caption(tokens.textSecondaryStrong),
+            textAlign: TextAlign.center,
+          ),
+    };
+    return Padding(
+      padding: hasTop
+          ? const EdgeInsets.only(top: ElaraSpacing.section)
+          : EdgeInsets.zero,
+      child: body,
     );
   }
 

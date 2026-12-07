@@ -19,6 +19,8 @@ import 'package:elara_app/services/notification_service.dart';
 import 'package:elara_app/services/prediction_service.dart';
 import 'package:elara_app/theme/elara_theme.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'test_scroll_behavior.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -132,6 +134,7 @@ void main() {
         ],
         child: MaterialApp(
           theme: ElaraTheme.light(),
+          scrollBehavior: const NoOverscrollScrollBehavior(),
           home: const ConsentGate(),
         ),
       ),
@@ -284,6 +287,7 @@ void main() {
           ],
           child: MaterialApp(
             theme: ElaraTheme.light(),
+            scrollBehavior: const NoOverscrollScrollBehavior(),
             home: Scaffold(
               body: SafeArea(
                 child: ListView(children: [SettingsScreen()]),

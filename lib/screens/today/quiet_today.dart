@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../data/models/cycle_mode.dart';
+import '../../data/models/climate_snapshot.dart';
 import '../../providers/climate_provider.dart';
 import '../../providers/preferences_provider.dart';
 import '../../providers/settings_provider.dart';
@@ -33,58 +34,130 @@ class QuietToday extends StatelessWidget {
       today: DateTime.now(),
       phaseKey: 'unknown',
     );
-    return ListView(
-      padding: ElaraSpacing.pageInsets(context),
-      children: [
-        Text('Today', style: type.headline(tokens.textPrimary, size: 28)),
-        const SizedBox(height: ElaraSpacing.xxs),
-        Text(
-          _formatLongDate(DateTime.now()),
-          style: type.caption(tokens.textSecondaryStrong),
-        ),
-        const SizedBox(height: ElaraSpacing.xl),
-        _ModePanel(
-          mode: mode,
-          reason: settings.pauseReason,
-          since: settings.pauseSince,
-        ),
-        const SizedBox(height: ElaraSpacing.xl),
-        ElaraSection(
-          title: 'Ways to help today',
-          children: [
-            CareSuggestions(suggestions: suggestions, phaseKey: 'unknown'),
-            const SizedBox(height: ElaraSpacing.lg),
-            Text(
-              'These come from what she\u2019s told you, what she\u2019s reported, '
-              'and the weather. Where a phase would normally decide what to '
-              'say, the app skips that part here.',
-              style: type.caption(tokens.textSecondaryStrong),
+    final now = DateTime.now();
+    return CustomScrollView(
+      slivers: [
+        SliverAppBar(
+          pinned: true,
+          expandedHeight: 156,
+          automaticallyImplyLeading: false,
+          elevation: 0,
+          toolbarHeight: 64,
+          backgroundColor: tokens.bgPrimary,
+          surfaceTintColor: Colors.transparent,
+          flexibleSpace: FlexibleSpaceBar(
+            centerTitle: false,
+            collapseMode: CollapseMode.parallax,
+            expandedTitleScale: 1.0,
+            titlePadding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+            title: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Today',
+                  style: type.displayHeading(tokens.textPrimary, size: 40),
+                ),
+                const SizedBox(height: ElaraSpacing.xs),
+                Text(
+                  _formatLongDate(now),
+                  style: type.caption(tokens.textSecondaryStrong),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
-        const SizedBox(height: ElaraSpacing.xs),
-        TextButton.icon(
-          onPressed: () =>
-              Navigator.of(context).push(PartnerGuideScreen.route(context)),
-          icon: const Icon(ElaraIcons.care),
-          label: const Text('Read the phase guide'),
-        ),
-        const SizedBox(height: ElaraSpacing.lg),
-        const DayNotes(),
-        if (climate != null) ...[
-          const SizedBox(height: ElaraSpacing.xl),
-          ClimateStrip(snapshot: climate, phaseKey: 'unknown'),
-        ],
-        const SizedBox(height: ElaraSpacing.xl),
-        LunarStrip(date: DateTime.now()),
-        const SizedBox(height: ElaraSpacing.md),
-        Text(
-          'Bleeding you log here is kept either way, and it\u2019s still there '
-          'when prediction starts again.',
-          style: type.caption(tokens.textSecondaryStrong),
-          textAlign: TextAlign.center,
+        SliverPadding(
+          padding: ElaraSpacing.pageInsets(
+            context,
+            top: 0,
+            underStatusBar: false,
+          ),
+          sliver: SliverList(
+            delegate: SliverChildBuilderDelegate(
+              (context, index) => _quietSection(
+                context,
+                index,
+                tokens,
+                type,
+                mode,
+                settings,
+                suggestions,
+                climate,
+              ),
+              childCount: 4,
+            ),
+          ),
         ),
       ],
+    );
+  }
+
+  Widget _quietSection(
+    BuildContext context,
+    int index,
+    ElaraTokens tokens,
+    ElaraTypography type,
+    CycleMode mode,
+    SettingsProvider settings,
+    List<CareSuggestion> suggestions,
+    ClimateSnapshot? climate,
+  ) {
+    final hasTop = index > 0;
+    final body = switch (index) {
+      0 => _ModePanel(
+            mode: mode,
+            reason: settings.pauseReason,
+            since: settings.pauseSince,
+          ),
+      1 => Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ElaraSection(
+                title: 'Ways to help today',
+                children: [
+                  CareSuggestions(suggestions: suggestions, phaseKey: 'unknown'),
+                  const SizedBox(height: ElaraSpacing.lg),
+                  Text(
+                    'These come from what she\u2019s told you, what she\u2019s reported, '
+                    'and the weather. Where a phase would normally decide what to '
+                    'say, the app skips that part here.',
+                    style: type.caption(tokens.textSecondaryStrong),
+                  ),
+                ],
+              ),
+              const SizedBox(height: ElaraSpacing.xs),
+              TextButton.icon(
+                onPressed: () =>
+                    Navigator.of(context).push(PartnerGuideScreen.route(context)),
+                icon: const Icon(ElaraIcons.care),
+                label: const Text('Read the phase guide'),
+              ),
+            ],
+          ),
+      2 => Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const DayNotes(),
+              if (climate != null) ...[
+                const SizedBox(height: ElaraSpacing.xl),
+                ClimateStrip(snapshot: climate, phaseKey: 'unknown'),
+              ],
+              const SizedBox(height: ElaraSpacing.xl),
+              LunarStrip(date: DateTime.now()),
+            ],
+          ),
+      _ => Text(
+            'Bleeding you log here is kept either way, and it\u2019s still there '
+            'when prediction starts again.',
+            style: type.caption(tokens.textSecondaryStrong),
+            textAlign: TextAlign.center,
+          ),
+    };
+    return Padding(
+      padding: hasTop
+          ? const EdgeInsets.only(top: ElaraSpacing.section)
+          : EdgeInsets.zero,
+      child: body,
     );
   }
 }

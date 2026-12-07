@@ -3,6 +3,8 @@ import 'package:elara_app/screens/medical/medical_screen.dart';
 import 'package:elara_app/screens/medical/medical_topic_screen.dart';
 import 'package:elara_app/theme/elara_theme.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'test_scroll_behavior.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Widget tests for the §11 redesigned Health information screens.
@@ -17,6 +19,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: ElaraTheme.light(),
+        scrollBehavior: const NoOverscrollScrollBehavior(),
         home: Scaffold(
           body: SafeArea(
             child: ListView(children: [screen]),

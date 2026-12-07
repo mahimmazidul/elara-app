@@ -17,6 +17,8 @@ import 'package:elara_app/theme/elara_theme.dart';
 import 'package:elara_app/widgets/phase_dial.dart';
 import 'package:elara_core/elara_core.dart' as core;
 import 'package:material_ui/material_ui.dart';
+
+import '../widgets/test_scroll_behavior.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -78,6 +80,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: theme ?? ElaraTheme.light(),
+        scrollBehavior: const NoOverscrollScrollBehavior(),
         home: Scaffold(
           body: SingleChildScrollView(
             padding: const EdgeInsets.all(16),
@@ -240,6 +243,7 @@ void main() {
           ],
           child: MaterialApp(
             theme: ElaraTheme.light(),
+            scrollBehavior: const NoOverscrollScrollBehavior(),
             home: const Scaffold(body: SafeArea(child: TodayScreen())),
           ),
         ),
@@ -273,7 +277,7 @@ void main() {
 
       await tester.dragUntilVisible(
         find.text('Ways to help'),
-        find.byType(ListView).first,
+        find.byType(CustomScrollView).first,
         const Offset(0, -500),
       );
       await tester.pumpAndSettle();

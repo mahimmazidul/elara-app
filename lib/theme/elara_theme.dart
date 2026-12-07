@@ -263,9 +263,11 @@ class ElaraSpacing {
   static const double lg = 16;
   static const double xl = 24;
   static const double xxl = 32;
+  // The redesign's `space-y-11` (44px) between Today's top-level sections.
+  static const double section = 44;
   static const double xxxl = 48;
 
-  static const EdgeInsets page = EdgeInsets.symmetric(horizontal: lg);
+  static const EdgeInsets page = EdgeInsets.symmetric(horizontal: xl);
 
   static const EdgeInsets card = EdgeInsets.symmetric(
     horizontal: 18,
@@ -292,7 +294,7 @@ class ElaraSpacing {
     final available = media.size.width;
     final gutter = available > readableWidth
         ? (available - readableWidth) / 2
-        : lg.toDouble();
+        : xl.toDouble();
     return EdgeInsets.fromLTRB(
       gutter,
       statusBar + top,

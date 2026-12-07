@@ -8,6 +8,8 @@ import 'package:elara_app/screens/reminders/reminders_screen.dart';
 import 'package:elara_app/screens/symptoms/symptoms_screen.dart';
 import 'package:elara_app/theme/elara_theme.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'test_scroll_behavior.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -56,6 +58,7 @@ void main() {
         ],
         child: MaterialApp(
           theme: ElaraTheme.light(),
+          scrollBehavior: const NoOverscrollScrollBehavior(),
           home: Scaffold(
             body: SafeArea(
               child: ListView(children: [screen]),
