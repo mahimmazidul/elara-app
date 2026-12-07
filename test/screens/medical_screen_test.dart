@@ -160,13 +160,15 @@ void main() {
 
       expect(find.text(medicalDisclaimer), findsOneWidget);
 
-      // The red-flag list sits below the body, so scroll to it rather than
-      // assuming the whole page is built at once.
-      await tester.scrollUntilVisible(find.text('WHEN TO SEE A CLINICIAN'), 240);
-      expect(find.text('WHEN TO SEE A CLINICIAN'), findsOneWidget);
+      // The red-flag list sits below the body. Scroll down first to force the
+      // ListView to build the off-screen children, then find them.
+      await tester.drag(find.byType(ListView), const Offset(0, -350));
+      await tester.pumpAndSettle();
+      expect(find.text('When to see a clinician'), findsOneWidget);
       expect(find.text(topic.whenToSeekHelp.first), findsOneWidget);
 
-      await tester.scrollUntilVisible(find.text('SOURCES'), 240);
+      await tester.drag(find.byType(ListView), const Offset(0, -350));
+      await tester.pumpAndSettle();
       expect(find.text('SOURCES'), findsOneWidget);
       expect(find.text(topic.sources.first.label), findsOneWidget);
     });
@@ -176,10 +178,10 @@ void main() {
       final topic = medicalTopics.firstWhere((t) => t.id == 'heavy-bleeding');
       await pump(tester, MedicalTopicScreen(topic: topic), const Size(390, 844));
 
-      await tester.scrollUntilVisible(
-        find.text(topic.sources.first.label),
-        240,
-      );
+      // The sources sit near the bottom of the list, so scroll down first to
+      // force ListView to build them before searching.
+      await tester.drag(find.byType(ListView), const Offset(0, -700));
+      await tester.pumpAndSettle();
 
       // The address is data, not copy. A phone screen full of
       // "https://www.nice.org.uk/guidance/ng88" is unreadable, and it makes a

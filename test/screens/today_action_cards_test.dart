@@ -263,6 +263,13 @@ void main() {
       // Today puts the phase and the wheel on one saturated panel, so the
       // dial is painted in the panel's ink rather than the page's.
       expect(tester.widget<PhaseDial>(find.byType(PhaseDial)).onHero, isTrue);
+
+      // The ways are a swipeable row, so the phase-derived "Take dinner"
+      // suggestion sits on the last page. Swipe through to it.
+      await tester.drag(find.byType(PageView).first, const Offset(-300, 0));
+      await tester.pumpAndSettle();
+      await tester.drag(find.byType(PageView).first, const Offset(-300, 0));
+      await tester.pumpAndSettle();
       expect(
         find.textContaining('Take dinner, dishes, or the shopping off her list'),
         findsOneWidget,

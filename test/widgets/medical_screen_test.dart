@@ -49,7 +49,10 @@ void main() {
       for (final topic in medicalTopics) {
         expect(find.text(topic.title), findsOneWidget);
       }
-      // The sources-checked footer.
+      // The sources-checked footer sits at the bottom of the list, so scroll
+      // down to force ListView to build it before searching.
+      await tester.drag(find.byType(ListView), const Offset(0, -400));
+      await tester.pumpAndSettle();
       expect(
         find.textContaining('Sources checked $medicalSourcesChecked'),
         findsOneWidget,
@@ -68,9 +71,14 @@ void main() {
       // ProtoSectionHeader title + subtitle.
       expect(find.text(topic.title), findsOneWidget);
       expect(find.text(topic.summary), findsOneWidget);
-      // The when-to-seek block heading.
+      // The when-to-seek block sits below the body, so scroll down to force
+      // ListView to build it before searching.
+      await tester.drag(find.byType(ListView), const Offset(0, -300));
+      await tester.pumpAndSettle();
       expect(find.text('When to see a clinician'), findsOneWidget);
       // The sources group label (ElaraOverline uppercases it).
+      await tester.drag(find.byType(ListView), const Offset(0, -300));
+      await tester.pumpAndSettle();
       expect(find.text('SOURCES'), findsOneWidget);
       // Every source label renders.
       for (final source in topic.sources) {

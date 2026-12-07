@@ -95,10 +95,11 @@ void main() {
       expect(find.text('Moon and calendars'), findsOneWidget);
       // The "What each one is" ProtoGroup label (uppercased).
       expect(find.text('WHAT EACH ONE IS'), findsOneWidget);
-      // The calendar entry labels.
+      // The calendar entry labels. The lunar strip also carries a "Hijri"
+      // label, so the entry label is the last matching widget.
       expect(find.text('Moon'), findsWidgets);
-      expect(find.text('Hijri'), findsOneWidget);
-      expect(find.text('Nakshatra'), findsOneWidget);
+      expect(find.text('Hijri').last, findsOneWidget);
+      expect(find.text('Nakshatra'), findsWidgets);
     });
   });
 

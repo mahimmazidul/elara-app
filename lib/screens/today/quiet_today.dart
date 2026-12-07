@@ -54,6 +54,8 @@ class QuietToday extends StatelessWidget {
               children: [
                 Text(
                   'Today',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: type.displayHeading(tokens.textPrimary, size: 40),
                 ),
                 const SizedBox(height: ElaraSpacing.xs),
