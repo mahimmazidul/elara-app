@@ -722,7 +722,7 @@ for attempt in 1 2 3 4 5 6 7 8 9 10 11 12; do
 done
 if [ "$found" = 1 ]; then
   dump_ui || true
-  if shows "Developer"; then
+  if shows "Licence"; then
     shoot "10-about"
     check_app_health "the About page"
   else

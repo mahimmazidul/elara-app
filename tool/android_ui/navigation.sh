@@ -172,12 +172,13 @@ for entry in "Open preferences:30-preferences" "Symptoms:31-symptoms" "Care remi
 done
 
 echo "== About section =="
-# The About block sits at the bottom of Settings, behind the update check and
-# the notification switches. It is captured here rather than as a route,
-# because it is part of the Settings screen rather than a screen of its own.
+# About is a pushed page of its own rather than a block at the foot of Settings,
+# so it is reached by tapping its row.
 dump_ui || true
+# About is its own page now, so this opens the row rather than scrolling for a
+# field that used to be inlined at the foot of Settings.
 for attempt in 1 2 3 4 5 6; do
-  if tap_label "Developer" 2; then
+  if tap_label "About" 2; then
     break
   fi
   adb shell input swipe 160 450 160 200 400
