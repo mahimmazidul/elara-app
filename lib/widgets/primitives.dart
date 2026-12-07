@@ -623,20 +623,23 @@ class ProtoCard extends StatelessWidget {
     );
     if (tone == ProtoCardTone.dashed) {
       final radius = BorderRadius.circular(ElaraRadii.hero - 2);
-      return ClipRRect(
-        borderRadius: radius,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            CustomPaint(
+      // Not StackFit.expand. An expanding Stack takes the tightest height it is
+      // offered, and inside a scroll view that is infinite — which is an
+      // invalid constraint and throws during layout. Painting the dashed
+      // outline behind the card only needs the outline to be as big as the
+      // card, so the Stack is loose and the outline follows the first child.
+      return Stack(
+        children: [
+          Positioned.fill(
+            child: CustomPaint(
               painter: _DashedRoundedRectPainter(
                 color: tokens.divider,
                 radius: radius,
               ),
             ),
-            Positioned.fill(child: card),
-          ],
-        ),
+          ),
+          card,
+        ],
       );
     }
     if (onTap == null) return card;
