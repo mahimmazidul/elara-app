@@ -185,13 +185,6 @@ class GrainPainter extends CustomPainter {
   final Color color;
   final double opacity;
 
-  /// Tiles across the hero. 64px was 4,320 `drawImageRect` calls for a
-  /// phone-sized panel, every repaint — the single most expensive thing the
-  /// Today tab did while it scrolled. Nothing here depends on the tile size
-  /// except how much work each blit is, so a larger tile does the same job in
-  /// an eighth of the calls.
-  static const int _tile = 160;
-
   @override
   void paint(Canvas canvas, Size size) {
     // The noise image carries the texture; `color`/`opacity` must only set how
@@ -213,12 +206,12 @@ class GrainPainter extends CustomPainter {
       // vector_math, which this package does not depend on directly —
       // importing it for one constant would make a transitive dependency
       // load-bearing. `ImageShader` only needs the transform's storage.
-      const <double>[
+      Float64List.fromList(const <double>[
         1, 0, 0, 0, //
         0, 1, 0, 0, //
         0, 0, 1, 0, //
         0, 0, 0, 1, //
-      ],
+      ]),
       filterQuality: FilterQuality.none,
     );
     canvas.drawRect(Offset.zero & size, paint..shader = shader);

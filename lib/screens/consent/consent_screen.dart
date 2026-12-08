@@ -5,7 +5,7 @@ import '../../providers/consent_provider.dart';
 import '../../theme/elara_theme.dart';
 import '../../widgets/icons.dart';
 import '../../widgets/moon_glyph.dart';
-import '../../widgets/motion.dart';
+import '../../theme/elara_motion.dart';
 import '../../widgets/primitives.dart';
 
 class ConsentScreen extends StatefulWidget {
