@@ -661,12 +661,14 @@ class _DateSheetState extends State<_DateSheet> {
           for (final (label, date) in quick)
             GestureDetector(
               onTap: () => Navigator.of(context).pop(date),
+              // No `alignment` on the Container: a non-null alignment makes
+              // it expand to fill the constraints it is given, and inside a
+              // Wrap that turned three pills into three full-width bars.
               child: Container(
                 height: 40,
                 padding: const EdgeInsets.symmetric(
                   horizontal: ElaraSpacing.lg,
                 ),
-                alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: date == _picked ? paper.textPrimary : paper.bgCard,
                   borderRadius: BorderRadius.circular(20),
@@ -674,11 +676,15 @@ class _DateSheetState extends State<_DateSheet> {
                     color: date == _picked ? paper.textPrimary : paper.divider,
                   ),
                 ),
-                child: Text(
-                  label,
-                  style: context.type.bodyStrong(
-                    date == _picked ? _light.onInk : paper.textPrimary,
-                    size: 14,
+                child: Center(
+                  widthFactor: 1,
+                  heightFactor: 1,
+                  child: Text(
+                    label,
+                    style: context.type.bodyStrong(
+                      date == _picked ? _light.onInk : paper.textPrimary,
+                      size: 14,
+                    ),
                   ),
                 ),
               ),
