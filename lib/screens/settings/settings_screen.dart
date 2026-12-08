@@ -56,6 +56,7 @@ class SettingsScreen extends StatelessWidget {
       children: [
         // The "Stays on this phone" summary card.
         ElaraRise(
+          index: 0,
           child: _SummaryCard(
             icon: ElaraIcons.privacy,
             headline: 'Stays on this phone',

@@ -276,7 +276,11 @@ class _TodayContent extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // `<Rise i={0..3}>` in the prototype's Today. The three
+                  // blocks were all at the default index and so arrived
+                  // together, with no cascade down the page.
                   ElaraRise(
+                    index: 0,
                     child: ProtoHero(
                       result: result,
                       phaseKey: phaseKey,
@@ -292,6 +296,7 @@ class _TodayContent extends StatelessWidget {
                   ),
                   const SizedBox(height: ElaraSpacing.section),
                   ElaraRise(
+                    index: 1,
                     child: ProtoWays(
                       suggestions: suggestions,
                       phaseKey: phaseKey,
@@ -308,6 +313,7 @@ class _TodayContent extends StatelessWidget {
                   ),
                   const SizedBox(height: ElaraSpacing.section),
                   ElaraRise(
+                    index: 2,
                     child: ProtoPeeks(result: result),
                   ),
                   const SizedBox(height: ElaraSpacing.section),
