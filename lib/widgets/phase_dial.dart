@@ -124,8 +124,13 @@ class _PhaseDialState extends State<PhaseDial>
 
     // The redesign caps the wheel at 60 ticks for readability.
     final n = usable ? math.min(length, 60) : 0;
+    // The redesign draws this wheel at 292pt on a 390pt phone — 75% of the
+    // width. It cannot exceed that share, or on a 412pt screen it grows with
+    // the phone and the hero swamps the page, which is the "too zoomed in"
+    // feeling. Bounded by the screen, not just by a percentage of text size.
+    final screen = MediaQuery.sizeOf(context).width;
     final size = (widget.diameter * textScale.clamp(1.0, 1.4))
-        .clamp(120, 320)
+        .clamp(120.0, screen * 0.75)
         .toDouble();
 
     final resolvedDay = usable ? day.clamp(1, length) : 1;

@@ -333,9 +333,17 @@ class ElaraSpacing {
         ? 0.0
         : navigationBarHeight + media.padding.bottom;
     final available = media.size.width;
+
+    // The prototype's page padding is `px-6` on a 390pt-wide phone, which is
+    // 6.15% of the width. A flat 24 is the same on a 390 phone but a smaller
+    // fraction of a 412 one, so text ran edge to edge on the wider screens
+    // and the layout read as too tight and too large at once. Scaling the
+    // gutter keeps the proportion the redesign was drawn at, capped so a
+    // tablet beside the rail does not end up with a fat margin.
+    final proportional = (available * 0.0615).clamp(20.0, 28.0);
     final gutter = available > readableWidth
         ? (available - readableWidth) / 2
-        : xl.toDouble();
+        : proportional.toDouble();
     return EdgeInsets.fromLTRB(
       gutter,
       statusBar + top,

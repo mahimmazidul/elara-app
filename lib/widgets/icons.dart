@@ -22,6 +22,7 @@ class ElaraIcons {
   static const IconData recorded = Icons.event_available_outlined;
 
   static const IconData previous = Icons.chevron_left_rounded;
+  static const IconData forward = Icons.chevron_right_rounded;
   static const IconData next = Icons.chevron_right_rounded;
 
   static const IconData close = Icons.close_rounded;

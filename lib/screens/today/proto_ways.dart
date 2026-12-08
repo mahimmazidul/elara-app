@@ -288,7 +288,14 @@ class _WaysSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = context.elara;
+    // Light palette on purpose: the sheet is cream paper whatever the app
+    // theme is, so theme ink (near-white in dark mode) made every heading
+    // here look washed out against it.
+    final tokens = ElaraTokens(
+      palette: ElaraPalette.light,
+      typography: context.type,
+      isDark: false,
+    );
     final type = context.type;
     final isCycle = ElaraTheme.isCyclePhase(phaseKey);
     final phaseLabel = isCycle ? phaseLabelForKey(phaseKey) : null;

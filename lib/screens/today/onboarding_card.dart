@@ -22,40 +22,25 @@ class _OnboardingCardState extends State<OnboardingCard> {
   /// not reaching the card, so Confirm stayed disabled forever.
   DateTime _selectedDate = dateOnly(DateTime.now());
   bool _saving = false;
-  Future<void> _pickDate() async {
-    final tokens = context.elara;
-    final now = dateOnly(DateTime.now());
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _selectedDate,
 
-      firstDate: DateTime(now.year - 3),
-      lastDate: now,
-      helpText: 'Last period start',
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            datePickerTheme: DatePickerThemeData(
-              backgroundColor: tokens.bgCard,
-              surfaceTintColor: tokens.transparent,
-              headerBackgroundColor: tokens.bgPrimary,
-              headerForegroundColor: tokens.textPrimary,
-              todayForegroundColor: WidgetStateProperty.all(tokens.accentText),
-              dayBackgroundColor: WidgetStateProperty.resolveWith(
-                (states) => states.contains(WidgetState.selected)
-                    ? tokens.accent
-                    : tokens.transparent,
-              ),
-              dayForegroundColor: WidgetStateProperty.resolveWith(
-                (states) => states.contains(WidgetState.selected)
-                    ? tokens.onPhase
-                    : tokens.textPrimary,
-              ),
-            ),
-          ),
-          child: child!,
-        );
-      },
+  /// The prototype does not open a system date dialog: `DatePicker` in
+  /// `log/forms.tsx` is three quick chips plus a chip that reveals an
+  /// `<input type="date">`. The Material `showDatePicker` we were using was
+  /// the thing that would not take a tap ("today is 8 December, touch 2
+  /// December" and nothing happened), and it also cannot honour this app's
+  /// type scale or palette. So the calendar is drawn here, in the redesign's
+  /// own idiom, and a tap on a day is a plain `setState`.
+  Future<void> _pickDate() async {
+    final picked = await showModalBottomSheet<DateTime>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (context) => _DateSheet(
+        initial: _selectedDate,
+        // Nothing in the future can be a last period start, which is the
+        // prototype's `max` on the input.
+        latest: dateOnly(DateTime.now()),
+      ),
     );
     if (picked != null) {
       setState(() => _selectedDate = dateOnly(picked));
@@ -331,6 +316,366 @@ class _DateChipState extends State<_DateChip> {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// "2 December 2026" — the readout in the date sheet's header.
+String _formatFull(DateTime date) {
+  const months = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December',
+  ];
+  return '${date.day} ${months[date.month - 1]} ${date.year}';
+}
+
+/// "2 Dec" — short enough for the sheet's confirm button.
+String _formatShort(DateTime date) {
+  const months = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  ];
+  return '${date.day} ${months[date.month - 1]}';
+}
+
+/// The redesign's calendar, used instead of Material's `showDatePicker`.
+///
+/// Why this exists: the system dialog was the reported bug. On the user's
+/// phone a tap on a day did nothing, so "today is 8 December, touch 2
+/// December" left the card still reading today. This sheet has no such
+/// indirection — a day cell is a `GestureDetector` whose tap sets
+/// `_picked` with `setState`, the header reads the same value, and the
+/// confirm button pops that exact `DateTime`. There is nothing left to
+/// mismatch.
+///
+/// It also matches the prototype: the month grid is drawn in the app's own
+/// serif and numerals, on the same paper sheet, at the same type sizes, so it
+/// looks like Elara rather than like Android.
+class _DateSheet extends StatefulWidget {
+  const _DateSheet({required this.initial, required this.latest});
+  final DateTime initial;
+
+  /// The newest selectable day. A last period start cannot be in the future.
+  final DateTime latest;
+
+  @override
+  State<_DateSheet> createState() => _DateSheetState();
+}
+
+class _DateSheetState extends State<_DateSheet> {
+  late DateTime _picked;
+  late DateTime _month;
+
+  static const List<String> _months = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December',
+  ];
+
+  // Monday-first, matching the app's calendar grid.
+  static const List<String> _weekdays = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+
+  @override
+  void initState() {
+    super.initState();
+    _picked = dateOnly(widget.initial);
+    _month = DateTime(_picked.year, _picked.month);
+  }
+
+  void _shiftMonth(int delta) {
+    final next = DateTime(_month.year, _month.month + delta);
+    // Do not walk past the month holding the newest selectable day.
+    if (next.isAfter(DateTime(widget.latest.year, widget.latest.month))) {
+      return;
+    }
+    setState(() => _month = next);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.elara;
+    final type = context.type;
+    // The sheet is always paper, so it uses the light palette whatever the
+    // app theme is. Before this, the headings were drawn from the *theme*
+    // tokens on a hardcoded cream background: in dark mode they came out
+    // near-white on cream and the whole sheet looked faded and broken.
+    final paper = ElaraPalette.light;
+
+    // Days from Monday. `DateTime.weekday` is already 1..7 with Monday = 1.
+    final first = DateTime(_month.year, _month.month, 1);
+    final daysInMonth = DateTime(_month.year, _month.month + 1, 0).day;
+    final leading = first.weekday - 1;
+    final cellCount = ((leading + daysInMonth) / 7).ceil() * 7;
+
+    return SafeArea(
+      top: false,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.92,
+        ),
+        child: Container(
+          decoration: BoxDecoration(
+            color: paper.bgPrimary,
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(ElaraRadii.sheet),
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: ElaraSpacing.sm),
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: paper.textSecondaryStrong.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  ElaraSpacing.xl,
+                  ElaraSpacing.md,
+                  ElaraSpacing.sm,
+                  0,
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Last period start',
+                            style: type.displayHeading(
+                              paper.textPrimary,
+                              size: 22,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          // A live readout, so the choice is never in doubt
+                          // before the sheet is confirmed.
+                          Text(
+                            _formatFull(_picked),
+                            style: type.body(
+                              paper.accentText,
+                              size: 14,
+                            ).copyWith(fontWeight: FontWeight.w600),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      icon: Icon(ElaraIcons.close),
+                      color: paper.textSecondaryStrong,
+                      onPressed: () => Navigator.of(context).pop(),
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: ElaraSpacing.lg,
+                ),
+                child: Row(
+                  children: [
+                    IconButton(
+                      icon: const Icon(ElaraIcons.previous),
+                      color: paper.textPrimary,
+                      onPressed: () => _shiftMonth(-1),
+                      tooltip: 'Previous month',
+                    ),
+                    Expanded(
+                      child: Text(
+                        '${_months[_month.month - 1]} ${_month.year}',
+                        textAlign: TextAlign.center,
+                        style: type.display(paper.textPrimary, size: 19),
+                      ),
+                    ),
+                    IconButton(
+                      // Disabled at the current month: there is nothing later
+                      // a last period start could be.
+                      onPressed:
+                          (_month.year == widget.latest.year &&
+                                  _month.month == widget.latest.month)
+                              ? null
+                              : () => _shiftMonth(1),
+                      icon: const Icon(ElaraIcons.forward),
+                      color: paper.textPrimary,
+                      tooltip: 'Next month',
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: ElaraSpacing.lg,
+                ),
+                child: Row(
+                  children: [
+                    for (final label in _weekdays)
+                      Expanded(
+                        child: Center(
+                          child: Text(
+                            label,
+                            style: type
+                                .overline(paper.textSecondaryStrong)
+                                .copyWith(fontSize: 11),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: ElaraSpacing.xs),
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(
+                    ElaraSpacing.lg,
+                    0,
+                    ElaraSpacing.lg,
+                    ElaraSpacing.md,
+                  ),
+                  child: Column(
+                    children: [
+                      for (var row = 0; row < cellCount ~/ 7; row++)
+                        Row(
+                          children: [
+                            for (var col = 0; col < 7; col++)
+                              Expanded(
+                                child: _buildCell(
+                                  row * 7 + col - leading + 1,
+                                  daysInMonth,
+                                  paper,
+                                  type,
+                                ),
+                              ),
+                          ],
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              _quickRow(paper),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  ElaraSpacing.lg,
+                  ElaraSpacing.sm,
+                  ElaraSpacing.lg,
+                  ElaraSpacing.xl,
+                ),
+                child: ProtoButton(
+                  full: true,
+                  onPressed: () => Navigator.of(context).pop(_picked),
+                  child: Text('Use ${_formatShort(_picked)}'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCell(
+    int day,
+    int daysInMonth,
+    ElaraPalette paper,
+    ElaraTypography type,
+  ) {
+    if (day < 1 || day > daysInMonth) {
+      return const SizedBox(height: 44);
+    }
+    final date = DateTime(_month.year, _month.month, day);
+    final isPicked = date == _picked;
+    final isFuture = date.isAfter(widget.latest);
+    final isToday = date == dateOnly(DateTime.now());
+    return GestureDetector(
+      // A future day cannot be a period start, and an inert cell that still
+      // looks tappable is exactly the "it does nothing" feeling this sheet
+      // exists to remove — so those days are drawn muted and take no tap.
+      onTap: isFuture
+          ? null
+          : () => setState(() {
+              _picked = date;
+              // Tapping a day is the whole interaction, so it also closes the
+              // sheet. The date sheet is one question with one answer.
+              Navigator.of(context).pop(date);
+            }),
+      behavior: HitTestBehavior.opaque,
+      child: SizedBox(
+        height: 44,
+        child: Center(
+          child: Container(
+            width: 38,
+            height: 38,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: isPicked ? paper.textPrimary : Colors.transparent,
+              shape: BoxShape.circle,
+              border: isToday && !isPicked
+                  ? Border.all(color: paper.accentText, width: 1.5)
+                  : null,
+            ),
+            child: Text(
+              '$day',
+              style: type.number(
+                isPicked
+                    ? paper.onInk
+                    : isFuture
+                        ? paper.textSecondaryStrong.withValues(alpha: 0.4)
+                        : paper.textPrimary,
+                size: 15,
+                weight: isPicked ? FontWeight.w700 : FontWeight.w500,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The prototype's three quick chips, kept here as well as on the card:
+  /// they are the fastest way to answer the question the sheet is asking.
+  Widget _quickRow(ElaraPalette paper) {
+    final today = dateOnly(DateTime.now());
+    final quick = [
+      ('Today', today),
+      ('Yesterday', today.subtract(const Duration(days: 1))),
+      ('2 days ago', today.subtract(const Duration(days: 2))),
+    ];
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: ElaraSpacing.lg),
+      child: Wrap(
+        spacing: ElaraSpacing.sm,
+        runSpacing: ElaraSpacing.sm,
+        children: [
+          for (final (label, date) in quick)
+            GestureDetector(
+              onTap: () => Navigator.of(context).pop(date),
+              child: Container(
+                height: 40,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: ElaraSpacing.lg,
+                ),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: date == _picked ? paper.textPrimary : paper.bgCard,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: date == _picked ? paper.textPrimary : paper.divider,
+                  ),
+                ),
+                child: Text(
+                  label,
+                  style: context.type.bodyStrong(
+                    date == _picked ? paper.onInk : paper.textPrimary,
+                    size: 14,
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

@@ -351,7 +351,15 @@ class _TodayContent extends StatelessWidget {
       // the content it was given.
       isScrollControlled: true,
       builder: (context) {
-        final tokens = context.elara;
+        // The sheet's surface is a hardcoded cream, so its ink must come from
+        // the light palette rather than the app theme. Taken from the theme,
+        // every heading in here was near-white on cream in dark mode and the
+        // sheet read as faded and broken.
+        final tokens = ElaraTokens(
+          palette: ElaraPalette.light,
+          typography: context.type,
+          isDark: false,
+        );
         final type = context.type;
         // Bounded, for the same reason as the Ways sheet: with
         // `isScrollControlled` and a min-height column the sheet grew past the
