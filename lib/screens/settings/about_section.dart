@@ -145,13 +145,13 @@ class AboutSection extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: ElaraSpacing.xs),
-                // One line. This repeated the medical-limitation paragraph
-                // that sits directly above it, word for word in substance,
-                // and filled the lower half of the About page with the same
-                // three sentences twice.
+                // Two lines, not four. This had repeated the
+                // medical-limitation paragraph directly above it almost
+                // sentence for sentence. What stays is the claim that is not
+                // made anywhere else on the page — where the data lives.
                 Text(
-                  'Every window it shows carries the margin it was worked '
-                  'out with.',
+                  'Every window carries the margin it was worked out with, '
+                  'and everything it records stays on this phone.',
                   style: type.caption(tokens.textSecondaryStrong),
                 ),
               ],

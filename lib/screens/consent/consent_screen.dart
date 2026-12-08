@@ -185,7 +185,10 @@ class _ConsentScreenState extends State<ConsentScreen> {
   /// was missing entirely in favour of a grey "Before you start" title.
   String get _headline {
     if (_isUpgrade) return 'Period dates are already on this phone.';
-    if (_isRevoked) return 'Consent was withdrawn.';
+    // Not "Consent was withdrawn" — `_intro` already opens with that exact
+    // sentence for this state, and the headline would say it twice. The
+    // decision itself is the headline.
+    if (_isRevoked) return 'Nothing is recorded until you decide again.';
     return 'This is someone else\u2019s health information.';
   }
 
