@@ -204,8 +204,12 @@ void main() {
         tester.widget<ElaraNavBar>(find.byType(ElaraNavBar)).selectedIndex;
 
     Future<void> swipe(WidgetTester tester, double dx) async {
+      // The tab surface is a PageView now (a46b9d0 moved the tabs there so
+      // the slide stays on the raster thread). This used to drag an
+      // IndexedStack, which no longer exists, so the finder found 0 widgets
+      // and the swipe tests failed on a file they have nothing to do with.
       await tester.drag(
-        find.byType(IndexedStack),
+        find.byType(PageView),
         Offset(dx, 0),
         warnIfMissed: false,
       );
@@ -259,7 +263,7 @@ void main() {
         (tester) async {
       await pumpApp(tester, size: const Size(390, 844), starts: history);
 
-      await tester.drag(find.byType(IndexedStack), const Offset(0, -300));
+      await tester.drag(find.byType(PageView), const Offset(0, -300));
       await tester.pumpAndSettle();
 
       // The list scrolled; the tab has not changed.

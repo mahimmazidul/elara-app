@@ -141,7 +141,19 @@ class CycleProvider extends ChangeNotifier {
   /// oldest-to-newest so `latest` and the calendar read the same order a
   /// fresh `load()` would produce.
   void _upsertInMemory(CycleEntry entry) {
-    final index = _cycles.indexWhere((e) => e.startDate == entry.startDate);
+    // Match on the row id first. A *moved* start keeps its id and changes its
+    // date, so matching only on `startDate` appended a second entry and left
+    // the old date in the list as a phantom period - `moveStartDate` then
+    // reported `cycles.single` failing with "Too many elements", and Today
+    // would have counted a period that no longer exists. Falling back to the
+    // date still makes this an upsert for a freshly inserted row (which
+    // arrives with an id, but not always the same one the list knows yet).
+    var index = entry.id == null
+        ? -1
+        : _cycles.indexWhere((e) => e.id == entry.id);
+    if (index < 0) {
+      index = _cycles.indexWhere((e) => e.startDate == entry.startDate);
+    }
     final next = [..._cycles];
     if (index >= 0) {
       next[index] = entry;
