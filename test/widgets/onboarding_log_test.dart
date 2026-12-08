@@ -87,4 +87,56 @@ void main() {
     // The phase-guide action.
     expect(find.text('Read the phase guide'), findsOneWidget);
   });
+
+  // The reported bug: "today is 8 December, you touch 2 December and it does
+  // not select". This drives exactly that, and then books the date, so a
+  // picker that ignores its own taps fails here instead of on her phone.
+  testWidgets('the date sheet takes a tap and the card uses it', (
+    tester,
+  ) async {
+    await pump(tester);
+
+    // Open the sheet from the "Pick a date" chip.
+    await tester.tap(find.text('Pick a date'));
+    await tester.pumpAndSettle();
+
+    // The sheet is open and shows the month we opened on.
+    final now = DateTime.now();
+    const months = [
+      'January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December',
+    ];
+    expect(
+      find.text('${months[now.month - 1]} ${now.year}'),
+      findsOneWidget,
+    );
+    // Nothing here should have overflowed or thrown.
+    expect(tester.takeException(), isNull);
+
+    // Tap an earlier day of this month. Day 2 is safe in every month, and it
+    // is the day from the bug report. Skip it if today is the 1st or 2nd,
+    // where "2 December" would not be in the past.
+    final day = now.day > 5 ? 2 : 1;
+    if (day != now.day) {
+      await tester.tap(find.text('$day').first);
+      await tester.pumpAndSettle();
+    }
+
+    // The sheet closed, and the card's chip now carries the chosen date
+    // instead of saying "Pick a date".
+    expect(find.text('Pick a date'), findsNothing);
+    expect(
+      find.text('$day ${months[now.month - 1]} ${now.year}'),
+      findsOneWidget,
+    );
+
+    // And it is the date that gets saved.
+    await tester.tap(find.text('Confirm'));
+    await tester.pumpAndSettle();
+    await tester.runAsync(() => cycles.load());
+    expect(cycles.cycles, isNotEmpty);
+    final saved = cycles.cycles.last.startDate;
+    expect(saved.day, day);
+    expect(saved.month, now.month);
+  });
 }
