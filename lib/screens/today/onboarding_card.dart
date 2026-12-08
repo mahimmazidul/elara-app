@@ -279,6 +279,9 @@ class _DateChip extends StatelessWidget {
             color: selected ? tokens.textPrimary : tokens.divider,
           ),
         ),
+        // Flexible around the label: a chip wider than the row (a custom date
+        // on a narrow screen) overflowed by a pixel or two, which is a hard
+        // error in a widget test and a clipped label on a phone.
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -290,11 +293,15 @@ class _DateChip extends StatelessWidget {
               ),
               const SizedBox(width: ElaraSpacing.sm),
             ],
-            Text(
-              label,
-              style: type.bodyStrong(
-                selected ? tokens.onHero : tokens.textPrimary,
-                size: 15,
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: type.bodyStrong(
+                  selected ? tokens.onHero : tokens.textPrimary,
+                  size: 15,
+                ),
               ),
             ),
           ],
