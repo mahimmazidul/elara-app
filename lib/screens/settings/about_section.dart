@@ -150,6 +150,7 @@ class AboutSection extends StatelessWidget {
                 // sentence for sentence. What stays is the claim that is not
                 // made anywhere else on the page — where the data lives.
                 Text(
+                  'Elara reads the dates you log and estimates from them. '
                   'Every window carries the margin it was worked out with, '
                   'and everything it records stays on this phone.',
                   style: type.caption(tokens.textSecondaryStrong),
