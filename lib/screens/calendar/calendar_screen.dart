@@ -288,10 +288,14 @@ class _CalendarScreenState extends State<CalendarScreen> {
             ),
             child: KeyedSubtree(
               key: ValueKey('day-panel-${selectedDay.date.toIso8601String()}'),
-              child: _DayPanel(
-                day: selectedDay,
-                severity: result?.severity,
-                cycleLength: timeline?.cycleLength,
+              child: RepaintBoundary(
+                // The panel's content changes on every day tap. Isolating it
+                // keeps the fade/slide repaint off the grid above.
+                child: _DayPanel(
+                  day: selectedDay,
+                  severity: result?.severity,
+                  cycleLength: timeline?.cycleLength,
+                ),
               ),
             ),
           ),
@@ -406,7 +410,12 @@ class _MonthGridSlideState extends State<_MonthGridSlide>
               begin: Offset.zero,
               end: Offset(_forward ? -dx : dx, 0),
             ).animate(curved),
-            child: _gridFrom(outgoing),
+            child: RepaintBoundary(
+              // Each month grid is a full 7x6 cell layout. Rastering it once
+              // into its own layer lets the slide composite from cache
+              // instead of repainting every cell every frame.
+              child: _gridFrom(outgoing),
+            ),
           ),
         ),
         SlideTransition(
@@ -414,7 +423,9 @@ class _MonthGridSlideState extends State<_MonthGridSlide>
             begin: Offset(_forward ? dx : -dx, 0),
             end: Offset.zero,
           ).animate(curved),
-          child: _gridFrom(_incoming!),
+          child: RepaintBoundary(
+            child: _gridFrom(_incoming!),
+          ),
         ),
       ],
     );

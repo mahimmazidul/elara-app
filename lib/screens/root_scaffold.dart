@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../providers/settings_provider.dart';
@@ -24,36 +23,16 @@ class RootScaffold extends StatefulWidget {
   State<RootScaffold> createState() => _RootScaffoldState();
 }
 
-class _RootScaffoldState extends State<RootScaffold>
-    with TickerProviderStateMixin {
+class _RootScaffoldState extends State<RootScaffold> {
   int _index = 0;
 
-  int _direction = 0;
-
-  late final AnimationController _navController;
-
-  late final AnimationController _slideController;
-
-  final ValueNotifier<double> _drag = ValueNotifier<double>(0);
-
-  double _dragRaw = 0;
-
-  static const double _swipeFraction = 0.16;
-
-  static const double _dragLimitFraction = 0.34;
+  late final PageController _pageController;
 
   bool _startupCheckAttempted = false;
   @override
   void initState() {
     super.initState();
-    _navController = AnimationController(
-      vsync: this,
-      duration: ElaraMotion.medium,
-    );
-    _slideController = AnimationController(
-      vsync: this,
-      duration: ElaraMotion.slow,
-    );
+    _pageController = PageController();
   }
 
   @override
@@ -71,67 +50,27 @@ class _RootScaffoldState extends State<RootScaffold>
     });
   }
 
-  double _resist(double raw, double width) {
-    final atStart = _index == 0 && raw > 0;
-    final atEnd = _index == _tabCount - 1 && raw < 0;
-    final scaled = (atStart || atEnd) ? raw * 0.22 : raw;
-    final limit = width * _dragLimitFraction;
-    return scaled.clamp(-limit, limit);
-  }
-
-  static int get _tabCount => _destinations.length;
-  void _onDragStart(DragStartDetails details) {
-    _dragRaw = 0;
-  }
-
-  void _onDragUpdate(DragUpdateDetails details) {
-    _dragRaw += details.delta.dx;
-
-    if (ElaraMotion.reduceMotion(context)) return;
-    _drag.value = _resist(_dragRaw, MediaQuery.sizeOf(context).width);
-  }
-
-  void _onDragEnd(DragEndDetails details) {
-    final width = MediaQuery.sizeOf(context).width;
-    final distance = _dragRaw;
-    final velocity = details.velocity.pixelsPerSecond.dx;
-    _dragRaw = 0;
-
-    _drag.value = 0;
-    final travelled = distance.abs() > width * _swipeFraction;
-
-    final flicked = velocity.abs() > 320 && distance.abs() > 24;
-    if (!travelled && !flicked) return;
-    final forwards = distance < 0;
-    final target = _index + (forwards ? 1 : -1);
-    if (target < 0 || target >= _tabCount) return;
-    _selectTab(target);
-  }
-
   @override
   void dispose() {
-    _drag.dispose();
-    _navController.dispose();
-    _slideController.dispose();
+    _pageController.dispose();
     super.dispose();
   }
 
   void _selectTab(int value) {
     if (value == _index) return;
-    setState(() {
-      _direction = value > _index ? 1 : -1;
-      _index = value;
-    });
+    setState(() => _index = value);
+    // PageView's native page-snapping physics drive the transition; the
+    // animate call is the tap-to-switch path. This keeps the slide on the
+    // raster thread instead of an IndexedStack rebuild on the UI thread.
+    if (!_pageController.hasClients) return;
     if (ElaraMotion.reduceMotion(context)) {
-      _navController.value = 1.0;
-      _slideController.value = 1.0;
+      _pageController.jumpToPage(value);
     } else {
-      _navController
-        ..reset()
-        ..forward();
-      _slideController
-        ..reset()
-        ..forward();
+      _pageController.animateToPage(
+        value,
+        duration: ElaraMotion.medium,
+        curve: ElaraMotion.curve,
+      );
     }
   }
 
@@ -188,16 +127,10 @@ class _RootScaffoldState extends State<RootScaffold>
     // rail leaves, which is what a tablet layout wants anyway.
     final content = ElaraContentWidth(
       maxWidth: double.infinity,
-      child: _SwipeTabs(
-        drag: _drag,
-        onStart: _onDragStart,
-        onUpdate: _onDragUpdate,
-        onEnd: _onDragEnd,
-        child: _ScreenSlide(
-          controller: _slideController,
-          direction: _direction,
-          child: IndexedStack(index: _index, children: _tabs),
-        ),
+      child: PageView.builder(
+        controller: _pageController,
+        itemCount: _tabCount,
+        itemBuilder: (context, index) => _KeptAlive(child: _tabs[index]),
       ),
     );
 
@@ -268,35 +201,33 @@ class _RootScaffoldState extends State<RootScaffold>
             ),
     );
   }
+
+  static int get _tabCount => _destinations.length;
 }
 
-class _SwipeTabs extends StatelessWidget {
-  const _SwipeTabs({
-    required this.drag,
-    required this.onStart,
-    required this.onUpdate,
-    required this.onEnd,
-    required this.child,
-  });
-  final ValueListenable<double> drag;
-  final GestureDragStartCallback onStart;
-  final GestureDragUpdateCallback onUpdate;
-  final GestureDragEndCallback onEnd;
+/// Keeps a page's State alive while it is off-screen, so switching tabs does
+/// not rebuild the whole screen. `PageView.builder` wraps each child in a
+/// `KeepAlive` sliver (its `SliverChildBuilderDelegate` adds automatic
+/// keep-alives), and this mixin opts the page in.
+class _KeptAlive extends StatefulWidget {
+  const _KeptAlive({required this.child});
   final Widget child;
+
+  @override
+  State<_KeptAlive> createState() => _KeptAliveState();
+}
+
+class _KeptAliveState extends State<_KeptAlive>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.translucent,
-      onHorizontalDragStart: onStart,
-      onHorizontalDragUpdate: onUpdate,
-      onHorizontalDragEnd: onEnd,
-      child: ValueListenableBuilder<double>(
-        valueListenable: drag,
-        builder: (context, dx, inner) =>
-            Transform.translate(offset: Offset(dx, 0), child: inner),
-        child: child,
-      ),
-    );
+    // The mixin's build is @mustCallSuper: it notifies the keep-alive
+    // parent that this client is still in use.
+    super.build(context);
+    return widget.child;
   }
 }
 
@@ -344,32 +275,6 @@ class _BackGestureState extends State<_BackGesture> {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _ScreenSlide extends StatelessWidget {
-  const _ScreenSlide({
-    required this.controller,
-    required this.direction,
-    required this.child,
-  });
-  final AnimationController controller;
-  final int direction;
-  final Widget child;
-  @override
-  Widget build(BuildContext context) {
-    if (ElaraMotion.reduceMotion(context)) return child;
-    final offset = CurvedAnimation(
-      parent: controller,
-      curve: ElaraMotion.curve,
-    );
-    return SlideTransition(
-      position: Tween<Offset>(
-        begin: Offset(direction * 0.3, 0),
-        end: Offset.zero,
-      ).animate(offset),
-      child: child,
     );
   }
 }

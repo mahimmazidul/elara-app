@@ -1,9 +1,325 @@
+import 'dart:isolate';
+
 import 'package:elara_core/elara_core.dart' as core;
+import 'package:flutter/foundation.dart';
+
 import '../data/database_helper.dart';
 import '../data/models/cycle_entry.dart';
 import '../data/models/cycle_mode.dart';
+import '../data/models/climate_snapshot.dart';
 import '../models/elara_result.dart';
 import 'climate_service.dart';
+
+/// Payload and snapshot for the prediction isolate. Every type here is
+/// `@immutable` so it can cross the `compute()` boundary; the non-immutable
+/// `elara_core` objects are reconstructed on the main isolate in
+/// [PredictionService._fromSnapshot].
+@immutable
+class _HistoryRow {
+  const _HistoryRow(this.startMillis, this.duration);
+  final int startMillis;
+  final int? duration;
+}
+
+@immutable
+class _ClimateRow {
+  const _ClimateRow(
+    this.heatIndex,
+    this.pm25,
+    this.aqiCategory,
+    this.sunshineHours,
+    this.seasonIndex,
+    this.humidityPercent,
+  );
+  final double heatIndex;
+  final double pm25;
+  final int aqiCategory;
+  final double sunshineHours;
+  final int seasonIndex;
+  final double? humidityPercent;
+}
+
+@immutable
+class _PredictionPayload {
+  const _PredictionPayload({
+    required this.history,
+    required this.dateMillis,
+    required this.climate,
+  });
+  final List<_HistoryRow> history;
+  final int dateMillis;
+  final _ClimateRow climate;
+}
+
+@immutable
+class _EngineRow {
+  const _EngineRow(
+    this.engineName,
+    this.predictedDateMillis,
+    this.predictedLength,
+    this.confidence,
+    this.windowDays,
+    this.observedStart,
+  );
+  final String engineName;
+  final int predictedDateMillis;
+  final double predictedLength;
+  final double confidence;
+  final int windowDays;
+  final bool observedStart;
+}
+
+@immutable
+class _PhaseRow {
+  const _PhaseRow(
+    this.phaseIndex,
+    this.phaseDay,
+    this.cycleDay,
+    this.ovulationDay,
+    this.fertileStartMillis,
+    this.fertileEndMillis,
+    this.isFertile,
+    this.lutealSubphaseIndex,
+    this.daysUntilPeriod,
+    this.daysUntilOvulation,
+  );
+  final int phaseIndex;
+  final int? phaseDay;
+  final int cycleDay;
+  final int ovulationDay;
+  final int fertileStartMillis;
+  final int fertileEndMillis;
+  final bool? isFertile;
+  final int? lutealSubphaseIndex;
+  final int daysUntilPeriod;
+  final int daysUntilOvulation;
+}
+
+@immutable
+class _ModifierRow {
+  const _ModifierRow(this.name, this.value);
+  final String name;
+  final double value;
+}
+
+@immutable
+class _SeverityRow {
+  const _SeverityRow(
+    this.severityScore,
+    this.baseSeverity,
+    this.modifier,
+    this.hydrationMultiplier,
+    this.modifiersApplied,
+  );
+  final double severityScore;
+  final double baseSeverity;
+  final double modifier;
+  final double hydrationMultiplier;
+  final List<_ModifierRow> modifiersApplied;
+}
+
+@immutable
+class _CardRow {
+  const _CardRow(this.title, this.body);
+  final String title;
+  final String body;
+}
+
+@immutable
+class _ActionRow {
+  const _ActionRow(
+    this.conversationScore,
+    this.romanceScore,
+    this.foodSuggestions,
+    this.cards,
+  );
+  final int conversationScore;
+  final int romanceScore;
+  final List<String> foodSuggestions;
+  final List<_CardRow> cards;
+}
+
+@immutable
+class _PredictionSnapshot {
+  const _PredictionSnapshot({
+    required this.predictedDateMillis,
+    required this.cycleLength,
+    required this.confidence,
+    required this.windowDays,
+    required this.isObserved,
+    required this.engines,
+    this.phase,
+    this.severity,
+    this.action,
+    this.reason,
+  });
+  final int predictedDateMillis;
+  final int cycleLength;
+  final double confidence;
+  final int windowDays;
+  final bool isObserved;
+  final List<_EngineRow> engines;
+  final _PhaseRow? phase;
+  final _SeverityRow? severity;
+  final _ActionRow? action;
+  final String? reason;
+}
+
+/// Runs the whole CPU side of a prediction off the UI thread. `compute()`
+/// serializes [_PredictionPayload] into a fresh isolate, so nothing here may
+/// capture the main isolate's state: the engines and classifiers are built
+/// from the payload alone.
+_PredictionSnapshot? _computePrediction(_PredictionPayload payload) {
+  try {
+    final history = payload.history
+        .map((row) => core.CycleRecord(
+              startDate:
+                  DateTime.fromMillisecondsSinceEpoch(row.startMillis, isUtc: true),
+              periodDuration: row.duration,
+            ))
+        .toList(growable: false);
+    if (history.isEmpty) return null;
+    final date =
+        DateTime.fromMillisecondsSinceEpoch(payload.dateMillis, isUtc: true);
+
+    final conditions = core.EnvironmentConditions(
+      heatIndex: payload.climate.heatIndex,
+      pm25: payload.climate.pm25,
+      aqiCategory: payload.climate.aqiCategory,
+      sunshineHours: payload.climate.sunshineHours,
+      season: core.Season.values[payload.climate.seasonIndex],
+      hydrationLevel: 2,
+      humidityPercent: payload.climate.humidityPercent,
+    );
+
+    return _computeSnapshot(history, date, conditions, core.ElaraFusion());
+  } catch (_) {
+    return null;
+  }
+}
+
+/// The CPU core: ensemble forecast, phase classification, severity and action
+/// rules. Shared by the `compute()` isolate and the injected-fusion path so
+/// both produce identical snapshots. [fusion] is built inside the isolate
+/// from the payload, or passed in when a custom fusion is injected for tests.
+_PredictionSnapshot? _computeSnapshot(
+  List<core.CycleRecord> history,
+  DateTime date,
+  core.EnvironmentConditions conditions,
+  core.ElaraFusion fusion,
+) {
+  try {
+    final prediction = fusion.predict(history);
+    if (prediction == null) return null;
+
+    final severity = core.SeverityModifier().calculate(conditions);
+    final classification = _classifyInIsolate(
+      history: history,
+      cycleLength: prediction.cycleLength,
+      date: date,
+    );
+    final phase = classification.phase;
+    final reason = classification.reason;
+
+    core.ActionResult? action;
+    if (phase != null) {
+      action = core.ActionEngine().recommend(phase: phase, severity: severity);
+    }
+
+    return _PredictionSnapshot(
+      predictedDateMillis: prediction.predictedDate.millisecondsSinceEpoch,
+      cycleLength: prediction.cycleLength,
+      confidence: prediction.confidence,
+      windowDays: prediction.windowDays,
+      isObserved: prediction.isObserved,
+      engines: prediction.contributingEngines
+          .map((engine) => _EngineRow(
+                engine.engineName,
+                engine.predictedDate.millisecondsSinceEpoch,
+                engine.predictedLength,
+                engine.confidence,
+                engine.windowDays,
+                engine.observedStart,
+              ))
+          .toList(growable: false),
+      phase: phase == null
+          ? null
+          : _PhaseRow(
+              phase.phase.index,
+              phase.phaseDay,
+              phase.cycleDay,
+              phase.ovulationDay,
+              phase.fertileWindow.start.millisecondsSinceEpoch,
+              phase.fertileWindow.end.millisecondsSinceEpoch,
+              phase.isFertile,
+              phase.lutealSubphase?.index,
+              phase.daysUntilPeriod,
+              phase.daysUntilOvulation,
+            ),
+      severity: _SeverityRow(
+        severity.severityScore,
+        severity.baseSeverity,
+        severity.modifier,
+        severity.hydrationMultiplier,
+        severity.modifiersApplied
+            .entries
+            .map((entry) => _ModifierRow(entry.key, entry.value))
+            .toList(growable: false),
+      ),
+      action: action == null
+          ? null
+          : _ActionRow(
+              action.conversationScore,
+              action.romanceScore,
+              action.foodSuggestions,
+              action.cards
+                  .map((card) => _CardRow(card.title, card.body))
+                  .toList(growable: false),
+            ),
+      reason: reason,
+    );
+  } catch (_) {
+    return null;
+  }
+}
+
+({core.PhaseResult? phase, String? reason}) _classifyInIsolate({
+  required List<core.CycleRecord> history,
+  required int cycleLength,
+  required DateTime date,
+}) {
+  if (cycleLength < PredictionService.minimumClassifiableCycleLength) {
+    return (
+      phase: null,
+      reason: 'The estimated cycle is shorter than '
+          '${PredictionService.minimumClassifiableCycleLength} days, so no '
+          'phase can be assigned.',
+    );
+  }
+  final duration = history.last.periodDuration;
+  if (duration != null && duration > cycleLength) {
+    return (
+      phase: null,
+      reason: 'The recorded period is longer than the estimated cycle, '
+          'so the phases would overlap.',
+    );
+  }
+  try {
+    final phase = core.PhaseClassifier().classify(
+      lastPeriod: history.last,
+      cycleLength: cycleLength,
+      date: date,
+    );
+    return (phase: phase, reason: null);
+  } on ArgumentError catch (error) {
+    return (phase: null, reason: error.message.toString());
+  } catch (_) {
+    return (
+      phase: null,
+      reason: 'The current date could not be placed in the cycle.',
+    );
+  }
+}
 
 class PredictionService {
   PredictionService({
@@ -11,13 +327,17 @@ class PredictionService {
     ClimateService? climateService,
     core.ElaraFusion? fusion,
     DateTime Function()? clock,
-  }) : _database = database ?? DatabaseHelper.instance,
+  })  : _database = database ?? DatabaseHelper.instance,
        _climateService = climateService ?? ClimateService(),
-       _fusion = fusion ?? core.ElaraFusion(),
+       _fusion = fusion,
        _clock = clock ?? DateTime.now;
   final DatabaseHelper _database;
   final ClimateService _climateService;
-  final core.ElaraFusion _fusion;
+
+  /// A custom fusion can only run on the isolate that injected it, so when
+  /// one is supplied (tests) the CPU core runs on the main isolate. In
+  /// production `_fusion` is null and [predict] uses `compute()`.
+  final core.ElaraFusion? _fusion;
   final DateTime Function() _clock;
 
   static const int minimumClassifiableCycleLength = 15;
@@ -43,48 +363,128 @@ class PredictionService {
     if (entries.isEmpty) return null;
     final history = _toCycleRecords(entries);
     if (history.isEmpty) return null;
-    final core.PredictionResult? prediction;
-    try {
-      prediction = _fusion.predict(history);
-    } catch (_) {
-      return null;
-    }
-    if (prediction == null) return null;
     final environment = await _climateService.getTodayClimate(date: now);
+    final conditions = environment.toEnvironmentConditions();
 
-    core.SeverityResult? severity;
-    try {
-      severity = core.SeverityModifier().calculate(
-        environment.toEnvironmentConditions(),
-      );
-    } catch (_) {
-      severity = null;
-    }
-    final classification = _classify(
-      history: history,
-      lastEntry: entries.last,
-      cycleLength: prediction.cycleLength,
-      date: now,
-    );
-    core.ActionResult? action;
-    if (classification.phase != null && severity != null) {
-      try {
-        action = core.ActionEngine().recommend(
-          phase: classification.phase!,
-          severity: severity,
+    // The ensemble forecast, phase classification, severity and action
+    // rules are pure CPU. In production they run through `compute()` on a
+    // background isolate so a refresh never eats frame time. A custom fusion
+    // (tests) can't cross the isolate boundary, so it runs the same core on
+    // the main isolate.
+    _HistoryRow toRow(core.CycleRecord record) => _HistoryRow(
+          record.startDate.millisecondsSinceEpoch,
+          record.periodDuration,
         );
-      } catch (_) {
-        action = null;
-      }
+    _PredictionSnapshot? snapshot;
+    if (_fusion == null) {
+      final payload = _PredictionPayload(
+        history: history.map(toRow).toList(growable: false),
+        dateMillis: now.millisecondsSinceEpoch,
+        climate: _ClimateRow(
+          conditions.heatIndex,
+          conditions.pm25,
+          conditions.aqiCategory,
+          conditions.sunshineHours,
+          core.Season.values.indexOf(conditions.season),
+          conditions.humidityPercent,
+        ),
+      );
+      snapshot = await compute(_computePrediction, payload);
+    } else {
+      snapshot = _computeSnapshot(history, now, conditions, _fusion);
     }
+    if (snapshot == null) return null;
+    return _fromSnapshot(snapshot, environment, now);
+  }
+
+  ElaraResult _fromSnapshot(
+    _PredictionSnapshot snapshot,
+    ClimateSnapshot environment,
+    DateTime now,
+  ) {
+    final prediction = core.PredictionResult(
+      predictedDate: DateTime.fromMillisecondsSinceEpoch(
+        snapshot.predictedDateMillis,
+        isUtc: true,
+      ),
+      cycleLength: snapshot.cycleLength,
+      confidence: snapshot.confidence,
+      windowDays: snapshot.windowDays,
+      contributingEngines: snapshot.engines
+          .map((engine) => core.EngineOutput(
+                engineName: engine.engineName,
+                predictedDate: DateTime.fromMillisecondsSinceEpoch(
+                  engine.predictedDateMillis,
+                  isUtc: true,
+                ),
+                predictedLength: engine.predictedLength,
+                confidence: engine.confidence,
+                windowDays: engine.windowDays,
+                observedStart: engine.observedStart,
+              ))
+          .toList(growable: false),
+      isObserved: snapshot.isObserved,
+    );
+
+    final phase = snapshot.phase == null
+        ? null
+        : core.PhaseResult(
+            phase: core.CyclePhase.values[snapshot.phase!.phaseIndex],
+            phaseDay: snapshot.phase!.phaseDay,
+            cycleDay: snapshot.phase!.cycleDay,
+            ovulationDay: snapshot.phase!.ovulationDay,
+            fertileWindow: core.DateRange(
+              DateTime.fromMillisecondsSinceEpoch(
+                snapshot.phase!.fertileStartMillis,
+                isUtc: true,
+              ),
+              DateTime.fromMillisecondsSinceEpoch(
+                snapshot.phase!.fertileEndMillis,
+                isUtc: true,
+              ),
+            ),
+            isFertile: snapshot.phase!.isFertile,
+            lutealSubphase: snapshot.phase!.lutealSubphaseIndex == null
+                ? null
+                : core.LutealSubphase.values[
+                    snapshot.phase!.lutealSubphaseIndex!],
+            daysUntilPeriod: snapshot.phase!.daysUntilPeriod,
+            daysUntilOvulation: snapshot.phase!.daysUntilOvulation,
+          );
+
+    final severity = snapshot.severity == null
+        ? null
+        : core.SeverityResult(
+            severityScore: snapshot.severity!.severityScore,
+            baseSeverity: snapshot.severity!.baseSeverity,
+            modifier: snapshot.severity!.modifier,
+            hydrationMultiplier: snapshot.severity!.hydrationMultiplier,
+            modifiersApplied: snapshot.severity!.modifiersApplied.fold<
+                Map<String, double>>(
+                {},
+                (map, row) => map..[row.name] = row.value,
+              ),
+          );
+
+    final action = snapshot.action == null
+        ? null
+        : core.ActionResult(
+            conversationScore: snapshot.action!.conversationScore,
+            romanceScore: snapshot.action!.romanceScore,
+            foodSuggestions: snapshot.action!.foodSuggestions,
+            cards: snapshot.action!.cards
+                .map((card) => core.ActionCard(title: card.title, body: card.body))
+                .toList(growable: false),
+          );
+
     return ElaraResult(
       prediction: prediction,
       environment: environment,
       generatedAt: now,
-      phase: classification.phase,
+      phase: phase,
       severity: severity,
       action: action,
-      unavailableReason: classification.reason,
+      unavailableReason: snapshot.reason,
     );
   }
 
@@ -111,46 +511,6 @@ class PredictionService {
       }
     }
     return records;
-  }
-
-  ({core.PhaseResult? phase, String? reason}) _classify({
-    required List<core.CycleRecord> history,
-    required CycleEntry lastEntry,
-    required int cycleLength,
-    required DateTime date,
-  }) {
-    if (cycleLength < minimumClassifiableCycleLength) {
-      return (
-        phase: null,
-        reason:
-            'The estimated cycle is shorter than '
-            '$minimumClassifiableCycleLength days, so no phase can be assigned.',
-      );
-    }
-    final duration = lastEntry.duration;
-    if (duration != null && duration > cycleLength) {
-      return (
-        phase: null,
-        reason:
-            'The recorded period is longer than the estimated cycle, '
-            'so the phases would overlap.',
-      );
-    }
-    try {
-      final phase = core.PhaseClassifier().classify(
-        lastPeriod: history.last,
-        cycleLength: cycleLength,
-        date: date,
-      );
-      return (phase: phase, reason: null);
-    } on ArgumentError catch (error) {
-      return (phase: null, reason: error.message.toString());
-    } catch (_) {
-      return (
-        phase: null,
-        reason: 'The current date could not be placed in the cycle.',
-      );
-    }
   }
 
   void dispose() => _climateService.dispose();

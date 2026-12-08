@@ -109,9 +109,13 @@ class CycleProvider extends ChangeNotifier {
       final stored = await _database.upsertCycle(
         CycleEntry(startDate: day, duration: duration),
       );
-      await load();
+      // Update the in-memory list directly instead of re-fetching every
+      // cycle. The write is already durable; a full `load()` here rebuilt
+      // the whole list (and every screen watching it) on every log.
+      _upsertInMemory(stored);
       _revision++;
       _lastError = null;
+      notifyListeners();
       return stored;
     } catch (error) {
       _lastError = 'Could not save the period: $error';
@@ -133,6 +137,21 @@ class CycleProvider extends ChangeNotifier {
 
   static String _formatShort(DateTime date) => '${date.day}/${date.month}';
 
+  /// Inserts or replaces [entry] in the in-memory list, keeping it sorted
+  /// oldest-to-newest so `latest` and the calendar read the same order a
+  /// fresh `load()` would produce.
+  void _upsertInMemory(CycleEntry entry) {
+    final index = _cycles.indexWhere((e) => e.startDate == entry.startDate);
+    final next = [..._cycles];
+    if (index >= 0) {
+      next[index] = entry;
+    } else {
+      next.add(entry);
+    }
+    next.sort((a, b) => a.startDate.compareTo(b.startDate));
+    _cycles = next;
+  }
+
   Future<bool> updateDuration(int id, int? duration) async {
     if (duration != null && duration < 1) {
       _lastError = 'A period duration must be at least one day.';
@@ -146,11 +165,15 @@ class CycleProvider extends ChangeNotifier {
         notifyListeners();
         return false;
       }
-      await _database.updateCycle(
-        existing.copyWith(duration: duration, clearDuration: duration == null),
+      final updated = existing.copyWith(
+        duration: duration,
+        clearDuration: duration == null,
       );
-      await load();
+      await _database.updateCycle(updated);
+      _upsertInMemory(updated);
       _revision++;
+      _lastError = null;
+      notifyListeners();
       return true;
     } catch (error) {
       _lastError = 'Could not update the period: $error';
@@ -183,10 +206,12 @@ class CycleProvider extends ChangeNotifier {
         notifyListeners();
         return false;
       }
-      await _database.updateCycle(existing.copyWith(startDate: day));
-      await load();
+      final moved = existing.copyWith(startDate: day);
+      await _database.updateCycle(moved);
+      _upsertInMemory(moved);
       _revision++;
       _lastError = null;
+      notifyListeners();
       return true;
     } catch (error) {
       _lastError = 'Could not move that date: $error';
@@ -206,8 +231,10 @@ class CycleProvider extends ChangeNotifier {
   Future<bool> deleteCycle(int id) async {
     try {
       await _database.deleteCycle(id);
-      await load();
+      _cycles = _cycles.where((e) => e.id != id).toList(growable: false);
       _revision++;
+      _lastError = null;
+      notifyListeners();
       return true;
     } catch (error) {
       _lastError = 'Could not delete the period: $error';
@@ -217,10 +244,13 @@ class CycleProvider extends ChangeNotifier {
   }
 
   Future<bool> deleteCycleByStartDate(DateTime startDate) async {
+    final day = dateOnly(startDate);
     try {
-      await _database.deleteCycleByStartDate(startDate);
-      await load();
+      await _database.deleteCycleByStartDate(day);
+      _cycles = _cycles.where((e) => e.startDate != day).toList(growable: false);
       _revision++;
+      _lastError = null;
+      notifyListeners();
       return true;
     } catch (error) {
       _lastError = 'Could not delete the period: $error';
@@ -232,8 +262,10 @@ class CycleProvider extends ChangeNotifier {
   Future<bool> deleteAll() async {
     try {
       await _database.deleteAllCycles();
-      await load();
+      _cycles = const [];
       _revision++;
+      _lastError = null;
+      notifyListeners();
       return true;
     } catch (error) {
       _lastError = 'Could not clear the cycle history: $error';

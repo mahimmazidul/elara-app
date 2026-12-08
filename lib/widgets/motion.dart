@@ -240,16 +240,21 @@ class _ElaraCountUpState extends State<ElaraCountUp>
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, _) {
-        if (_controller.isDismissed) {
-          return widget.builder(context, widget.value);
-        }
-        final t = ElaraMotion.curve.transform(_controller.value);
-        final current = _from + (widget.value - _from) * t;
-        return widget.builder(context, current);
-      },
+    return RepaintBoundary(
+      // The count repaints a Text every frame for the duration of the
+      // animation. Isolating it keeps that repaint off the hero and the
+      // surrounding screen, which otherwise re-raster every tick.
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, _) {
+          if (_controller.isDismissed) {
+            return widget.builder(context, widget.value);
+          }
+          final t = ElaraMotion.curve.transform(_controller.value);
+          final current = _from + (widget.value - _from) * t;
+          return widget.builder(context, current);
+        },
+      ),
     );
   }
 }
