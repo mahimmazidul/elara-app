@@ -345,10 +345,23 @@ class _TodayContent extends StatelessWidget {
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
+      // Without this the sheet is capped at half the screen and the body of
+      // the explanation is simply unreachable — the SingleChildScrollView
+      // below could never scroll because the column had already been sized to
+      // the content it was given.
+      isScrollControlled: true,
       builder: (context) {
         final tokens = context.elara;
         final type = context.type;
-        return Container(
+        // Bounded, for the same reason as the Ways sheet: with
+        // `isScrollControlled` and a min-height column the sheet grew past the
+        // bottom of the phone and the explanation was cut off mid-sentence
+        // with no way to scroll to the rest.
+        return ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * 0.92,
+          ),
+          child: Container(
           decoration: const BoxDecoration(
             color: Color(0xFFFFFEFB),
             borderRadius: BorderRadius.vertical(top: Radius.circular(34)),
@@ -385,8 +398,15 @@ class _TodayContent extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: ElaraSpacing.md),
-              SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(
+              // Flexible is the load-bearing part. As a plain child of a
+              // min-size Column the scroll view was handed *unbounded* height,
+              // so it sized itself to its content and had nothing to scroll:
+              // the explanation ran past the bottom of the sheet and the rest
+              // was unreachable. Flexible bounds it to the space the header
+              // leaves, which is what makes the body scroll.
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(
                   ElaraSpacing.xl,
                   0,
                   ElaraSpacing.xl,
@@ -443,7 +463,9 @@ class _TodayContent extends StatelessWidget {
                   ],
                 ),
               ),
+              ),
             ],
+          ),
           ),
         );
       },

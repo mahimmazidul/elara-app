@@ -248,7 +248,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
                   symptomDays: context.watch<SymptomsProvider>().markerDays(),
                   reminderDays: context.watch<RemindersProvider>().markerDays(),
                   selectedDate: dateOnly(_selected),
-                  onTapDay: (day) => setState(() => _selected = day.date),
+                  // Date-only, so the pill compares and rebuilds cleanly
+                  // whatever time the stored start carries.
+                  onTapDay: (day) =>
+                      setState(() => _selected = dateOnly(day.date)),
                 ),
                 if (timeline != null) ...[
                   const SizedBox(height: ElaraSpacing.lg),
@@ -492,7 +495,13 @@ class _MonthGrid extends StatelessWidget {
                         isStart: starts.contains(dateOnly(cell.date)),
                         hasSymptom: symptomDays.contains(dateOnly(cell.date)),
                         hasReminder: reminderDays.contains(dateOnly(cell.date)),
-                        isSelected: dateOnly(cell.date) == selectedDate,
+                        // Compare like with like: `selectedDate` arrives
+                        // date-only from the screen, but a PhaseDay built off
+                        // a stored start keeps that start's time, so the ==
+                        // on a DateTime with a non-zero time was always false
+                        // and the selected pill never moved.
+                        isSelected:
+                            dateOnly(cell.date) == dateOnly(selectedDate),
                         onTap: () => onTapDay(cell),
                       ),
               ),

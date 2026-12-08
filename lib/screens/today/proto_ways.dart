@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import '../../services/care_recommender.dart';
 import '../../theme/elara_theme.dart';
@@ -32,11 +34,32 @@ class ProtoWays extends StatefulWidget {
 }
 
 class _ProtoWaysState extends State<ProtoWays> {
-  final _controller = PageController();
+  final _controller = ScrollController();
   int _index = 0;
+
+  /// The prototype computes the current card from `scrollLeft / (cardWidth +
+  /// gap)` on scroll. A ListView has no page index of its own, so the dots
+  /// follow the same arithmetic.
+  void _onScroll() {
+    if (!_controller.hasClients) return;
+    final position = _controller.position;
+    final offset = position.pixels;
+    // Card width is 84% of the row capped at 330, plus the 8px gap; derive it
+    // from the viewport so it stays right across sizes.
+    final width = math.min(position.viewportDimension * 0.84, 330.0) + 8;
+    final next = (offset / width).round().clamp(0, widget.suggestions.length - 1);
+    if (next != _index) setState(() => _index = next);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.addListener(_onScroll);
+  }
 
   @override
   void dispose() {
+    _controller.removeListener(_onScroll);
     _controller.dispose();
     super.dispose();
   }
@@ -60,21 +83,40 @@ class _ProtoWaysState extends State<ProtoWays> {
           onAction: () => _openSheet(context),
         ),
         const SizedBox(height: ElaraSpacing.md),
+        // A snap-scroll row where the next card peeks in, which is the
+        // prototype's `w-[84%] max-w-[330px]` inside `snap-x snap-mandatory`.
+        // A full-width PageView showed exactly one card with nothing visible
+        // beside it, so the row read as "there is one suggestion" and the
+        // swipe was undiscoverable — which is what "why single item?" was.
         SizedBox(
-          height: 280,
-          child: PageView.builder(
-            controller: _controller,
-            itemCount: widget.suggestions.length,
-            onPageChanged: (i) => setState(() => _index = i),
-            itemBuilder: (context, index) {
-              final suggestion = widget.suggestions[index];
-              return Padding(
-                padding: const EdgeInsets.only(right: ElaraSpacing.sm),
-                child: _WayCard(
-                  suggestion: suggestion,
-                  phaseKey: widget.phaseKey,
-                  onTap: () => _openSheet(context),
-                ),
+          height: 270,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              // 84% of the row, so a sliver of the next card is always in
+              // view. Capped so a tablet does not stretch one card across.
+              final cardWidth = math.min(
+                constraints.maxWidth * 0.84,
+                330.0,
+              );
+              return ListView.builder(
+                controller: _controller,
+                scrollDirection: Axis.horizontal,
+                physics: const PageScrollPhysics(),
+                itemCount: widget.suggestions.length,
+                itemBuilder: (context, index) {
+                  final suggestion = widget.suggestions[index];
+                  return Padding(
+                    padding: const EdgeInsets.only(right: ElaraSpacing.sm),
+                    child: SizedBox(
+                      width: cardWidth,
+                      child: _WayCard(
+                        suggestion: suggestion,
+                        phaseKey: widget.phaseKey,
+                        onTap: () => _openSheet(context),
+                      ),
+                    ),
+                  );
+                },
               );
             },
           ),
@@ -245,14 +287,23 @@ class _WaysSheet extends StatelessWidget {
     final known = suggestions.where((s) => s.basis.isKnown).toList();
     final rest = suggestions.where((s) => !s.basis.isKnown).toList();
 
-    return Container(
-      decoration: const BoxDecoration(
-        color: Color(0xFFFFFEFB),
-        borderRadius: BorderRadius.vertical(top: Radius.circular(34)),
+    // The sheet is `isScrollControlled`, so without a ceiling it grows to its
+    // content and runs off the bottom of the phone: the list was cut off at "A
+    // suggestion, not a forecast", and the SingleChildScrollView inside it had
+    // nothing to scroll because it had already been handed its full height.
+    // Capping the height makes the inner scroll view the part that gives.
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * 0.92,
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
+      child: Container(
+        decoration: const BoxDecoration(
+          color: Color(0xFFFFFEFB),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(34)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
           const SizedBox(height: ElaraSpacing.sm),
           Container(
             width: 40,
@@ -293,13 +344,19 @@ class _WaysSheet extends StatelessWidget {
             ),
           ),
           const SizedBox(height: ElaraSpacing.md),
-          SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(
-              ElaraSpacing.xl,
-              0,
-              ElaraSpacing.xl,
-              ElaraSpacing.xl,
-            ),
+          // Flexible, not just the ConstrainedBox above: inside a min-size
+          // Column a plain child is given unbounded height, so this scroll
+          // view sized to its content and could never scroll — the list was
+          // cut off and the rest of the sheet was unreachable. Flexible
+          // bounds it to what the header leaves.
+          Flexible(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(
+                ElaraSpacing.xl,
+                0,
+                ElaraSpacing.xl,
+                ElaraSpacing.xl,
+              ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -331,8 +388,10 @@ class _WaysSheet extends StatelessWidget {
                 ],
               ],
             ),
+            ),
           ),
         ],
+      ),
       ),
     );
   }

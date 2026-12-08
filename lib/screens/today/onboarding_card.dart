@@ -248,7 +248,13 @@ class _OnboardingCardState extends State<OnboardingCard> {
 }
 
 /// One of the prototype's quick date chips.
-class _DateChip extends StatelessWidget {
+///
+/// Stateful only for the press feel: a chip whose selected styling flips with
+/// no motion under the finger reads as an unresponsive control even when the
+/// tap did register. The scale is transform-only and 160 ms — the same rule
+/// the janala app follows, and the cheapest thing to animate on a modest
+/// phone. All state that matters still lives in the parent card.
+class _DateChip extends StatefulWidget {
   const _DateChip({
     required this.label,
     required this.selected,
@@ -262,49 +268,68 @@ class _DateChip extends StatelessWidget {
   final IconData? icon;
 
   @override
+  State<_DateChip> createState() => _DateChipState();
+}
+
+class _DateChipState extends State<_DateChip> {
+  bool _down = false;
+
+  @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final type = context.type;
+    final selected = widget.selected;
+    final icon = widget.icon;
     // The prototype's chip: `bg-ink text-on-ink` when chosen, otherwise
     // `bg-card ring-1 ring-line-strong`.
     return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        height: 44,
-        padding: const EdgeInsets.symmetric(horizontal: ElaraSpacing.lg),
-        decoration: BoxDecoration(
-          color: selected ? tokens.textPrimary : tokens.bgCard,
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(
-            color: selected ? tokens.textPrimary : tokens.divider,
+      onTap: widget.onTap,
+      onTapDown: widget.onTap == null
+          ? null
+          : (_) => setState(() => _down = true),
+      onTapUp: (_) => setState(() => _down = false),
+      onTapCancel: () => setState(() => _down = false),
+      child: AnimatedScale(
+        scale: _down ? 0.96 : 1,
+        duration: const Duration(milliseconds: 160),
+        curve: Curves.easeOut,
+        child: Container(
+          height: 44,
+          padding: const EdgeInsets.symmetric(horizontal: ElaraSpacing.lg),
+          decoration: BoxDecoration(
+            color: selected ? tokens.textPrimary : tokens.bgCard,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(
+              color: selected ? tokens.textPrimary : tokens.divider,
+            ),
           ),
-        ),
-        // Flexible around the label: a chip wider than the row (a custom date
-        // on a narrow screen) overflowed by a pixel or two, which is a hard
-        // error in a widget test and a clipped label on a phone.
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (icon != null) ...[
-              Icon(
-                icon,
-                size: 16,
-                color: selected ? tokens.onHero : tokens.textSecondaryStrong,
-              ),
-              const SizedBox(width: ElaraSpacing.sm),
-            ],
-            Flexible(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: type.bodyStrong(
-                  selected ? tokens.onHero : tokens.textPrimary,
-                  size: 15,
+          // Flexible around the label: a chip wider than the row (a custom
+          // date on a narrow screen) overflowed by a pixel or two, which is a
+          // hard error in a widget test and a clipped label on a phone.
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[
+                Icon(
+                  icon,
+                  size: 16,
+                  color: selected ? tokens.onHero : tokens.textSecondaryStrong,
+                ),
+                const SizedBox(width: ElaraSpacing.sm),
+              ],
+              Flexible(
+                child: Text(
+                  widget.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: type.bodyStrong(
+                    selected ? tokens.onHero : tokens.textPrimary,
+                    size: 15,
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
