@@ -382,6 +382,15 @@ class _DateSheetState extends State<_DateSheet> {
     _month = DateTime(_picked.year, _picked.month);
   }
 
+  /// The sheet is paper in every theme, so its ink pair is fixed too.
+  /// `onInk` lives on the tokens wrapper rather than the raw palette, and
+  /// `_buildCell`/`_quickRow` need it outside `build`.
+  ElaraTokens get _light => ElaraTokens(
+    palette: ElaraPalette.light,
+    typography: context.type,
+    isDark: false,
+  );
+
   void _shiftMonth(int delta) {
     final next = DateTime(_month.year, _month.month + delta);
     // Do not walk past the month holding the newest selectable day.
@@ -400,12 +409,6 @@ class _DateSheetState extends State<_DateSheet> {
     // tokens on a hardcoded cream background: in dark mode they came out
     // near-white on cream and the whole sheet looked faded and broken.
     final paper = ElaraPalette.light;
-    // `onInk` lives on the tokens wrapper, not the raw palette.
-    final lightTokens = ElaraTokens(
-      palette: paper,
-      typography: context.type,
-      isDark: false,
-    );
 
     // Days from Monday. `DateTime.weekday` is already 1..7 with Monday = 1.
     final first = DateTime(_month.year, _month.month, 1);
@@ -627,7 +630,7 @@ class _DateSheetState extends State<_DateSheet> {
               '$day',
               style: type.number(
                 isPicked
-                    ? lightTokens.onInk
+                    ? _light.onInk
                     : isFuture
                         ? paper.textSecondaryStrong.withValues(alpha: 0.4)
                         : paper.textPrimary,
@@ -675,7 +678,7 @@ class _DateSheetState extends State<_DateSheet> {
                 child: Text(
                   label,
                   style: context.type.bodyStrong(
-                    date == _picked ? lightTokens.onInk : paper.textPrimary,
+                    date == _picked ? _light.onInk : paper.textPrimary,
                     size: 14,
                   ),
                 ),
