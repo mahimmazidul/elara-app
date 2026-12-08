@@ -402,7 +402,6 @@ class _DateSheetState extends State<_DateSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = context.elara;
     final type = context.type;
     // The sheet is always paper, so it uses the light palette whatever the
     // app theme is. Before this, the headings were drawn from the *theme*
