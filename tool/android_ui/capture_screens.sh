@@ -582,41 +582,26 @@ echo "::endgroup::"
 # So the date is chosen here, once, before anything is captured.
 echo "::group::First-run onboarding"
 dump_ui || true
-if tap_label "Choose a date" 3; then
-  echo "  the date picker was opened"
-  # The picker is a Material date picker: the day cells carry the day
-  # number as their text. Any day will do - the captures are about the
-  # layout, not the date - so the first one with a plausible number is
-  # taken.
-  dump_ui || true
-  day=""
-  for candidate in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
-    if tap_label "$candidate" 2; then
-      day="$candidate"
-      break
-    fi
-  done
-  if [ -n "$day" ]; then
-    echo "  chose day $day"
-    dump_ui || true
-    if tap_label "OK" 2 || tap_label "Done" 2; then
-      echo "  the date was accepted"
-    else
-      echo "  the picker was not confirmed by its own button"
-    fi
-  else
-    echo "  no day cell was found in the picker"
-  fi
-  dump_ui || true
-  if tap_label "Confirm" 3; then
-    echo "  the first period date was confirmed"
-  else
-    echo "  the Confirm button was not found"
-  fi
-  sleep 3
+# The card opens on today — the same default the prototype's DatePicker has —
+# so the first period can be confirmed without opening a picker at all. Earlier
+# revisions drove the Material date dialog from here, which is also how a
+# capture run managed to look like it worked while the app was stuck: the
+# dialog set its own header and handed nothing back.
+if tap_label "Confirm" 3; then
+  echo "  the first period date was confirmed (today, the card's default)"
 else
-  echo "  the onboarding card was not on screen"
+  echo "  the Confirm button was not found"
 fi
+# The custom-date path is exercised separately and is allowed to be skipped:
+# it is the escape hatch, not the main road.
+if tap_label "Pick a date" 2; then
+  echo "  the custom picker was opened"
+  dump_ui || true
+  if tap_label "Cancel" 2; then
+    echo "  the custom picker was dismissed"
+  fi
+fi
+sleep 3
 echo "::endgroup::"
 
 echo "::group::Tabs, light"
