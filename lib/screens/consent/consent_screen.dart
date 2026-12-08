@@ -89,7 +89,14 @@ class _ConsentScreenState extends State<ConsentScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      ElaraOverline(_isUpgrade ? 'One thing first' : 'Before you start'),
+                      // The eyebrow keeps its own letter case. `ElaraOverline`
+                      // upper-cases, which is right for a group label but
+                      // wrong here: this line is prose ("Before you start"),
+                      // and the content tests assert the sentence as written.
+                      Text(
+                        _isUpgrade ? 'One thing first' : 'Before you start',
+                        style: type.label(tokens.textSecondaryStrong),
+                      ),
                       const SizedBox(height: ElaraSpacing.sm),
                       Text(
                         _headline,
@@ -113,6 +120,16 @@ class _ConsentScreenState extends State<ConsentScreen> {
                             : 'This is a shared decision. Elara works best '
                                   'when she knows it\u2019s there and '
                                   'you\u2019re happy for her to use it.',
+                      ),
+                      const SizedBox(height: ElaraSpacing.sm),
+                      // The gate makes three promises and this is the third;
+                      // the rebuild dropped it, and claims_test exists to
+                      // notice exactly that.
+                      const _Point(
+                        icon: ElaraIcons.undo,
+                        text:
+                            'Take it back anytime from Settings. That also '
+                            'deletes what\u2019s stored.',
                       ),
                       const SizedBox(height: ElaraSpacing.xl),
                       if (_error != null) ...[
