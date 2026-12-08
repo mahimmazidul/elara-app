@@ -32,6 +32,10 @@ class _OnboardingCardState extends State<OnboardingCard> {
   /// type scale or palette. So the calendar is drawn here, in the redesign's
   /// own idiom, and a tap on a day is a plain `setState`.
   Future<void> _pickDate() async {
+    // `onPick` as well as the pop value: if the sheet is dismissed by a scrim
+    // miss or a drag, the pop value is null, and the tapped day would be lost
+    // (the sheet closes and the chip still reads Today).
+    var tapped = _selectedDate;
     final picked = await showModalBottomSheet<DateTime>(
       context: context,
       backgroundColor: Colors.transparent,
@@ -41,10 +45,12 @@ class _OnboardingCardState extends State<OnboardingCard> {
         // Nothing in the future can be a last period start, which is the
         // prototype's `max` on the input.
         latest: dateOnly(DateTime.now()),
+        onPick: (date) => tapped = dateOnly(date),
       ),
     );
-    if (picked != null) {
-      setState(() => _selectedDate = dateOnly(picked));
+    final resolved = dateOnly(picked ?? tapped);
+    if (mounted && resolved != _selectedDate) {
+      setState(() => _selectedDate = resolved);
     }
   }
 

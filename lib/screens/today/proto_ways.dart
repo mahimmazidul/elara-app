@@ -337,10 +337,21 @@ class _WaysSheet extends StatelessWidget {
                 Expanded(
                   child: Text(
                     'Ways to help today',
-                    style: type.displayHeading(tokens.textPrimary),
+                    // `displayHeading` defaults to 22 at w600, which is this
+                    // page's biggest type after the hero and reads as a
+                    // shout for a sheet title. 20/w500 is the prototype's
+                    // sheet scale.
+                    style: type.displayHeading(tokens.textPrimary, size: 20),
                   ),
                 ),
+                // The prototype's close is a small muted glyph, not a
+                // full-size IconButton: at 48dp it dominated the header and
+                // pushed the title onto two lines.
                 IconButton(
+                  iconSize: 20,
+                  visualDensity: VisualDensity.compact,
+                  tooltip: 'Close',
+                  color: tokens.textSecondaryStrong,
                   icon: const Icon(ElaraIcons.close),
                   onPressed: () => Navigator.of(context).pop(),
                 ),
@@ -381,6 +392,7 @@ class _WaysSheet extends StatelessWidget {
                   const SizedBox(height: ElaraSpacing.md),
                 ],
                 if (general.isNotEmpty) ...[
+                  const SizedBox(height: ElaraSpacing.sm),
                   ElaraOverline('General guidance, with sources'),
                   const SizedBox(height: ElaraSpacing.md),
                   for (final g in general) ...[

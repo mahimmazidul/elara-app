@@ -43,9 +43,21 @@ class ElaraDateSheet extends StatefulWidget {
     super.key,
     required this.initial,
     required this.latest,
+    this.onPick,
   });
 
   final DateTime initial;
+
+  /// Called the instant a day or a quick chip is tapped, before the sheet
+  /// closes.
+  ///
+  /// The pop value is the usual channel, and it is enough when the sheet goes
+  /// away by its confirm button. It is not enough when the sheet is dismissed
+  /// another way - a scrim miss, a drag down - because then the caller's
+  /// `await` resolves `null` and the choice is silently thrown away: the
+  /// sheet closes and the card still reads Today. Reporting every tap here
+  /// means the choice survives whatever dismisses the sheet.
+  final ValueChanged<DateTime>? onPick;
 
   /// The newest selectable day. A last period start cannot be in the future.
   final DateTime latest;
@@ -301,7 +313,10 @@ class _ElaraDateSheetState extends State<ElaraDateSheet> {
       // chips pop without `setState` and work; the cell must match.
       onTap: isFuture
           ? null
-          : () => Navigator.of(context).pop(date),
+          : () {
+              widget.onPick?.call(date);
+              Navigator.of(context).pop(date);
+            },
       behavior: HitTestBehavior.opaque,
       child: SizedBox(
         height: 44,
@@ -352,7 +367,10 @@ class _ElaraDateSheetState extends State<ElaraDateSheet> {
         children: [
           for (final (label, date) in quick)
             GestureDetector(
-              onTap: () => Navigator.of(context).pop(date),
+              onTap: () {
+                widget.onPick?.call(date);
+                Navigator.of(context).pop(date);
+              },
               // No `alignment` on the Container: a non-null alignment makes
               // it expand to fill the constraints it is given, and inside a
               // Wrap that turned three pills into three full-width bars.

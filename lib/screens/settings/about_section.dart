@@ -281,33 +281,31 @@ class _DetailRow extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: 68),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 17),
+        // Label at its natural width, value taking the rest and right-aligned.
+        // Not `Expanded` on the label: that claims every spare pixel and
+        // squeezed the value into the leftover, which is what broke
+        // "Developer" into "Develope / r". Not percentage caps either - at 42%
+        // the label clipped "Prediction engine" on a 360dp phone. The labels
+        // here are a handful of short fixed strings, so letting the label size
+        // itself and giving the remainder to the value is both simpler and
+        // correct at every width.
         child: Row(
           children: [
-            Flexible(
-              child: Text(
-                label,
-                maxLines: 1,
-                // Two words at most in practice ("Prediction engine"), so
-                // wrapping is never what this row wants.
-                softWrap: false,
-                overflow: TextOverflow.ellipsis,
-                style: type.body(tokens.textPrimary, size: 17),
-              ),
+            Text(
+              label,
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.ellipsis,
+              style: type.body(tokens.textPrimary, size: 17),
             ),
             const SizedBox(width: ElaraSpacing.md),
-            // The value may take up to 60% of the row; short labels leave it
-            // more than it needs, so a long name still fits on one line.
-            Flexible(
-              flex: 2,
+            Expanded(
               child: Text(
                 value,
                 textAlign: TextAlign.end,
                 maxLines: 1,
                 softWrap: false,
                 overflow: TextOverflow.ellipsis,
-                // One line, shrinking into an ellipsis only if it truly does
-                // not fit: "Hind Siliguri · Newsreader" and the full name both
-                // fit on a phone once the label stops claiming the whole row.
                 style: type.body(tokens.textSecondaryStrong, size: 15),
               ),
             ),
