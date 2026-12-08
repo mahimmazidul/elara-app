@@ -96,9 +96,19 @@ void main() {
   ) async {
     await pump(tester);
 
+    // Plain pumps, not pumpAndSettle: this tree contains the ambient
+    // decorations the rest of the suite also avoids settling on (the existing
+    // test above pumps one frame for the same reason), and pumpAndSettle
+    // times out here.
+    Future<void> frames([int n = 8]) async {
+      for (var i = 0; i < n; i++) {
+        await tester.pump(const Duration(milliseconds: 60));
+      }
+    }
+
     // Open the sheet from the "Pick a date" chip.
     await tester.tap(find.text('Pick a date'));
-    await tester.pumpAndSettle();
+    await frames();
 
     // The sheet is open and shows the month we opened on.
     final now = DateTime.now();
@@ -119,7 +129,7 @@ void main() {
     final day = now.day > 5 ? 2 : 1;
     if (day != now.day) {
       await tester.tap(find.text('$day').first);
-      await tester.pumpAndSettle();
+      await frames();
     }
 
     // The sheet closed, and the card's chip now carries the chosen date
@@ -132,7 +142,7 @@ void main() {
 
     // And it is the date that gets saved.
     await tester.tap(find.text('Confirm'));
-    await tester.pumpAndSettle();
+    await frames();
     await tester.runAsync(() => cycles.load());
     expect(cycles.cycles, isNotEmpty);
     final saved = cycles.cycles.last.startDate;
