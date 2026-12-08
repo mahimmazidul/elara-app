@@ -508,7 +508,7 @@ class _DateSheetState extends State<_DateSheet> {
                                   _month.month == widget.latest.month)
                               ? null
                               : () => _shiftMonth(1),
-                      icon: const Icon(ElaraIcons.forward),
+                      icon: const Icon(ElaraIcons.next),
                       color: paper.textPrimary,
                       tooltip: 'Next month',
                     ),
