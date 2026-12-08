@@ -420,7 +420,14 @@ class _SheetItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = context.elara;
+    // Paper, not theme: these sit inside the cream sheet, and in dark mode
+    // the theme ink is near-white on cream, so every heading and
+    // title in here came out washed out.
+    final tokens = ElaraTokens(
+      palette: ElaraPalette.light,
+      typography: context.type,
+      isDark: false,
+    );
     final type = context.type;
     final known = suggestion.basis.isKnown;
     final isPhase = suggestion.basis == CareBasis.phase;
@@ -483,7 +490,14 @@ class _GeneralItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = context.elara;
+    // Paper, not theme: these sit inside the cream sheet, and in dark mode
+    // the theme ink is near-white on cream, so every heading and
+    // title in here came out washed out.
+    final tokens = ElaraTokens(
+      palette: ElaraPalette.light,
+      typography: context.type,
+      isDark: false,
+    );
     final type = context.type;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

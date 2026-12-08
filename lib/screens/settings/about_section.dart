@@ -268,55 +268,50 @@ class _DetailRow extends StatelessWidget {
     final tokens = context.elara;
     final type = context.type;
     // The prototype's Row: min-h-[68px], py-[17px], a 17px title and a 15px
-    // value that sits on one line. The value used to be 13px inside a Flexible
-    // at the default text scale, so "Hind Siliguri · Newsreader" wrapped onto
-    // two lines and made the row taller than every other row on the page.
+    // value that sits on one line.
+    //
+    // The bug was `Expanded` on the label. `Expanded` takes ALL the remaining
+    // space, so the value was squeezed into whatever was left over after the
+    // label had claimed everything - which is why "Developer" broke to
+    // "Develope / r" and "Typefaces" to "Typeface / s" while the value beside
+    // it had plenty of room. The label is now bounded by what it needs
+    // (`Flexible` with `mainAxisSize.min`, so a short label stays short) and
+    // the value takes the rest.
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 68),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 17),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            // The prototype gives the title flex-1 and lets the value take
-            // what it needs, shrinking only if it must. A fixed flex split
-            // instead reserved 4/7 for the value, which wrapped "Hind Siliguri
-            // · Newsreader" onto two lines when it fits on one.
-            return Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    label,
-                    style: type.body(tokens.textPrimary, size: 17),
-                  ),
-                ),
-                const SizedBox(width: ElaraSpacing.md),
-                ConstrainedBox(
-                  // 0.62 reserved so much that "Md. Mazidul Islam Mahim" and
-                  // "Hind Siliguri · Newsreader" were pushed onto two lines
-                  // each, which inflated five rows into near-card-height
-                  // slabs on a phone. The label is short on every row, so the
-                  // value can have the room it needs to stay on one line.
-                  constraints: BoxConstraints(
-                    maxWidth: constraints.maxWidth * 0.78,
-                  ),
-                  child: Text(
-                    value,
-                    textAlign: TextAlign.end,
-                    maxLines: 2,
-                    // Shrink rather than wrap to a second line: the prototype
-                    // keeps one line per row, and a two-line value is what
-                    // made this page feel padded out.
-                    overflow: TextOverflow.ellipsis,
-                    // Wraps rather than truncates when it genuinely does not
-                    // fit: the prototype lets a long value take a second line.
-                    // Ellipsising cut "Md. Mazidul Islam Mahim" mid-word, and
-                    // the row exists to show that name.
-                    style: type.body(tokens.textSecondaryStrong, size: 15),
-                  ),
-                ),
-              ],
-            );
-          },
+        child: Row(
+          children: [
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                // Two words at most in practice ("Prediction engine"), so
+                // wrapping is never what this row wants.
+                softWrap: false,
+                overflow: TextOverflow.ellipsis,
+                style: type.body(tokens.textPrimary, size: 17),
+              ),
+            ),
+            const SizedBox(width: ElaraSpacing.md),
+            // The value may take up to 60% of the row; short labels leave it
+            // more than it needs, so a long name still fits on one line.
+            Flexible(
+              flex: 2,
+              child: Text(
+                value,
+                textAlign: TextAlign.end,
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.ellipsis,
+                // One line, shrinking into an ellipsis only if it truly does
+                // not fit: "Hind Siliguri · Newsreader" and the full name both
+                // fit on a phone once the label stops claiming the whole row.
+                style: type.body(tokens.textSecondaryStrong, size: 15),
+              ),
+            ),
+          ],
         ),
       ),
     );
