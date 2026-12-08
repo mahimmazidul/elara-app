@@ -731,7 +731,14 @@ void main() {
     await settle(tester);
     // Privacy is its own page now, so the capture is of the subject rather than
     // of wherever a long scroll happened to stop.
-    await tester.scrollUntilVisible(find.text('Privacy and data'), 200);
+    // `scrollable:` is required now that the tab surface is a PageView: with
+    // more than one Scrollable in the tree the finder is ambiguous and threw
+    // "Bad state: Too many elements". The vertical list is what we mean.
+    await tester.scrollUntilVisible(
+      find.text('Privacy and data'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
     await settle(tester);
     await tester.tap(find.text('Privacy and data'));
     await settle(tester);
@@ -752,7 +759,11 @@ void main() {
 
     await tester.tap(find.text('Settings'));
     await settle(tester);
-    await tester.scrollUntilVisible(find.text('About'), 200);
+    await tester.scrollUntilVisible(
+      find.text('About'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
     await settle(tester);
     await tester.tap(find.text('About'));
     await settle(tester);
