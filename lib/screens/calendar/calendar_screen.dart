@@ -13,6 +13,7 @@ import '../../utils/hijri_date.dart';
 import '../../utils/moon_phase.dart';
 import '../../utils/phase_timeline.dart';
 import '../../widgets/icons.dart';
+import '../../widgets/date_sheet.dart';
 import '../../widgets/moon_glyph.dart';
 import '../../widgets/primitives.dart';
 import '../reminders/care_reminder_editor.dart';
@@ -964,12 +965,18 @@ class _DayPanel extends StatelessWidget {
     final entry = cycles.entryOn(date);
     if (entry == null) return;
     final today = dateOnly(DateTime.now());
-    final picked = await showDatePicker(
+    // The inline `ElaraDateSheet`, not Material's `showDatePicker`: the
+    // system dialog was the reported bug — it opened, the header tracked
+    // the tapped day, and the tap never registered, so the move did
+    // nothing. The inline sheet pops the chosen date directly.
+    final picked = await showModalBottomSheet<DateTime>(
       context: context,
-      initialDate: date,
-      firstDate: DateTime(today.year - 3),
-      lastDate: today,
-      helpText: 'Move this period start',
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (context) => ElaraDateSheet(
+        initial: date,
+        latest: today,
+      ),
     );
     if (picked == null || !context.mounted) return;
     final ok = await cycles.moveStartDate(entry.id!, dateOnly(picked));
