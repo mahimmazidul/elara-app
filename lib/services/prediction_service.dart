@@ -1,5 +1,3 @@
-import 'dart:isolate';
-
 import 'package:elara_core/elara_core.dart' as core;
 import 'package:flutter/foundation.dart';
 
