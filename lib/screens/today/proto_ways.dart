@@ -89,7 +89,11 @@ class _ProtoWaysState extends State<ProtoWays> {
         // beside it, so the row read as "there is one suggestion" and the
         // swipe was undiscoverable — which is what "why single item?" was.
         SizedBox(
-          height: 270,
+          // 270 was too tight once the card became 84% of the row and the
+          // body started wrapping; the title takes two lines more often at
+          // this width, so leave a little air. The body itself is Flexible,
+          // so shorter copy simply does not fill it.
+          height: 284,
           child: LayoutBuilder(
             builder: (context, constraints) {
               // 84% of the row, so a sliver of the next card is always in
@@ -227,13 +231,18 @@ class _WayCard extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
           ),
           const SizedBox(height: ElaraSpacing.xs),
-          Text(
-            suggestion.body,
-            style: type.caption(tokens.textSecondaryStrong, size: 13.5),
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
+          // Flexible, not Spacer + fixed text: the card is a narrower 84% of
+          // the row now, so the body wraps to an extra line or two on a small
+          // screen and the fixed stack overflowed the row's height by a few
+          // pixels. The body gives instead, and still ellipsizes at 3 lines.
+          Flexible(
+            child: Text(
+              suggestion.body,
+              style: type.caption(tokens.textSecondaryStrong, size: 13.5),
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
-          const Spacer(),
           Container(
             margin: const EdgeInsets.only(top: ElaraSpacing.lg),
             child: Row(
