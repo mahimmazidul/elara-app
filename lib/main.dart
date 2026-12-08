@@ -127,6 +127,10 @@ class _ElaraRoot extends StatefulWidget {
 }
 
 class _ElaraRootState extends State<_ElaraRoot> with WidgetsBindingObserver {
+  (ThemeMode, String?)? _themeCacheKey;
+  ThemeData? _lightTheme;
+  ThemeData? _darkTheme;
+
   late final NotificationService _notifications;
   late final ValueNotifier<double> _shellProgress;
   late final ShellNavigatorObserver _shellObserver;
@@ -166,8 +170,19 @@ class _ElaraRootState extends State<_ElaraRoot> with WidgetsBindingObserver {
     final phaseKey = context.select<PredictionProvider, String?>(
       (prediction) => phaseKeyOfResult(prediction.result),
     );
-    final lightTheme = ElaraTheme.light(phaseKey: phaseKey);
-    final darkTheme = ElaraTheme.dark(phaseKey: phaseKey);
+    // Building both themes is not cheap: each assembles a full ThemeData with
+    // a custom text theme and colour extensions. Doing it unconditionally in
+    // `build` meant every notification from `SettingsProvider` or
+    // `PredictionProvider` — including every tab change that touches either —
+    // paid for two whole ThemeData constructions. Cache on the inputs that
+    // actually change the output.
+    if (_themeCacheKey != (themeMode, phaseKey)) {
+      _themeCacheKey = (themeMode, phaseKey);
+      _lightTheme = ElaraTheme.light(phaseKey: phaseKey);
+      _darkTheme = ElaraTheme.dark(phaseKey: phaseKey);
+    }
+    final lightTheme = _lightTheme;
+    final darkTheme = _darkTheme;
     return ListenableProvider<ValueNotifier<double>>.value(
       value: _shellProgress,
       child: MaterialApp(

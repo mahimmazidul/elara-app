@@ -33,7 +33,34 @@ class CycleProvider extends ChangeNotifier {
     return lengths;
   }
 
+  Future<void>? _inFlight;
+
+  /// Loads the stored cycles, and is safe to call at any time.
+  ///
+  /// A load that starts while another is already running is *not* dropped: it
+  /// waits for the one in flight and then reloads. Dropping it was a real
+  /// hang — `main` kicks off a load at startup, and anything that wrote a
+  /// cycle while that first read was still in flight (the onboarding card's
+  /// Confirm, most easily) called `load()` from `addCycle` and got an early
+  /// return. `_cycles` stayed empty with `isLoading` false, Today sat on its
+  /// spinner, and nothing ever taught it otherwise. The dashboard looked
+  /// frozen: the date had been saved, the date field had not moved, and the
+  /// app appeared not to take the date at all.
   Future<void> load() async {
+    final running = _inFlight;
+    if (running != null) {
+      await running;
+    }
+    final future = _load();
+    _inFlight = future;
+    try {
+      await future;
+    } finally {
+      if (identical(_inFlight, future)) _inFlight = null;
+    }
+  }
+
+  Future<void> _load() async {
     _isLoading = true;
     notifyListeners();
     try {

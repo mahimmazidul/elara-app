@@ -66,10 +66,19 @@ class _OnboardingCardState extends State<OnboardingCard> {
     if (!mounted) return;
     setState(() => _saving = false);
     if (stored == null) {
+      // Always say something. The card used to fail silently when the save
+      // returned null, so the only feedback was that nothing happened — which
+      // is indistinguishable from the tap not registering.
       final message = provider.lastError ?? 'Could not save that date.';
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(message)));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message)),
+      );
+    } else {
+      // The board rebuilds itself off `cycles`, but a confirmation costs
+      // nothing and removes all doubt that the date was taken.
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Saved ${_formatDate(date)} as a period start.')),
+      );
     }
   }
 

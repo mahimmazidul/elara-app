@@ -456,8 +456,15 @@ class _ElaraNavBarState extends State<ElaraNavBar> {
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(38),
+              // The prototype's `bg-card/90` is nearly opaque: at 90% only a
+              // tenth of what is behind the bar shows through. A
+              // `BackdropFilter` is not free — it re-blurs everything painted
+              // beneath it on every frame the page moves, which on a phone is
+              // most of the cost of scrolling Today. A cheaper, still
+              // convincing blur keeps the frosted edge without paying for a
+              // full-screen backdrop pass under a 90%-opaque surface.
               child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
                 child: Container(
                   key: ElaraNavBar.cardKey,
                   constraints: const BoxConstraints(

@@ -772,8 +772,18 @@ class ProtoGroup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
+    // A `SizedBox` inside `children` is not a row: it is a spacer someone
+    // reached for while laying the group out. Because every child gets the
+    // row padding (py 17) and a hairline above it, a 8px spacer rendered as a
+    // ~42px empty band bounded by two rules — the "space in the updating
+    // place" on About's Updates group. Spacers are dropped instead, and the
+    // row padding alone separates the rows.
     final rows = <Widget>[];
-    for (var i = 0; i < children.length; i++) {
+    final content = [
+      for (final child in children)
+        if (child is! SizedBox) child,
+    ];
+    for (var i = 0; i < content.length; i++) {
       if (i > 0) {
         rows.add(
           Padding(
@@ -804,7 +814,7 @@ class ProtoGroup extends StatelessWidget {
             horizontal: ElaraSpacing.lg,
             vertical: 17,
           ),
-          child: children[i],
+          child: content[i],
         ),
       );
     }
@@ -1236,9 +1246,19 @@ class _ProtoDisclosureState extends State<ProtoDisclosure>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        GestureDetector(
+        // `InkWell`, not `GestureDetector`, and full width with the row's own
+        // padding: a bare GestureDetector gave the label no hit area beyond
+        // its glyphs, so "The name" on About was a green line that did not
+        // look like a control and only toggled if you hit the text exactly.
+        InkWell(
           onTap: _toggle,
-          child: Row(
+          borderRadius: BorderRadius.circular(ElaraRadii.chip),
+          child: Container(
+            // Same 68px minimum as a group row, so a disclosure inside a card
+            // reads as one more row rather than a floating label.
+            constraints: const BoxConstraints(minHeight: 68),
+            padding: const EdgeInsets.symmetric(vertical: 17),
+            child: Row(
             children: [
               Text(
                 widget.title,
@@ -1258,6 +1278,7 @@ class _ProtoDisclosureState extends State<ProtoDisclosure>
                 ),
               ),
             ],
+          ),
           ),
         ),
         SizeTransition(

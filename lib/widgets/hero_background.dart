@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -132,22 +133,19 @@ class _ElaraGrainState extends State<ElaraGrain> {
   }
 
   Future<void> _build() async {
-    final recorder = ui.PictureRecorder();
-    final canvas = Canvas(recorder);
-    final paint = Paint();
-    for (var y = 0; y < ElaraGrain._noiseSize; y++) {
-      for (var x = 0; x < ElaraGrain._noiseSize; x++) {
-        final idx = (y * ElaraGrain._noiseSize + x) * 4;
-        final v = ElaraGrain.noise[idx];
-        paint.color = Color.fromRGBO(v, v, v, 255);
-        canvas.drawRect(
-          Rect.fromLTWH(x.toDouble(), y.toDouble(), 1.0, 1.0),
-          paint,
-        );
-      }
-    }
-    final picture = recorder.endRecording();
-    final image = await picture.toImage(ElaraGrain._noiseSize, ElaraGrain._noiseSize);
+    // Straight from the pixel buffer. This used to replay 25,600 one-pixel
+    // `drawRect` calls into a picture and then rasterise it — 25,600 canvas
+    // ops on the UI thread during startup, before Today could paint. The
+    // bytes are already in the format `decodeImageFromPixels` wants.
+    final completer = Completer<ui.Image>();
+    ui.decodeImageFromPixels(
+      ElaraGrain.noise,
+      ElaraGrain._noiseSize,
+      ElaraGrain._noiseSize,
+      ui.PixelFormat.rgba8888,
+      completer.complete,
+    );
+    final image = await completer.future;
     if (!mounted) {
       image.dispose();
       return;
@@ -187,7 +185,12 @@ class GrainPainter extends CustomPainter {
   final Color color;
   final double opacity;
 
-  static const int _tile = 64;
+  /// Tiles across the hero. 64px was 4,320 `drawImageRect` calls for a
+  /// phone-sized panel, every repaint — the single most expensive thing the
+  /// Today tab did while it scrolled. Nothing here depends on the tile size
+  /// except how much work each blit is, so a larger tile does the same job in
+  /// an eighth of the calls.
+  static const int _tile = 160;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -199,16 +202,26 @@ class GrainPainter extends CustomPainter {
     final paint = Paint()
       ..color = Colors.white.withValues(alpha: opacity)
       ..blendMode = BlendMode.softLight;
-    // Tile the 160x160 noise image across the canvas.
-    for (var y = 0.0; y < size.height; y += _tile) {
-      for (var x = 0.0; x < size.width; x += _tile) {
-        final w = math.min(_tile.toDouble(), size.width - x);
-        final h = math.min(_tile.toDouble(), size.height - y);
-        final srcRect = Rect.fromLTWH(0, 0, w, h);
-        final dstRect = Rect.fromLTWH(x, y, w, h);
-        canvas.drawImageRect(image, srcRect, dstRect, paint);
-      }
-    }
+    // One shader, one draw call. `ImageShader` repeats the noise image across
+    // the whole canvas in a single pass instead of loop-and-blit, which is
+    // what the CSS `background-image` + `repeat` did in the first place.
+    final shader = ui.ImageShader(
+      image,
+      TileMode.repeated,
+      TileMode.repeated,
+      // An identity matrix as raw column-major floats. `Matrix4` lives in
+      // vector_math, which this package does not depend on directly —
+      // importing it for one constant would make a transitive dependency
+      // load-bearing. `ImageShader` only needs the transform's storage.
+      const <double>[
+        1, 0, 0, 0, //
+        0, 1, 0, 0, //
+        0, 0, 1, 0, //
+        0, 0, 0, 1, //
+      ],
+      filterQuality: FilterQuality.none,
+    );
+    canvas.drawRect(Offset.zero & size, paint..shader = shader);
   }
 
   @override

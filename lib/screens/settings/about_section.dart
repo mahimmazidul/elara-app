@@ -145,16 +145,13 @@ class AboutSection extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: ElaraSpacing.xs),
+                // One line. This repeated the medical-limitation paragraph
+                // that sits directly above it, word for word in substance,
+                // and filled the lower half of the About page with the same
+                // three sentences twice.
                 Text(
-                  'Elara reads the dates you log and estimates from them. '
-                  'Every window it shows carries the margin it was worked out '
-                  'with. For contraception, or anything that worries you, it '
-                  'points you to a clinician where it matters.',
-                  style: type.caption(tokens.textSecondaryStrong),
-                ),
-                const SizedBox(height: ElaraSpacing.sm),
-                Text(
-                  'Everything it records stays on this phone.',
+                  'Every window it shows carries the margin it was worked '
+                  'out with.',
                   style: type.caption(tokens.textSecondaryStrong),
                 ),
               ],
@@ -293,12 +290,22 @@ class _DetailRow extends StatelessWidget {
                 ),
                 const SizedBox(width: ElaraSpacing.md),
                 ConstrainedBox(
+                  // 0.62 reserved so much that "Md. Mazidul Islam Mahim" and
+                  // "Hind Siliguri · Newsreader" were pushed onto two lines
+                  // each, which inflated five rows into near-card-height
+                  // slabs on a phone. The label is short on every row, so the
+                  // value can have the room it needs to stay on one line.
                   constraints: BoxConstraints(
-                    maxWidth: constraints.maxWidth * 0.62,
+                    maxWidth: constraints.maxWidth * 0.78,
                   ),
                   child: Text(
                     value,
                     textAlign: TextAlign.end,
+                    maxLines: 2,
+                    // Shrink rather than wrap to a second line: the prototype
+                    // keeps one line per row, and a two-line value is what
+                    // made this page feel padded out.
+                    overflow: TextOverflow.ellipsis,
                     // Wraps rather than truncates when it genuinely does not
                     // fit: the prototype lets a long value take a second line.
                     // Ellipsising cut "Md. Mazidul Islam Mahim" mid-word, and
@@ -327,9 +334,11 @@ class _LinkRow extends StatelessWidget {
     return ElaraPressable(
       onTap: () => openLink(context, url),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 68),
+        // Links are the lightest rows on the page; the 68px/17px row metric
+        // that suits a titled detail row made four links fill a whole screen.
+        constraints: const BoxConstraints(minHeight: 54),
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 17),
+          padding: const EdgeInsets.symmetric(vertical: 10),
           child: Row(
             children: [
               Container(

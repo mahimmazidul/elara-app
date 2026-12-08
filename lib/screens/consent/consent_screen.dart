@@ -4,6 +4,9 @@ import '../../data/models/consent_record.dart';
 import '../../providers/consent_provider.dart';
 import '../../theme/elara_theme.dart';
 import '../../widgets/icons.dart';
+import '../../widgets/moon_glyph.dart';
+import '../../widgets/motion.dart';
+import '../../widgets/primitives.dart';
 
 class ConsentScreen extends StatefulWidget {
   const ConsentScreen({super.key, required this.state});
@@ -58,96 +61,115 @@ class _ConsentScreenState extends State<ConsentScreen> {
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final type = context.type;
+    // The prototype's Onboarding is not a form and does not look like the
+    // rest of the settings chrome: a full-bleed night-sky panel with the moon
+    // in it, then a serif display headline on paper and a phase-coloured
+    // button at the bottom. This screen was built from bare `Text` plus
+    // `FilledButton`/`TextButton`, so it inherited Material's defaults —
+    // sans headline, grey pill, black label — and read as an unstyled dialog
+    // shipped by mistake.
     return Scaffold(
       backgroundColor: tokens.bgPrimary,
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(ElaraSpacing.xl),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxWidth: ElaraSpacing.readableWidth,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    _isUpgrade ? 'One thing first' : 'Before you start',
-                    style: type.headline(tokens.textPrimary, size: 24),
+      body: Column(
+        children: [
+          const _Night(),
+          Expanded(
+            child: SafeArea(
+              top: false,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(28, 28, 28, 28),
+                // Arrives with the rest of the app's entrance motion rather
+                // than appearing instantly.
+                child: ElaraRise(
+                  child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: ElaraSpacing.readableWidth,
                   ),
-                  const SizedBox(height: ElaraSpacing.md),
-                  Text(_intro, style: type.body(tokens.textSecondaryStrong)),
-                  const SizedBox(height: ElaraSpacing.lg),
-                  const _Point(
-                    icon: ElaraIcons.privacy,
-                    text:
-                        'Cycle dates stay in this app, on this phone, in '
-                        'storage only Elara can read.',
-                  ),
-                  const SizedBox(height: ElaraSpacing.sm),
-                  _Point(
-                    icon: ElaraIcons.shared,
-                    text: _isUpgrade
-                        ? 'Someone else entered these dates, so Elara won\u2019t '
-                              'assume they were agreed to.'
-                        : 'This is a shared decision. Elara works best when '
-                              'she knows it\u2019s there and you\u2019re happy '
-                              'for her to use it.',
-                  ),
-                  const SizedBox(height: ElaraSpacing.sm),
-                  const _Point(
-                    icon: ElaraIcons.undo,
-                    text:
-                        'Take it back anytime from Settings. That also '
-                        'deletes what\u2019s stored.',
-                  ),
-                  const SizedBox(height: ElaraSpacing.xl),
-                  if (_error != null) ...[
-                    Text(_error!, style: type.caption(tokens.dangerText)),
-                    const SizedBox(height: ElaraSpacing.md),
-                  ],
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      onPressed: _busy ? null : _confirm,
-                      child: _busy
-                          ? SizedBox(
-                              height: 16,
-                              width: 16,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: tokens.onPhase,
-                              ),
-                            )
-                          : Text(_primaryLabel),
-                    ),
-                  ),
-                  if (_isUpgrade) ...[
-                    const SizedBox(height: ElaraSpacing.sm),
-                    SizedBox(
-                      width: double.infinity,
-                      child: TextButton(
-                        onPressed: _busy ? null : _deleteInstead,
-                        child: Text(
-                          'Delete the records instead',
-                          style: type.subtitle(tokens.textSecondaryStrong),
-                        ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ElaraOverline(_isUpgrade ? 'One thing first' : 'Before you start'),
+                      const SizedBox(height: ElaraSpacing.sm),
+                      Text(
+                        _headline,
+                        style: type.display(tokens.textPrimary, size: 34),
                       ),
-                    ),
-                  ],
-                  const SizedBox(height: ElaraSpacing.md),
-                  Text(
-                    _footnote,
-                    style: type.caption(tokens.textSecondaryStrong),
+                      const SizedBox(height: ElaraSpacing.md),
+                      Text(_intro, style: type.body(tokens.textSecondaryStrong)),
+                      const SizedBox(height: ElaraSpacing.md),
+                      const _Point(
+                        icon: ElaraIcons.privacy,
+                        text:
+                            'Cycle dates stay in this app, on this phone, in '
+                            'storage only Elara can read.',
+                      ),
+                      const SizedBox(height: ElaraSpacing.sm),
+                      _Point(
+                        icon: ElaraIcons.shared,
+                        text: _isUpgrade
+                            ? 'Someone else entered these dates, so Elara '
+                                  'won\u2019t assume they were agreed to.'
+                            : 'This is a shared decision. Elara works best '
+                                  'when she knows it\u2019s there and '
+                                  'you\u2019re happy for her to use it.',
+                      ),
+                      const SizedBox(height: ElaraSpacing.xl),
+                      if (_error != null) ...[
+                        Text(_error!, style: type.caption(tokens.dangerText)),
+                        const SizedBox(height: ElaraSpacing.md),
+                      ],
+                      ProtoButton(
+                        // The prototype's `<Button variant="phase">`: the
+                        // one decisive action on the screen takes the phase
+                        // colour, not Material's grey.
+                        variant: ProtoButtonVariant.phase,
+                        full: true,
+                        onPressed: _busy ? null : _confirm,
+                        child: _busy
+                            ? SizedBox(
+                                height: 16,
+                                width: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: tokens.onPhase,
+                                ),
+                              )
+                            : Text(_primaryLabel),
+                      ),
+                      if (_isUpgrade) ...[
+                        const SizedBox(height: ElaraSpacing.sm),
+                        ProtoButton(
+                          variant: ProtoButtonVariant.ghost,
+                          full: true,
+                          onPressed: _busy ? null : _deleteInstead,
+                          child: const Text('Delete the records instead'),
+                        ),
+                      ],
+                      const SizedBox(height: ElaraSpacing.md),
+                      Text(
+                        _footnote,
+                        style: type.caption(tokens.textSecondaryStrong),
+                      ),
+                    ],
                   ),
-                ],
+                  ),
+                ),
               ),
             ),
           ),
-        ),
+        ],
       ),
     );
+  }
+
+  /// The prototype's headline, not its eyebrow: "This is someone else's
+  /// health information." is the sentence that carries the argument, and it
+  /// was missing entirely in favour of a grey "Before you start" title.
+  String get _headline {
+    if (_isUpgrade) return 'Period dates are already on this phone.';
+    if (_isRevoked) return 'Consent was withdrawn.';
+    return 'This is someone else\u2019s health information.';
   }
 
   String get _intro {
@@ -240,4 +262,73 @@ class _ConfirmDeleteDialog extends StatelessWidget {
       ],
     );
   }
+}
+
+/// The prototype's `Night`: a full-bleed night panel with a scattered star
+/// field and the moon, filling the top ~38% of the screen. It is what makes
+/// the first screen feel like an invitation rather than a gate, and the port
+/// had dropped it entirely.
+class _Night extends StatelessWidget {
+  const _Night();
+
+  /// The prototype's `STARS` list, as (x%, y%, radius) in a 100×100 viewBox.
+  static const List<(double, double, double)> _stars = [
+    (12, 18, 1.2), (28, 62, 0.9), (44, 12, 1.4), (70, 34, 1),
+    (88, 14, 1.3), (94, 70, 0.9), (8, 80, 1), (58, 86, 1.1),
+    (80, 90, 0.8), (20, 40, 0.8), (66, 8, 0.8), (36, 76, 0.7),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    // The night is its own colour rather than a token: it is the one place in
+    // the app that is dark in both themes, exactly as `--night` is in the
+    // prototype.
+    const night = Color(0xFF191623);
+    const moonlight = Color(0xFFF6EFE6);
+    return SizedBox(
+      height: MediaQuery.sizeOf(context).height * 0.38,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          const ColoredBox(color: night),
+          CustomPaint(painter: _StarPainter(_stars, moonlight)),
+          Center(
+            child: MoonGlyph(
+              phaseFraction: 0.2,
+              size: 116,
+              lit: moonlight,
+              // The glyph's own glow colour; the prototype's halo is
+              // `drop-shadow-[0_0_30px_rgb(246_239_230/0.3)]`.
+              shadow: const Color(0x4DF6EFE6),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StarPainter extends CustomPainter {
+  const _StarPainter(this.stars, this.color);
+
+  final List<(double, double, double)> stars;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint();
+    for (var i = 0; i < stars.length; i++) {
+      final (x, y, r) = stars[i];
+      paint.color = color.withValues(alpha: 0.35 + (i % 3) * 0.2);
+      canvas.drawCircle(
+        Offset(size.width * x / 100, size.height * y / 100),
+        r * 0.45 * (size.width / 100),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _StarPainter old) =>
+      old.color != color || old.stars != stars;
 }
