@@ -16,14 +16,19 @@ class OnboardingCard extends StatefulWidget {
 }
 
 class _OnboardingCardState extends State<OnboardingCard> {
-  DateTime? _selectedDate;
+  /// Pre-filled with today, as the prototype's `DatePicker` is: this is the
+  /// same day most people are logging, and it means the primary action is
+  /// never dead on arrival. The card used to open with Confirm disabled
+  /// behind a date that had to be chosen first, and the picker's result was
+  /// not reaching the card, so Confirm stayed disabled forever.
+  DateTime _selectedDate = dateOnly(DateTime.now());
   bool _saving = false;
   Future<void> _pickDate() async {
     final tokens = context.elara;
     final now = dateOnly(DateTime.now());
     final picked = await showDatePicker(
       context: context,
-      initialDate: _selectedDate ?? now,
+      initialDate: _selectedDate,
 
       firstDate: DateTime(now.year - 3),
       lastDate: now,
@@ -58,9 +63,23 @@ class _OnboardingCardState extends State<OnboardingCard> {
     }
   }
 
+  /// The prototype's `quick` list for a past date: `[["Today", 0],
+  /// ["Yesterday", -1], ["2 days ago", -2]]`.
+  List<(String, DateTime)> get _quickPicks {
+    final today = dateOnly(DateTime.now());
+    return [
+      ('Today', today),
+      ('Yesterday', today.subtract(const Duration(days: 1))),
+      ('2 days ago', today.subtract(const Duration(days: 2))),
+    ];
+  }
+
+  bool get _isQuickPick =>
+      _quickPicks.any((quick) => isSameDay(quick.$2, _selectedDate));
+
   Future<void> _confirm() async {
     final date = _selectedDate;
-    if (date == null || _saving) return;
+    if (_saving) return;
     setState(() => _saving = true);
     final provider = context.read<CycleProvider>();
     final stored = await provider.addCycle(startDate: date);
@@ -87,7 +106,7 @@ class _OnboardingCardState extends State<OnboardingCard> {
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final type = context.type;
-    final canConfirm = _selectedDate != null && !_saving;
+    final canConfirm = !_saving;
     return SafeArea(
       child: Center(
         child: SingleChildScrollView(
@@ -123,48 +142,36 @@ class _OnboardingCardState extends State<OnboardingCard> {
                     style: type.body(tokens.textSecondaryStrong),
                   ),
                   const SizedBox(height: ElaraSpacing.lg),
-                  ElaraPressable(
-                    onTap: _saving ? null : _pickDate,
-                    child: Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: ElaraSpacing.lg,
-                        vertical: ElaraSpacing.md,
+                  // The prototype's `DatePicker`: three quick chips and a
+                  // "Pick a date" escape hatch, not one row that opens a
+                  // dialog. The dialog is the part that was failing — it
+                  // opened, the header tracked the tapped day, and OK
+                  // returned nothing — so the common cases no longer depend
+                  // on it at all.
+                  Wrap(
+                    spacing: ElaraSpacing.sm,
+                    runSpacing: ElaraSpacing.sm,
+                    children: [
+                      for (final quick in _quickPicks)
+                        _DateChip(
+                          label: quick.$1,
+                          selected: isSameDay(_selectedDate, quick.$2),
+                          onTap: _saving
+                              ? null
+                              : () => setState(() => _selectedDate = quick.$2),
+                        ),
+                      // Escape hatch, and a readout: once a custom date is
+                      // chosen this chip carries it, so the card always shows
+                      // the date that will be saved.
+                      _DateChip(
+                        label: _isQuickPick
+                            ? 'Pick a date'
+                            : _formatDate(_selectedDate),
+                        selected: !_isQuickPick,
+                        icon: ElaraIcons.day,
+                        onTap: _saving ? null : _pickDate,
                       ),
-                      decoration: BoxDecoration(
-                        color: tokens.bgPrimary,
-                        borderRadius: BorderRadius.circular(ElaraRadii.chip),
-                        border: Border.all(color: tokens.divider),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            ElaraIcons.day,
-                            size: 18,
-                            color: tokens.textSecondaryStrong,
-                          ),
-                          const SizedBox(width: ElaraSpacing.md),
-                          Expanded(
-                            child: Text(
-                              _selectedDate == null
-                                  ? 'Choose a date'
-                                  : _formatDate(_selectedDate!),
-                              style: type.bodyStrong(
-                                _selectedDate == null
-                                    ? tokens.textSecondaryStrong
-                                    : tokens.textPrimary,
-                                size: 15,
-                              ),
-                            ),
-                          ),
-                          Icon(
-                            ElaraIcons.disclosure,
-                            size: 16,
-                            color: tokens.textSecondaryStrong,
-                          ),
-                        ],
-                      ),
-                    ),
+                    ],
                   ),
                   const SizedBox(height: ElaraSpacing.xl),
                   ProtoButton(
@@ -238,5 +245,62 @@ class _OnboardingCardState extends State<OnboardingCard> {
       'December',
     ];
     return '${date.day} ${months[date.month - 1]} ${date.year}';
+  }
+}
+
+/// One of the prototype's quick date chips.
+class _DateChip extends StatelessWidget {
+  const _DateChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.icon,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback? onTap;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.elara;
+    final type = context.type;
+    // The prototype's chip: `bg-ink text-on-ink` when chosen, otherwise
+    // `bg-card ring-1 ring-line-strong`.
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        height: 44,
+        padding: const EdgeInsets.symmetric(horizontal: ElaraSpacing.lg),
+        decoration: BoxDecoration(
+          color: selected ? tokens.textPrimary : tokens.bgCard,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(
+            color: selected ? tokens.textPrimary : tokens.divider,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null) ...[
+              Icon(
+                icon,
+                size: 16,
+                color: selected ? tokens.onHero : tokens.textSecondaryStrong,
+              ),
+              const SizedBox(width: ElaraSpacing.sm),
+            ],
+            Text(
+              label,
+              style: type.bodyStrong(
+                selected ? tokens.onHero : tokens.textPrimary,
+                size: 15,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

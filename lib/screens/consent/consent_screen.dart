@@ -70,13 +70,22 @@ class _ConsentScreenState extends State<ConsentScreen> {
     // shipped by mistake.
     return Scaffold(
       backgroundColor: tokens.bgPrimary,
-      body: Column(
-        children: [
-          const _Night(),
-          Expanded(
-            child: SafeArea(
-              top: false,
-              child: SingleChildScrollView(
+      // The night panel scrolls *with* the page rather than being pinned
+      // above it. As a fixed header it ate 38% of the screen forever: on a
+      // short phone the three promises and the button were pushed below the
+      // fold and never came up, because only the lower half scrolled. One
+      // scroll view, with the moon as its first child, moves the whole
+      // invitation together.
+      body: SafeArea(
+        // The night runs to the very top edge, under the status bar, as it
+        // does in the prototype.
+        top: false,
+        child: SingleChildScrollView(
+          padding: EdgeInsets.zero,
+          child: Column(
+            children: [
+              const _Night(),
+              Padding(
                 padding: const EdgeInsets.fromLTRB(28, 28, 28, 28),
                 // Arrives with the rest of the app's entrance motion rather
                 // than appearing instantly.
@@ -173,9 +182,9 @@ class _ConsentScreenState extends State<ConsentScreen> {
                   ),
                 ),
               ),
-            ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

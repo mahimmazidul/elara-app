@@ -78,7 +78,11 @@ void main() {
     );
     // The date-picker prompt and the confirm button.
     expect(find.text("When did your wife's last period start?"), findsOneWidget);
-    expect(find.text('Choose a date'), findsOneWidget);
+    // The card opens on today, as the prototype does, so the primary action
+    // is live straight away; the picker is the third chip rather than the
+    // only way in.
+    expect(find.text('Pick a date'), findsOneWidget);
+    expect(find.text('Today'), findsOneWidget);
     expect(find.text('Confirm'), findsOneWidget);
     // The phase-guide action.
     expect(find.text('Read the phase guide'), findsOneWidget);

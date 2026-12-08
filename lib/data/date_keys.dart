@@ -20,3 +20,6 @@ DateTime dateOnly(DateTime value) {
 
 int daysBetween(DateTime start, DateTime end) =>
     dateOnly(end).difference(dateOnly(start)).inDays;
+
+/// Whether two instants fall on the same local calendar day.
+bool isSameDay(DateTime a, DateTime b) => dateOnly(a) == dateOnly(b);
