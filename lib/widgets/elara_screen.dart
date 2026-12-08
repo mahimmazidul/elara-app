@@ -69,8 +69,75 @@ class _ElaraScreenState extends State<ElaraScreen> {
     final headerTop = safeTop + (widget.back ? 76 : 36);
     final contentBottom = widget.tabbed ? 168 + safeBottom : 56 + safeBottom;
 
+    // The scrollable content is built once and handed to the AnimatedBuilder
+    // as its `child`. Previously it lived inside the builder, so every scroll
+    // frame rebuilt the entire page — title, body, every child widget — just
+    // to recompute the overlay bar's opacity. With `child:` the scroll view
+    // (and all its content) is constructed once; only the small overlay
+    // (compact bar + back button) rebuilds per frame.
+    final scrollView = CustomScrollView(
+      controller: _controller,
+      slivers: [
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              ElaraSpacing.lg,
+              headerTop,
+              ElaraSpacing.lg,
+              contentBottom,
+            ),
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (widget.eyebrow != null) ...[
+                    Text(
+                      widget.eyebrow!,
+                      style: type.overline(tokens.textSecondaryStrong),
+                    ),
+                    const SizedBox(height: ElaraSpacing.sm),
+                  ],
+                  Text(
+                    widget.title,
+                    // The prototype's large title is `display` — the
+                    // Newsreader serif at 40px (32px for long titles),
+                    // `font-medium`, leading 1.06. `headline` is the
+                    // sans, which made every screen title look like a
+                    // different app next to the reference.
+                    style: type.displayHeading(
+                      tokens.textPrimary,
+                      size: widget.title.length > 24 ? 32 : 40,
+                    ),
+                  ),
+                  if (widget.subtitle != null) ...[
+                    const SizedBox(height: ElaraSpacing.sm),
+                    // No clamp: the prototype lets this wrap to as
+                    // many lines as it needs, and two lines cut
+                    // "…and Today says which it used." off the
+                    // Preferences subtitle with an ellipsis.
+                    Text(
+                      widget.subtitle!,
+                      style: type.subtitle(tokens.textSecondaryStrong),
+                    ),
+                  ],
+                  if (widget.action != null) ...[
+                    const SizedBox(height: ElaraSpacing.sm),
+                    Align(
+                      alignment: Alignment.topRight,
+                      child: widget.action!,
+                    ),
+                  ],
+                  const SizedBox(height: ElaraSpacing.xl),
+                  ...widget.children,
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+
     return AnimatedBuilder(
       animation: _controller,
+      child: scrollView,
       builder: (context, child) {
         // The controller has no scroll view attached on its very first build
         // pass, before the CustomScrollView below lays out; reading offset then
@@ -88,95 +155,40 @@ class _ElaraScreenState extends State<ElaraScreen> {
           backgroundColor: tokens.bgPrimary,
           body: Stack(
           children: [
-            // The scrollable content.
-            CustomScrollView(
-              controller: _controller,
-              slivers: [
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      ElaraSpacing.lg,
-                      headerTop,
-                      ElaraSpacing.lg,
-                      contentBottom,
-                    ),
-                    child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (widget.eyebrow != null) ...[
-                            Text(
-                              widget.eyebrow!,
-                              style: type.overline(tokens.textSecondaryStrong),
-                            ),
-                            const SizedBox(height: ElaraSpacing.sm),
-                          ],
-                          Text(
-                            widget.title,
-                            // The prototype's large title is `display` — the
-                            // Newsreader serif at 40px (32px for long titles),
-                            // `font-medium`, leading 1.06. `headline` is the
-                            // sans, which made every screen title look like a
-                            // different app next to the reference.
-                            style: type.displayHeading(
-                              tokens.textPrimary,
-                              size: widget.title.length > 24 ? 32 : 40,
-                            ),
-                          ),
-                          if (widget.subtitle != null) ...[
-                            const SizedBox(height: ElaraSpacing.sm),
-                            // No clamp: the prototype lets this wrap to as
-                            // many lines as it needs, and two lines cut
-                            // "…and Today says which it used." off the
-                            // Preferences subtitle with an ellipsis.
-                            Text(
-                              widget.subtitle!,
-                              style: type.subtitle(tokens.textSecondaryStrong),
-                            ),
-                          ],
-                          if (widget.action != null) ...[
-                            const SizedBox(height: ElaraSpacing.sm),
-                            Align(
-                              alignment: Alignment.topRight,
-                              child: widget.action!,
-                            ),
-                          ],
-                          const SizedBox(height: ElaraSpacing.xl),
-                          ...widget.children,
-                        ],
-                      ),
-                    ),
-                  ),
-              ],
-            ),
+            // The scrollable content — built once, reused every frame.
+            child!,
             // The compact bar: fades in once the large title has scrolled away.
+            // The fade is baked into the background colour's alpha instead of
+            // an `AnimatedOpacity`/`Opacity` wrapper — `Opacity` forces a
+            // saveLayer on every frame the scroll offset changes, and this
+            // bar repaints on every scroll frame. A colour alpha is a plain
+            // paint-phase composite with no offscreen buffer.
             Positioned(
               left: 0,
               right: 0,
               top: 0,
               child: IgnorePointer(
                 ignoring: opacity < 0.01,
-                child: AnimatedOpacity(
-                  opacity: opacity,
-                  duration: const Duration(milliseconds: 120),
-                  child: Container(
-                    height: barHeight,
-                    padding: const EdgeInsets.fromLTRB(
-                      ElaraSpacing.lg,
-                      0,
-                      ElaraSpacing.lg,
-                      ElaraSpacing.md,
-                    ),
-                    decoration: BoxDecoration(
-                      color: tokens.bgPrimary.withValues(alpha: 0.94),
-                      border: Border(
-                        bottom: BorderSide(color: tokens.divider),
+                child: Container(
+                  height: barHeight,
+                  padding: const EdgeInsets.fromLTRB(
+                    ElaraSpacing.lg,
+                    0,
+                    ElaraSpacing.lg,
+                    ElaraSpacing.md,
+                  ),
+                  decoration: BoxDecoration(
+                    color: tokens.bgPrimary.withValues(alpha: 0.94 * opacity),
+                    border: Border(
+                      bottom: BorderSide(
+                        color: tokens.divider.withValues(alpha: opacity),
                       ),
                     ),
-                    child: Center(
-                      child: Text(
-                        widget.title,
-                        style: type.display(tokens.textPrimary, size: 18),
-                      ),
+                  ),
+                  child: Center(
+                    child: Text(
+                      widget.title,
+                      style: type.display(tokens.textPrimary, size: 18),
                     ),
                   ),
                 ),

@@ -67,24 +67,25 @@ class DashedCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(ElaraRadii.card),
-      child: Container(
-        padding: ElaraSpacing.card,
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: CustomPaint(
-                painter: _DashedFramePainter(
-                  color: tokens.divider,
-                  radius: ElaraRadii.card,
-                ),
-                size: Size.infinite,
+    // No `ClipRRect`: the `_DashedFramePainter` already draws its own
+    // rounded perimeter, and the content is padded well inside the radius,
+    // so nothing overflows the corners. A `ClipRRect` would force a
+    // saveLayer on every suggestion card in the Today scroll list.
+    return Container(
+      padding: ElaraSpacing.card,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: CustomPaint(
+              painter: _DashedFramePainter(
+                color: tokens.divider,
+                radius: ElaraRadii.card,
               ),
+              size: Size.infinite,
             ),
-            child,
-          ],
-        ),
+          ),
+          child,
+        ],
       ),
     );
   }

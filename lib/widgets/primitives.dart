@@ -92,38 +92,36 @@ class ElaraGlass extends StatelessWidget {
         borderRadius: BorderRadius.circular(r),
         boxShadow: ElaraShadows.glass,
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(r),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [top, bottom],
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [top, bottom],
+          ),
+          borderRadius: BorderRadius.circular(r),
+          border: Border.all(color: tokens.glassSheen, width: 1),
+        ),
+        child: Stack(
+          children: [
+            Padding(padding: padding, child: child),
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: 1,
+              child: IgnorePointer(
+                child: ColoredBox(color: tokens.glassTopEdge),
+              ),
             ),
-            border: Border.all(color: tokens.glassSheen, width: 1),
-          ),
-          child: Stack(
-            children: [
-              Padding(padding: padding, child: child),
-              Positioned(
-                top: 0,
-                left: 0,
-                right: 0,
-                height: 1,
-                child: IgnorePointer(
-                  child: ColoredBox(color: tokens.glassTopEdge),
-                ),
-              ),
-              Positioned(
-                bottom: 0,
-                left: 0,
-                right: 0,
-                height: 1,
-                child: IgnorePointer(child: ColoredBox(color: tokens.glassRim)),
-              ),
-            ],
-          ),
+            Positioned(
+              bottom: 0,
+              left: 0,
+              right: 0,
+              height: 1,
+              child: IgnorePointer(child: ColoredBox(color: tokens.glassRim)),
+            ),
+          ],
         ),
       ),
     );

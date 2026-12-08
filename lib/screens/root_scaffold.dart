@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:ui' show ImageFilter;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../providers/settings_provider.dart';
@@ -160,9 +159,11 @@ class _RootScaffoldState extends State<RootScaffold> {
             if (p > 0.01)
               Positioned.fill(
                 child: IgnorePointer(
-                  child: Opacity(
-                    opacity: p * 0.16,
-                    child: Container(color: const Color(0xFF000000)),
+                  // Baked into the colour's alpha rather than an `Opacity`
+                  // wrapper: `Opacity` forces a saveLayer on every swipe
+                  // frame, and this scrim covers the whole page.
+                  child: Container(
+                    color: const Color(0xFF000000).withValues(alpha: p * 0.16),
                   ),
                 ),
               ),
@@ -372,32 +373,29 @@ class _ElaraNavBarState extends State<ElaraNavBar> {
               borderRadius: BorderRadius.circular(38),
               // The prototype's `bg-card/90` is nearly opaque: at 90% only a
               // tenth of what is behind the bar shows through. A
-              // `BackdropFilter` is not free — it re-blurs everything painted
-              // beneath it on every frame the page moves, which on a phone is
-              // most of the cost of scrolling Today. A cheaper, still
-              // convincing blur keeps the frosted edge without paying for a
-              // full-screen backdrop pass under a 90%-opaque surface.
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
-                child: Container(
-                  key: ElaraNavBar.cardKey,
-                  constraints: const BoxConstraints(
-                    minHeight: ElaraNavBar.barHeight,
-                  ),
-                  decoration: BoxDecoration(
-                    color: tokens.bgCard.withValues(alpha: 0.9),
-                    borderRadius: BorderRadius.circular(38),
-                  ),
-                  child: Row(
-                    children: [
-                      _slot(0),
-                      _slot(1),
+              // `BackdropFilter` re-blurs everything painted beneath it on
+              // every frame the page moves — on a phone, most of the cost of
+              // scrolling Today. At 90% opacity the frosted blur is barely
+              // perceptible, so the bar uses its translucent colour alone and
+              // skips the per-frame backdrop pass entirely.
+              child: Container(
+                key: ElaraNavBar.cardKey,
+                constraints: const BoxConstraints(
+                  minHeight: ElaraNavBar.barHeight,
+                ),
+                decoration: BoxDecoration(
+                  color: tokens.bgCard.withValues(alpha: 0.9),
+                  borderRadius: BorderRadius.circular(38),
+                ),
+                child: Row(
+                  children: [
+                    _slot(0),
+                    _slot(1),
 
-                      const SizedBox(width: ElaraNavBar.addButtonSize),
-                      _slot(2),
-                      _slot(3),
-                    ],
-                  ),
+                    const SizedBox(width: ElaraNavBar.addButtonSize),
+                    _slot(2),
+                    _slot(3),
+                  ],
                 ),
               ),
             ),
