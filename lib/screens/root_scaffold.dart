@@ -130,6 +130,15 @@ class _RootScaffoldState extends State<RootScaffold> {
       child: PageView.builder(
         controller: _pageController,
         itemCount: _tabCount,
+        // The bar has to follow a content swipe. PageView moves itself
+        // without telling anyone, so `_index` stayed on the old tab and the
+        // bar kept highlighting Today while Calendar was on screen. A tap
+        // path sets `_index` itself; this fires with the same value then,
+        // which is a no-op.
+        onPageChanged: (index) {
+          if (index == _index) return;
+          setState(() => _index = index);
+        },
         itemBuilder: (context, index) => _KeptAlive(child: _tabs[index]),
       ),
     );
