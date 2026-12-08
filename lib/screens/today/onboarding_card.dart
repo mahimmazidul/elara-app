@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import '../../app_info.dart';
 import '../../data/date_keys.dart';
 import '../../providers/cycle_provider.dart';
 import '../care/partner_guide_screen.dart';
@@ -199,6 +200,18 @@ class _OnboardingCardState extends State<OnboardingCard> {
                     ).push(PartnerGuideScreen.route(context)),
                     full: true,
                     child: const Text('Read the phase guide'),
+                  ),
+                  const SizedBox(height: ElaraSpacing.sm),
+                  // Which build this is, on the first screen. Three rounds of
+                  // "the fix did not work" were spent on a phone that was
+                  // running a build older than the fix; the version was only
+                  // reachable from Settings > About, which nobody visits while
+                  // a first-run screen is misbehaving.
+                  Center(
+                    child: Text(
+                      'Elara ${AppInfo.version}',
+                      style: type.caption(tokens.textSecondaryStrong),
+                    ),
                   ),
                 ],
               ),
