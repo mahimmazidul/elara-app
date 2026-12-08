@@ -559,6 +559,24 @@ void main() {
     await capture(tester, 'how-sure');
   });
 
+  /// The date sheet, in the state it is opened in: today selected, this month
+  /// on screen, the rest of the month behind it. This is the screen the bug
+  /// report was about ("today is 8 December, touch 2 December"), so it has a
+  /// reference capture of its own.
+  testWidgets('screenshots date sheet', (tester) async {
+    addTearDown(tester.view.reset);
+    setViewport(tester, _logicalSize);
+
+    // No `seed()` call: an empty history is the only state that shows the
+    // onboarding card, and the card owns the date sheet.
+    final graph = await buildGraph(tester);
+    await pumpApp(tester, graph);
+
+    await tester.tap(find.text('Pick a date'));
+    await settle(tester);
+    await capture(tester, 'date-sheet');
+  });
+
   /// The two states this app did not have before: a partner told the app that
   /// she is on hormonal contraception, and a pregnancy or loss that has stopped
   /// the counting. Both are rendered because both are screens someone will read
