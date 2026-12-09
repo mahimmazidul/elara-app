@@ -235,14 +235,16 @@ class _WayCard extends StatelessWidget {
       // 328dp wide with text inset ~22dp. At 24 the body lost a line and
       // clipped earlier than the prototype's does.
       padding: const EdgeInsets.all(22),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.vertical,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
                 decoration: BoxDecoration(
                   color: known ? tint.withValues(alpha: 0.18) : null,
                   borderRadius: BorderRadius.circular(20),
@@ -314,6 +316,7 @@ class _WayCard extends StatelessWidget {
             ),
           ),
         ],
+      ),
       ),
     );
   }
