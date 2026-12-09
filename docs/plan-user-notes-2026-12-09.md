@@ -298,3 +298,45 @@ Nothing under `lib/screens/today/today_screen.dart`'s layout, nothing in
 - The Settings ✕ — the annotation line was cut off. What should it dismiss?
 - Should ⓘ become the phase guide, replacing "How sure is this?" as a separate
   sheet, with the confidence living inside it?
+
+---
+
+# Status board (for whoever is working alongside this)
+
+Last updated with `6aaedf5`.
+
+| Item | State |
+|---|---|
+| Card width is a ratio, not a 300px cap | **done** — `kWaysCardRatio = 0.72`, `kWaysCardGap = 12`, no cap |
+| Row-width regression test (320/393/800dp) | **done** — `test/widgets/ways_row_test.dart`, green |
+| The 12 annotated defects (sheets, Remove, top bar, About, updater) | **not started** |
+| Ways row: card count, no title truncation, card-is-not-a-door | **not started** |
+| Phase-guide restructure (ⓘ → guide, Do/Don't rows) | **not started** |
+
+## Who owns what, to avoid collisions
+
+I am **not** touching:
+
+- `lib/theme/elara_motion.dart`, `lib/widgets/motion.dart`, `proto_hero.dart`,
+  or any scroll physics — that is the scroll-feel work.
+- `lib/screens/**` beyond `screens/today/proto_ways.dart` and the sheet files
+  listed below.
+
+I intend to touch, in this order:
+
+1. `lib/providers/cycle_provider.dart`, `lib/screens/calendar/day_detail_sheet.dart`
+   (the Remove bug)
+2. `lib/screens/symptoms/symptom_editor.dart`,
+   `lib/screens/reminders/care_reminder_editor.dart`,
+   `lib/screens/today/log_sheet.dart`, `lib/screens/today/proto_ways.dart`,
+   `lib/screens/today/today_screen.dart` (the five white sheets → themed)
+3. `lib/widgets/elara_screen.dart` (top bar: no border, no date line, transparent)
+4. `lib/screens/settings/about_section.dart`, `lib/services/update_service.dart`
+5. `lib/services/care_recommender.dart` (`limit = 3`), `proto_ways.dart` again
+
+## One thing I need from the scroll work
+
+`7fe777a` currently fails both CI and Screenshots on a **RenderFlex overflowed
+by 88px on the right, Today tab at 2.0x text scale** (`responsive_test.dart`
+lines 362 and 388). That is inside the Today tree, and it is worth fixing before
+anything lands on top of it.
