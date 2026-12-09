@@ -6,6 +6,7 @@ import '../../providers/preferences_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/symptoms_provider.dart';
 import '../../services/care_recommender.dart';
+import '../../theme/elara_motion.dart';
 import '../../theme/elara_theme.dart';
 import '../../widgets/icons.dart';
 import '../../widgets/primitives.dart';
@@ -35,6 +36,7 @@ class QuietToday extends StatelessWidget {
     );
     final now = DateTime.now();
     return CustomScrollView(
+      physics: ElaraMotion.scroll,
       slivers: [
         SliverAppBar(
           pinned: true,

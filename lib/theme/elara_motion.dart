@@ -1,8 +1,33 @@
 import 'package:flutter/physics.dart';
+import 'package:flutter/widgets.dart';
 import 'package:material_ui/material_ui.dart';
+
+/// Scroll physics for every scroll view in the app.
+///
+/// The default `BouncingScrollPhysics` spring is `mass 0.5, stiffness 100,
+/// ratio 1.1` — deliberately heavy, with a sluggish fling settle. This
+/// subclass replaces that spring with a tuned one: stiffness 280 (2.8× the
+/// default) and damping 34, which settles roughly twice as fast while keeping
+/// a light overshoot so a fling feels alive rather than dead. It sits between
+/// the platform default and the redesign's "responsive" intent without being
+/// springy-bouncy.
+class ElaraScrollPhysics extends BouncingScrollPhysics {
+  const ElaraScrollPhysics({super.parent});
+
+  @override
+  SpringDescription get spring => const SpringDescription(
+        mass: 0.5,
+        stiffness: 280.0,
+        damping: 34.0,
+      );
+}
 
 class ElaraMotion {
   const ElaraMotion._();
+
+  /// The shared scroll physics. Apply to every `CustomScrollView`, `ListView`
+  /// and `SingleChildScrollView` so the whole app scrolls with one feel.
+  static const ScrollPhysics scroll = ElaraScrollPhysics();
 
   static const Duration fast = Duration(milliseconds: 120);
 

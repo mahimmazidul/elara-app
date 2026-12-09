@@ -141,6 +141,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
         cells.firstWhere((d) => d != null && dateOnly(d.date) == dateOnly(_selected), orElse: () => null);
 
     return ListView(
+      physics: ElaraMotion.scroll,
       // pageInsets adds the nav-bar height to whatever gap is passed, so the
       // last card clears the floating bar instead of scrolling under it.
       padding: ElaraSpacing.pageInsets(context, bottom: ElaraSpacing.xl),

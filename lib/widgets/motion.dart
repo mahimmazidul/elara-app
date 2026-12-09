@@ -333,3 +333,177 @@ class _ElaraPressableState extends State<ElaraPressable> {
     );
   }
 }
+
+/// Fades and lifts a child in when it scrolls into the viewport.
+///
+/// Unlike [ElaraRise], which fires once on mount, [ScrollRise] watches the
+/// scroll position and runs its fade+translate the moment the child's top
+/// crosses a threshold below the viewport's bottom edge. Once revealed it
+/// does not re-animate, so ordinary scrolling does not replay the entrance.
+///
+/// The animation matches [ElaraRise]'s feel: a 550ms lift+fade with the
+/// app's shared ease, so a scrolled-to card arrives the same way a mounted
+/// one does — it just arrives on demand.
+class ScrollRise extends StatefulWidget {
+  const ScrollRise({
+    super.key,
+    required this.child,
+    this.offset = 60.0,
+    this.delay = const Duration(milliseconds: 40),
+  });
+
+  final Widget child;
+
+  /// How many pixels into the viewport the child's top must be before the
+  /// reveal triggers. 60px means the card is mostly on-screen before it
+  /// starts rising.
+  final double offset;
+
+  final Duration delay;
+
+  @override
+  State<ScrollRise> createState() => _ScrollRiseState();
+}
+
+class _ScrollRiseState extends State<ScrollRise>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  bool _revealed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 550),
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _reveal() {
+    if (_revealed) return;
+    _revealed = true;
+    if (!mounted) return;
+    if (ElaraMotion.reduceMotion(context)) {
+      _controller.value = 1;
+      return;
+    }
+    _controller.forward();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (ElaraMotion.reduceMotion(context)) {
+      return widget.child;
+    }
+    return NotificationListener<ScrollNotification>(
+      onNotification: (note) {
+        if (note is ScrollUpdate) {
+          final metrics = note.metrics;
+          final viewportBottom = metrics.pixels + metrics.viewportDimension;
+          final render = context.findRenderObject() as RenderBox?;
+          if (render == null) return false;
+          // The child's top in scroll coordinates. `getBoundingBox` gives
+          // the global position; subtract the scroll offset to get the
+          // position within the scroll content.
+          final box = render.getBoundingBox();
+          if (box == null) return false;
+          final childTop = box.top - metrics.pixels;
+          if (childTop <= viewportBottom - widget.offset) {
+            _reveal();
+          }
+        }
+        return false;
+      },
+      child: FadeTransition(
+        opacity: _controller,
+        child: Transform.translate(
+          offset: Offset(0, 14 * (1 - _controller.value)),
+          child: widget.child,
+        ),
+      ),
+    );
+  }
+}
+
+/// Fades a child out as the user scrolls past it.
+///
+/// Reads the scroll offset and interpolates opacity across a range of pixels.
+/// To avoid a `saveLayer` on every scroll frame (which `Opacity` forces), the
+/// opacity is baked into a wrapping `ColoredBox`'s alpha — a plain paint-phase
+/// composite, the same technique used for the compact bar in `elara_screen.dart`.
+///
+/// Use this on the hero so it recedes smoothly as the content below scrolls up,
+/// instead of leaving abruptly.
+class ScrollFade extends StatefulWidget {
+  const ScrollFade({
+    super.key,
+    required this.child,
+    this.fadeStart = 0,
+    this.fadeEnd = 120,
+    this.backgroundColor,
+  });
+
+  final Widget child;
+
+  /// Scroll offset at which the fade begins (opacity 1).
+  final double fadeStart;
+
+  /// Scroll offset at which the fade completes (opacity 0).
+  final double fadeEnd;
+
+  /// Optional background colour painted behind the child, so the fade to
+  /// transparent reveals the page behind rather than the scroll view's
+  /// background. Defaults to the theme's primary background.
+  final Color? backgroundColor;
+
+  @override
+  State<ScrollFade> createState() => _ScrollFadeState();
+}
+
+class _ScrollFadeState extends State<ScrollFade> {
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.elara;
+    final bg = widget.backgroundColor ?? tokens.bgPrimary;
+    return NotificationListener<ScrollNotification>(
+      onNotification: (note) {
+        // A rebuild is triggered by the AnimatedBuilder reading the
+        // controller; the notification itself is not consumed.
+        return false;
+      },
+      child: AnimatedBuilder(
+        animation: _scrollController(context),
+        builder: (context, child) {
+          final offset = _scrollController(context).hasClients
+              ? _scrollController(context).offset.toDouble()
+              : 0.0;
+          final t =
+              ((offset - widget.fadeStart) / (widget.fadeEnd - widget.fadeStart))
+                  .clamp(0.0, 1.0);
+          final alpha = 1 - t;
+          if (ElaraMotion.reduceMotion(context) || alpha >= 1) {
+            return child!;
+          }
+          return ColoredBox(
+            color: bg.withValues(alpha: alpha),
+            child: child,
+          );
+        },
+        child: widget.child,
+      ),
+    );
+  }
+
+  /// The nearest ScrollController from the widget tree. The Today screen's
+  /// CustomScrollView owns one; this finds it without the screen needing to
+  /// pass it in.
+  ScrollController _scrollController(BuildContext context) {
+    return PrimaryScrollController.of(context);
+  }
+}

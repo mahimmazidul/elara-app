@@ -15,6 +15,7 @@ import '../../utils/date_format.dart';
 import '../../utils/history_quality.dart';
 import '../../utils/phase_timeline.dart';
 import '../../widgets/icons.dart';
+import '../../widgets/motion.dart';
 import '../../widgets/primitives.dart';
 import 'onboarding_card.dart';
 import 'proto_hero.dart';
@@ -76,6 +77,7 @@ class _NeedsMoreHistory extends StatelessWidget {
     final type = context.type;
     final latest = context.watch<CycleProvider>().latest;
     return CustomScrollView(
+      physics: ElaraMotion.scroll,
       slivers: [
         SliverAppBar(
           pinned: true,
@@ -213,6 +215,7 @@ class _TodayContent extends StatelessWidget {
         }
       },
       child: CustomScrollView(
+        physics: ElaraMotion.scroll,
         slivers: [
           SliverAppBar(
             pinned: true,
@@ -279,8 +282,13 @@ class _TodayContent extends StatelessWidget {
                   // `<Rise i={0..3}>` in the prototype's Today. The three
                   // blocks were all at the default index and so arrived
                   // together, with no cascade down the page.
-                  ElaraRise(
-                    index: 0,
+                  // The hero fades out as the user scrolls past it, so the
+                  // transition to the content below is smooth rather than a
+                  // hard cut. `ScrollFade` bakes the opacity into a
+                  // ColoredBox alpha — no saveLayer on scroll frames.
+                  ScrollFade(
+                    fadeStart: 0,
+                    fadeEnd: 140,
                     child: ProtoHero(
                       result: result,
                       phaseKey: phaseKey,
@@ -295,8 +303,10 @@ class _TodayContent extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: ElaraSpacing.section),
-                  ElaraRise(
-                    index: 1,
+                  // ScrollRise: the card rises and fades in when it enters
+                  // the viewport, so the cascade happens on scroll rather
+                  // than only on the first paint.
+                  ScrollRise(
                     child: ProtoWays(
                       suggestions: suggestions,
                       phaseKey: phaseKey,
@@ -312,8 +322,7 @@ class _TodayContent extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: ElaraSpacing.section),
-                  ElaraRise(
-                    index: 2,
+                  ScrollRise(
                     child: ProtoPeeks(result: result),
                   ),
                   const SizedBox(height: ElaraSpacing.section),

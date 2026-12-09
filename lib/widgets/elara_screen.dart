@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../theme/elara_motion.dart';
 import '../theme/elara_theme.dart';
 import '../widgets/icons.dart';
 
@@ -77,6 +78,7 @@ class _ElaraScreenState extends State<ElaraScreen> {
     // (compact bar + back button) rebuilds per frame.
     final scrollView = CustomScrollView(
       controller: _controller,
+      physics: ElaraMotion.scroll,
       slivers: [
         SliverToBoxAdapter(
           child: Padding(

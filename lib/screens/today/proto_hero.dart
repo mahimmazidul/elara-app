@@ -63,9 +63,15 @@ class ProtoHero extends StatelessWidget {
         borderRadius: radius,
         boxShadow: ElaraShadows.lift,
       ),
-      child: ClipRRect(
-        borderRadius: radius,
-        child: Stack(
+      child: RepaintBoundary(
+        // The hero's `ClipRRect` forces a `saveLayer` (offscreen buffer
+        // composite) on every scroll frame because the hero sits inside the
+        // scrolling CustomScrollView. Wrapping it in a RepaintBoundary
+        // confines that composite to the hero region, so the rest of the
+        // screen paints independently and scrolling stays smooth.
+        child: ClipRRect(
+          borderRadius: radius,
+          child: Stack(
         children: [
           // The prototype's HERO_BG: a lit radial highlight at the top fading
           // into a deep linear gradient, painted as one lacquered surface.
@@ -308,6 +314,7 @@ class ProtoHero extends StatelessWidget {
           ),
         ],
         ),
+      ),
       ),
     );
   }

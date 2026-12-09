@@ -28,7 +28,7 @@ class MedicalTopicScreen extends StatelessWidget {
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) => SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
+            physics: AlwaysScrollableScrollPhysics(parent: ElaraMotion.scroll),
             padding: ElaraSpacing.pageInsets(context, underStatusBar: false),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
