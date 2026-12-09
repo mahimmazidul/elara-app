@@ -507,11 +507,13 @@ class _NavSlot extends StatelessWidget {
       selected: isSelected,
       label: label,
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
+      child: Material(
+        color: const Color(0x00000000),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(30),
 
-        child: Padding(
+          child: Padding(
           padding: const EdgeInsets.symmetric(vertical: ElaraSpacing.sm),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -553,6 +555,7 @@ class _NavSlot extends StatelessWidget {
               ),
             ],
           ),
+        ),
         ),
       ),
     );
