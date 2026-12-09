@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import '../theme/elara_motion.dart';
+import '../theme/elara_theme.dart';
 
 /// The redesign's `AutoHeight`: animates its own height to fit changing
 /// content, so a calendar day-panel or sheet body settles smoothly instead
@@ -403,17 +404,16 @@ class _ScrollRiseState extends State<ScrollRise>
     }
     return NotificationListener<ScrollNotification>(
       onNotification: (note) {
-        if (note is ScrollUpdate) {
+        if (note is ScrollUpdateNotification) {
           final metrics = note.metrics;
           final viewportBottom = metrics.pixels + metrics.viewportDimension;
           final render = context.findRenderObject() as RenderBox?;
           if (render == null) return false;
-          // The child's top in scroll coordinates. `getBoundingBox` gives
-          // the global position; subtract the scroll offset to get the
-          // position within the scroll content.
-          final box = render.getBoundingBox();
-          if (box == null) return false;
-          final childTop = box.top - metrics.pixels;
+          // The child's top in scroll coordinates. `localToGlobal` gives
+          // the global position of the widget's top-left corner; subtract
+          // the scroll offset to get the position within the scroll content.
+          final globalTop = render.localToGlobal(Offset.zero).dy;
+          final childTop = globalTop - metrics.pixels;
           if (childTop <= viewportBottom - widget.offset) {
             _reveal();
           }
