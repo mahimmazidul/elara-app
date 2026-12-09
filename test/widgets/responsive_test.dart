@@ -501,11 +501,11 @@ void main() {
       await tester.pumpAndSettle();
 
       // The same sheet as the calendar's header button and the onboarding
-      // card: one flow, several doors. It used to assert the system dialog's
-      // help text ("Which day did it start?"), but every picker now opens the
-      // app's own ElaraDateSheet, whose header is "Last period start" - the
-      // system dialog is the one that would not take a tap on this phone.
-      expect(find.text('Last period start'), findsOneWidget);
+      // card: one flow, several doors, and the heading is the caller's words.
+      // The log flow asks "Which day did it start?" - the same words the
+      // system dialog used - so the reader sees no copy change, only a picker
+      // that takes a tap.
+      expect(find.text('Which day did it start?'), findsOneWidget);
     });
   });
 }
