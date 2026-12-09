@@ -209,10 +209,22 @@ class _ElaraScreenState extends State<ElaraScreen> {
                       ],
                     ),
                   ),
+                  // The text has to fade with the bar, not just the gradient
+                  // behind it. The gradient's alpha was the only thing
+                  // multiplied by `opacity`, so at scroll 0 the compact title
+                  // was painted at full strength over the page's large title -
+                  // two "Settings" side by side, with a second smaller one on
+                  // every screen that uses this scaffold.
                   child: Center(
                     child: Text(
                       widget.title,
-                      style: type.display(tokens.textPrimary, size: 18),
+                      style: type.display(
+                        // Alpha on the ink rather than an Opacity wrapper:
+                        // this rebuilds on every scroll frame, and an
+                        // `Opacity` would force a saveLayer each time.
+                        tokens.textPrimary.withValues(alpha: opacity),
+                        size: 18,
+                      ),
                     ),
                   ),
                 ),
@@ -225,8 +237,11 @@ class _ElaraScreenState extends State<ElaraScreen> {
                 top: safeTop + 10,
                 child: IgnorePointer(
                   ignoring: opacity < 0.01,
+                  // Same fix as the title above: a hidden control must not
+                  // paint. IgnorePointer only stops taps, so the circle was
+                  // sitting on top of the large title at rest.
                   child: Material(
-                    color: tokens.bgCard.withValues(alpha: 0.8),
+                    color: tokens.bgCard.withValues(alpha: 0.8 * opacity),
                     shape: const CircleBorder(),
                     child: InkWell(
                       customBorder: const CircleBorder(),
@@ -237,7 +252,7 @@ class _ElaraScreenState extends State<ElaraScreen> {
                         child: Icon(
                           ElaraIcons.previous,
                           size: 22,
-                          color: tokens.textPrimary,
+                          color: tokens.textPrimary.withValues(alpha: opacity),
                         ),
                       ),
                     ),
