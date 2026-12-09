@@ -66,6 +66,12 @@ class SettingsProvider extends ChangeNotifier {
 
   String get themeModeKey =>
       _values[SettingsKeys.themeMode] ?? SettingsKeys.defaultThemeMode;
+  bool get privacyCardDismissed =>
+      _values[SettingsKeys.privacyCardDismissed] == 'true';
+
+  Future<bool> dismissPrivacyCard() =>
+      setValue(SettingsKeys.privacyCardDismissed, 'true');
+
   bool get notificationsEnabled => _readBool(
     SettingsKeys.notificationEnabled,
     SettingsKeys.defaultNotificationEnabled,

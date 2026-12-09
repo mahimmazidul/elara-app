@@ -26,6 +26,11 @@ class SettingsKeys {
 
   static const String lastUpdateCheck = 'last_update_check';
 
+  /// Set once the "Stays on this phone" card has been dismissed. The card is a
+  /// one-time orientation, not a status readout, so dismissal is remembered
+  /// rather than reset on the next launch.
+  static const String privacyCardDismissed = 'privacy_card_dismissed';
+
   static const bool defaultNotifyDailyBriefing = true;
   static const bool defaultNotifyPmsWarning = true;
   static const bool defaultNotifyOvulationWindow = true;

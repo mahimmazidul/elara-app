@@ -1,10 +1,25 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:elara_app/providers/update_provider.dart';
 import 'package:elara_app/services/update_service.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+
+/// `path_provider` in a test binary has no plugin behind it, so it would throw
+/// and the update cache would quietly fall back to "no cache" - which is
+/// exactly the behaviour these tests need to observe. Pointing the channel at a
+/// temporary directory makes the real file IO run, so the cache is exercised
+/// rather than skipped.
+void _stubPathProvider(Directory dir) {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(
+        const MethodChannel('plugins.flutter.io/path_provider'),
+        (call) async => dir.path,
+      );
+}
 
 /// Version comparison and the update check.
 ///
@@ -337,10 +352,113 @@ void main() {
       provider.dispose();
     });
   });
+
+  group('update check cache', () {
+    late Directory tmp;
+    late int requests;
+
+    setUp(() async {
+      tmp = await Directory.systemTemp.createTemp('elara_update_cache');
+      _stubPathProvider(tmp);
+      requests = 0;
+    });
+
+    tearDown(() async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            const MethodChannel('plugins.flutter.io/path_provider'),
+            null,
+          );
+      if (tmp.existsSync()) await tmp.delete(recursive: true);
+    });
+
+    String payload() => jsonEncode({
+      'tag_name': 'v1.3.0',
+      'name': '1.3.0',
+      'body': 'Notes',
+      'html_url':
+          'https://github.com/mahimmazidul/elara-app/releases/tag/v1.3.0',
+      'prerelease': false,
+      'published_at': '2026-12-01T00:00:00Z',
+      'assets': <Object>[],
+    });
+
+    test('a second check within the window makes no request', () async {
+      final service = UpdateService(
+        httpClient: MockClient((_) async {
+          requests++;
+          return http.Response(payload(), 200, headers: {'etag': '"abc"'});
+        }),
+      );
+
+      await service.check(installedVersion: '1.2.0+6');
+      await service.check(installedVersion: '1.2.0+6');
+
+      expect(requests, 1, reason: 'the cached answer should be reused');
+    });
+
+    test('sends a User-Agent and a conditional request once stale', () async {
+      final sent = <http.BaseRequest>[];
+      final service = UpdateService(
+        cacheFor: Duration.zero,
+        httpClient: MockClient((request) async {
+          sent.add(request);
+          return http.Response(payload(), 200, headers: {'etag': '"abc"'});
+        }),
+      );
+
+      await service.check(installedVersion: '1.2.0+6');
+      await service.check(installedVersion: '1.2.0+6');
+
+      expect(sent, hasLength(2));
+      expect(sent.first.headers['User-Agent'], contains('Elara-App/'));
+      expect(sent.first.headers.containsKey('If-None-Match'), isFalse);
+      expect(sent.last.headers['If-None-Match'], '"abc"');
+    });
+
+    test('a 304 reuses the cached release', () async {
+      var calls = 0;
+      final service = UpdateService(
+        cacheFor: Duration.zero,
+        httpClient: MockClient((request) async {
+          calls++;
+          if (calls == 1) {
+            return http.Response(payload(), 200, headers: {'etag': '"abc"'});
+          }
+          return http.Response('', 304);
+        }),
+      );
+
+      final first = await service.check(installedVersion: '1.2.0+6');
+      final second = await service.check(installedVersion: '1.2.0+6');
+
+      expect(first, isA<UpdateAvailable>());
+      expect(second, isA<UpdateAvailable>());
+      expect((second as UpdateAvailable).release.version.toString(), '1.3.0');
+    });
+
+    test('a failure is not cached, so the next check retries', () async {
+      var calls = 0;
+      final service = UpdateService(
+        httpClient: MockClient((_) async {
+          calls++;
+          if (calls == 1) return http.Response('{}', 500);
+          return http.Response(payload(), 200);
+        }),
+      );
+
+      final failed = await service.check(installedVersion: '1.2.0+6');
+      final retried = await service.check(installedVersion: '1.2.0+6');
+
+      expect(failed, isA<UpdateFailed>());
+      expect(retried, isA<UpdateAvailable>());
+    });
+  });
 }
 
 /// Stands in for a transport error without depending on dart:io in a test that
 /// must also run in a web-ish host.
+
 class SocketishError implements Exception {
   const SocketishError();
 

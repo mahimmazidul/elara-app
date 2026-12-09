@@ -1,7 +1,7 @@
 name: elara_app
 description: An offline-first cycle companion with local predictions and gentle daily guidance.
 publish_to: "none"
-version: 3.0.11+42
+version: 3.0.11+43
 
 environment:
   sdk: ">=3.10.0 <4.0.0"
@@ -61,6 +61,12 @@ dependencies:
 
   # Launching external URLs from About (GitHub, engine, releases).
   url_launcher: ^6.3.1
+
+  # Application support directory, used to cache the update check between
+  # launches so the GitHub rate limit is not spent on every start. Already in
+  # the lock file as a transitive dependency; declared here because the update
+  # service imports it directly.
+  path_provider: ^2.1.5
 
   # Charts
   fl_chart: ^1.3.0

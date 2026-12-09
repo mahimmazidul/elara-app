@@ -1,6 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
+
 import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
+
+import '../app_info.dart';
 
 class SemanticVersion implements Comparable<SemanticVersion> {
   const SemanticVersion(
@@ -162,14 +167,74 @@ class UpdateFailed extends UpdateResult {
   final bool isOffline;
 }
 
+/// A release payload kept between checks, with the validator that lets the next
+/// request be conditional.
+class _CachedRelease {
+  const _CachedRelease({
+    required this.body,
+    required this.etag,
+    required this.fetchedAt,
+  });
+  final String body;
+  final String? etag;
+  final DateTime fetchedAt;
+
+  bool isFresh(Duration maxAge, DateTime now) =>
+      now.difference(fetchedAt) < maxAge;
+
+  Map<String, Object?> toJson() => {
+    'body': body,
+    'etag': etag,
+    'fetchedAt': fetchedAt.toIso8601String(),
+  };
+
+  static _CachedRelease? tryParse(String raw) {
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) return null;
+      final body = decoded['body'];
+      final fetchedAt = DateTime.tryParse('${decoded['fetchedAt']}');
+      if (body is! String || fetchedAt == null) return null;
+      final etag = decoded['etag'];
+      return _CachedRelease(
+        body: body,
+        etag: etag is String ? etag : null,
+        fetchedAt: fetchedAt,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+}
+
 class UpdateService {
-  UpdateService({http.Client? httpClient, Duration? timeout})
-    : _http = httpClient ?? http.Client(),
-      _ownsClient = httpClient == null,
-      _timeout = timeout ?? const Duration(seconds: 12);
+  UpdateService({
+    http.Client? httpClient,
+    Duration? timeout,
+    this.cacheFor = const Duration(hours: 6),
+  }) : _http = httpClient ?? http.Client(),
+       _ownsClient = httpClient == null,
+       _timeout = timeout ?? const Duration(seconds: 12);
   final http.Client _http;
   final bool _ownsClient;
   final Duration _timeout;
+
+  /// How long a fetched release is reused without asking GitHub again.
+  ///
+  /// An unauthenticated GitHub request is limited to 60 per hour per IP, and a
+  /// check on every Settings visit (or every app start) burns through that on a
+  /// shared connection. The limit is not the app's to raise: a User-Agent header
+  /// does not lift it - only authenticating does, which a distributed client
+  /// cannot do safely. So the fix is to stop making the requests: the answer
+  /// here changes at most when a release is published.
+  final Duration cacheFor;
+
+  /// The last successful payload, plus its ETag. Held in memory and on disk:
+  /// in memory it survives tab switching within a session, on disk it survives
+  /// restarts, which is what actually keeps the request count down.
+  static const String _cacheFileName = 'update_check_cache.json';
+  _CachedRelease? _memory;
+  bool _memoryLoaded = false;
   static const String latestReleaseUrl =
       'https://api.github.com/repos/mahimmazidul/elara-app/releases/latest';
   static const String releasesPageUrl =
@@ -184,12 +249,41 @@ class UpdateService {
       );
     }
     try {
+      final cached = await _loadCache();
+      final now = DateTime.now();
+      // Fresh enough: answer from disk, make no request at all. This is the
+      // case that keeps the app under the rate limit in normal use.
+      if (cached != null && cached.isFresh(cacheFor, now)) {
+        return _interpret(cached.body, installed);
+      }
+
+      // Stale but present: ask conditionally. A 304 does not count against the
+      // hourly limit and carries no body, so a check on a device that already
+      // has an answer costs nothing.
       final response = await _http
           .get(
             Uri.parse(latestReleaseUrl),
-            headers: const {'Accept': 'application/vnd.github+json'},
+            headers: {
+              'Accept': 'application/vnd.github+json',
+              // GitHub requires a User-Agent; dart:io's default
+              // ("Dart/3.x (dart:io)") is accepted but tells them nothing about
+              // the client. Naming the app makes server-side diagnosis possible
+              // and is what their API documentation asks for. It does NOT raise
+              // the limit - only authenticating does.
+              'User-Agent': 'Elara-App/${AppInfo.version}',
+              if (cached?.etag != null) 'If-None-Match': cached!.etag!,
+            },
           )
           .timeout(_timeout);
+
+      if (response.statusCode == 304 && cached != null) {
+        // Unchanged since the cached copy. Refresh the timestamp so the next
+        // window starts from now, and answer from the body we already have.
+        await _saveCache(
+          _CachedRelease(body: cached.body, etag: cached.etag, fetchedAt: now),
+        );
+        return _interpret(cached.body, installed);
+      }
       if (response.statusCode == 404) {
         return const UpdateFailed(
           'No published release was found. This can happen before the first '
@@ -206,42 +300,16 @@ class UpdateService {
           'GitHub answered with status ${response.statusCode}.',
         );
       }
-      final decoded = jsonDecode(response.body);
-      if (decoded is! Map<String, dynamic>) {
-        return const UpdateFailed('The update response was not readable.');
-      }
-      final tag = decoded['tag_name'];
-      if (tag is! String) {
-        return const UpdateFailed('The latest release has no version tag.');
-      }
-      final latest = SemanticVersion.tryParse(tag);
-      if (latest == null) {
-        return UpdateFailed(
-          'The latest release tag "$tag" is not a version number Elara can '
-          'compare.',
-        );
-      }
-      final isPreRelease = decoded['prerelease'] == true;
-      final release = ReleaseInfo(
-        tag: tag,
-        version: latest,
-        name: (decoded['name'] as String?)?.trim().isNotEmpty == true
-            ? decoded['name'] as String
-            : tag,
-        notes: (decoded['body'] as String?)?.trim() ?? '',
-        htmlUrl: (decoded['html_url'] as String?) ?? releasesPageUrl,
-        isPreRelease: isPreRelease,
-        publishedAt: DateTime.tryParse(
-          (decoded['published_at'] as String?) ?? '',
+      // A 200 is the only response worth keeping. Persist before parsing so a
+      // malformed payload is retried next time rather than cached forever.
+      await _saveCache(
+        _CachedRelease(
+          body: response.body,
+          etag: response.headers['etag'],
+          fetchedAt: now,
         ),
-        assets: _parseAssets(decoded['assets']),
       );
-
-      if (isPreRelease) return UpdateCurrent(latest);
-      if (latest > installed) {
-        return UpdateAvailable(release, isNewerThanInstalled: true);
-      }
-      return UpdateCurrent(latest);
+      return _interpret(response.body, installed);
     } on TimeoutException {
       return const UpdateFailed(
         'The update check timed out. Elara works the same offline.',
@@ -255,6 +323,89 @@ class UpdateService {
         isOffline: true,
       );
     }
+  }
+
+  /// Parses a release payload and decides what it means for [installed].
+  ///
+  /// Split out of [check] because the same payload now reaches this point from
+  /// three places - a fresh cache, a 304, and a 200 - and all three must reach
+  /// the same verdict.
+  UpdateResult _interpret(String body, SemanticVersion installed) {
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(body);
+    } on FormatException {
+      return const UpdateFailed('The update response could not be parsed.');
+    }
+    if (decoded is! Map<String, dynamic>) {
+      return const UpdateFailed('The update response was not readable.');
+    }
+    final tag = decoded['tag_name'];
+    if (tag is! String) {
+      return const UpdateFailed('The latest release has no version tag.');
+    }
+    final latest = SemanticVersion.tryParse(tag);
+    if (latest == null) {
+      return UpdateFailed(
+        'The latest release tag "$tag" is not a version number Elara can '
+        'compare.',
+      );
+    }
+    final isPreRelease = decoded['prerelease'] == true;
+    final release = ReleaseInfo(
+      tag: tag,
+      version: latest,
+      name: (decoded['name'] as String?)?.trim().isNotEmpty == true
+          ? decoded['name'] as String
+          : tag,
+      notes: (decoded['body'] as String?)?.trim() ?? '',
+      htmlUrl: (decoded['html_url'] as String?) ?? releasesPageUrl,
+      isPreRelease: isPreRelease,
+      publishedAt: DateTime.tryParse(
+        (decoded['published_at'] as String?) ?? '',
+      ),
+      assets: _parseAssets(decoded['assets']),
+    );
+
+    if (isPreRelease) return UpdateCurrent(latest);
+    if (latest > installed) {
+      return UpdateAvailable(release, isNewerThanInstalled: true);
+    }
+    return UpdateCurrent(latest);
+  }
+
+  // --- Cache -------------------------------------------------------------
+
+  Future<_CachedRelease?> _loadCache() async {
+    if (_memoryLoaded) return _memory;
+    _memoryLoaded = true;
+    try {
+      final file = await _cacheFile();
+      if (file == null || !await file.exists()) return null;
+      _memory = _CachedRelease.tryParse(await file.readAsString());
+      return _memory;
+    } catch (_) {
+      // A missing or unreadable cache is not an error worth surfacing: it only
+      // means this check costs one request.
+      return null;
+    }
+  }
+
+  Future<void> _saveCache(_CachedRelease entry) async {
+    _memory = entry;
+    _memoryLoaded = true;
+    try {
+      final file = await _cacheFile();
+      await file?.writeAsString(jsonEncode(entry.toJson()));
+    } catch (_) {
+      // Storage is a cache, not a requirement. If it fails the next check just
+      // makes a request.
+    }
+  }
+
+  Future<File?> _cacheFile() async {
+    final dir = await getApplicationSupportDirectory();
+    return File('${dir.path}/$_cacheFileName');
   }
 
   static List<ReleaseAsset> _parseAssets(Object? raw) {

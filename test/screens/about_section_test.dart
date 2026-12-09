@@ -129,7 +129,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('offers the author the reader can actually reach', (tester) async {
+  testWidgets('offers the author the reader can actually reach', (
+    tester,
+  ) async {
     await pump(tester);
 
     // The panel used to say "Elara publishes no social accounts", which was a
@@ -288,4 +290,16 @@ void main() {
       });
     }
   }
+
+  testWidgets('the developer name is not cut off at 360dp', (tester) async {
+    // Regression: the value column was `Expanded` with maxLines: 1, so the
+    // longest value in the section - the developer's name - ellipsised
+    // mid-word on a narrow phone while the short ones sat hard against the
+    // right edge with a canyon between label and value.
+    await pump(tester, size: const Size(360, 800));
+
+    final name = tester.widget<Text>(find.text('Md. Mazidul Islam Mahim'));
+    expect(name.overflow, isNot(TextOverflow.ellipsis));
+    expect(name.maxLines, 2);
+  });
 }

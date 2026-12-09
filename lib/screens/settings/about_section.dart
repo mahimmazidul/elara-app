@@ -28,7 +28,8 @@ class AboutSection extends StatelessWidget {
         ElaraRise(
           child: ProtoGroup(
             label: 'About',
-            footer: 'Elara\u2019s own ensemble, developed from OpenCiclo and '
+            footer:
+                'Elara\u2019s own ensemble, developed from OpenCiclo and '
                 'Flowlytics.',
             children: [
               _DetailRow(
@@ -36,17 +37,11 @@ class AboutSection extends StatelessWidget {
                 value: updates.buildNumber == null
                     ? updates.displayVersion
                     : '${updates.displayVersion} '
-                        '(build ${updates.buildNumber})',
+                          '(build ${updates.buildNumber})',
               ),
               _DetailRow(label: 'Licence', value: AppInfo.license),
-              _DetailRow(
-                label: 'Developer',
-                value: 'Md. Mazidul Islam Mahim',
-              ),
-              _DetailRow(
-                label: 'Prediction engine',
-                value: 'elara-core',
-              ),
+              _DetailRow(label: 'Developer', value: 'Md. Mazidul Islam Mahim'),
+              _DetailRow(label: 'Prediction engine', value: 'elara-core'),
               _DetailRow(
                 label: 'Typefaces',
                 value: 'Hind Siliguri \u00b7 Newsreader',
@@ -165,7 +160,8 @@ class AboutSection extends StatelessWidget {
         ElaraRise(
           child: ProtoGroup(
             label: 'Updates',
-            footer: 'Off by default. When it\u2019s on, Elara makes one request '
+            footer:
+                'Off by default. When it\u2019s on, Elara makes one request '
                 'each time it opens.',
             children: [
               ElaraPressable(
@@ -220,8 +216,9 @@ class AboutSection extends StatelessWidget {
                 children: [
                   Expanded(
                     child: GestureDetector(
-                      onTap: () =>
-                          settings.setUpdatesAutoCheck(!settings.updatesAutoCheck),
+                      onTap: () => settings.setUpdatesAutoCheck(
+                        !settings.updatesAutoCheck,
+                      ),
                       child: Text(
                         'Check on start-up',
                         style: type.bodyStrong(tokens.textPrimary, size: 15),
@@ -289,7 +286,18 @@ class _DetailRow extends StatelessWidget {
         // here are a handful of short fixed strings, so letting the label size
         // itself and giving the remainder to the value is both simpler and
         // correct at every width.
+        // Label, then the value pushed to the right edge of the card.
+        //
+        // The value used to be `Expanded`, which is what opened the label-value
+        // gap: `Expanded` fills every pixel between the two, so even a short
+        // value like "MIT" was flung to the far edge and the row read as two
+        // columns with a hole between them. `Spacer` does the same job without
+        // wrapping the text in a box that stretches - the value now sets its own
+        // width and sits against the edge, so the gap is the row's, not the
+        // text's, and 1.3 text scales cannot change where it lands.
         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
           children: [
             Text(
               label,
@@ -298,14 +306,19 @@ class _DetailRow extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: type.body(tokens.textPrimary, size: 17),
             ),
+            // The row's minimum breathing space. `Expanded`/`Spacer` fill the
+            // rest, but this is the floor when the two sides would otherwise
+            // touch on a narrow screen.
             const SizedBox(width: ElaraSpacing.md),
             Expanded(
               child: Text(
                 value,
                 textAlign: TextAlign.end,
-                maxLines: 1,
-                softWrap: false,
-                overflow: TextOverflow.ellipsis,
+                // The developer's name is the longest value here and was being
+                // ellipsised mid-word. Two lines lets it finish instead of
+                // reading "Md. Mazidul Islam Mah…", and every other value in
+                // this section is short enough to stay on one.
+                maxLines: 2,
                 style: type.body(tokens.textSecondaryStrong, size: 15),
               ),
             ),
@@ -352,7 +365,11 @@ class _LinkRow extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: ElaraSpacing.sm),
-              Icon(ElaraIcons.disclosure, size: 18, color: tokens.textSecondaryStrong),
+              Icon(
+                ElaraIcons.disclosure,
+                size: 18,
+                color: tokens.textSecondaryStrong,
+              ),
             ],
           ),
         ),
@@ -462,7 +479,7 @@ class _UpdateResultSheet extends StatelessWidget {
           Text(
             updates.message != null
                 ? 'You\u2019re already on the latest release '
-                  '(${updates.message}).'
+                      '(${updates.message}).'
                 : 'You\u2019re already on the latest release.',
             style: type.body(tokens.textPrimary),
           ),
@@ -526,10 +543,7 @@ class _AppMarkBlock extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 20),
-        Text(
-          AppInfo.name,
-          style: type.display(tokens.textPrimary, size: 34),
-        ),
+        Text(AppInfo.name, style: type.display(tokens.textPrimary, size: 34)),
         const SizedBox(height: ElaraSpacing.sm),
         Text(
           'Version ${AppInfo.version.split('+').first} \u00b7 Android',

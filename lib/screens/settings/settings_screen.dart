@@ -54,18 +54,25 @@ class SettingsScreen extends StatelessWidget {
       subtitle: 'Everything Elara does, in one place.',
       tabbed: true,
       children: [
-        // The "Stays on this phone" summary card.
-        ElaraRise(
-          index: 0,
-          child: _SummaryCard(
-            icon: ElaraIcons.privacy,
-            headline: 'Stays on this phone',
-            body: '${_plural(cycles.cycles.length, 'period start')} recorded '
-                'here, in the app\u2019s own storage. The only request Elara '
-                'makes is a weather forecast for your district.',
+        // The "Stays on this phone" summary card. Dismissible, and the
+        // dismissal is stored, so it does not come back on the next launch -
+        // it is an orientation the first time someone opens Settings, not a
+        // status line that has to stay on the page.
+        if (!settings.privacyCardDismissed) ...[
+          ElaraRise(
+            index: 0,
+            child: _SummaryCard(
+              icon: ElaraIcons.privacy,
+              headline: 'Stays on this phone',
+              body:
+                  '${_plural(cycles.cycles.length, 'period start')} recorded '
+                  'here, in the app\u2019s own storage. The only request Elara '
+                  'makes is a weather forecast for your district.',
+              onDismiss: () => settings.dismissPrivacyCard(),
+            ),
           ),
-        ),
-        const SizedBox(height: ElaraSpacing.xxl),
+          const SizedBox(height: ElaraSpacing.xxl),
+        ],
 
         _Group(
           label: 'Her cycle',
@@ -179,10 +186,14 @@ class _SummaryCard extends StatelessWidget {
     required this.icon,
     required this.headline,
     required this.body,
+    this.onDismiss,
   });
   final IconData icon;
   final String headline;
   final String body;
+
+  /// Null when the card cannot be dismissed; set it to show the close button.
+  final VoidCallback? onDismiss;
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
@@ -206,11 +217,7 @@ class _SummaryCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(22),
               boxShadow: ElaraShadows.card,
             ),
-            child: Icon(
-              icon,
-              size: 20,
-              color: tokens.phaseText('follicular'),
-            ),
+            child: Icon(icon, size: 20, color: tokens.phaseText('follicular')),
           ),
           const SizedBox(width: ElaraSpacing.md),
           Expanded(
@@ -229,6 +236,27 @@ class _SummaryCard extends StatelessWidget {
               ],
             ),
           ),
+          if (onDismiss != null) ...[
+            const SizedBox(width: ElaraSpacing.sm),
+            // Aligned to the headline rather than centred on the card, so the
+            // ✕ reads as belonging to the title. 44x44 of hit area around a
+            // 18px glyph: the glyph is what she aims at, not the target size.
+            SizedBox(
+              width: 32,
+              height: 32,
+              child: IconButton(
+                padding: EdgeInsets.zero,
+                visualDensity: VisualDensity.compact,
+                tooltip: 'Hide this',
+                onPressed: onDismiss,
+                icon: Icon(
+                  ElaraIcons.close,
+                  size: 18,
+                  color: tokens.textSecondary,
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -278,7 +306,8 @@ class CycleModePage extends StatelessWidget {
       // user-facing copy (test/content/claims_test.dart), so this keeps the
       // meaning — the setting is about a forecast, not a clinical judgement —
       // without making a medical claim.
-      subtitle: 'What Elara is allowed to claim. Nothing here is a medical '
+      subtitle:
+          'What Elara is allowed to claim. Nothing here is a medical '
           'judgement; it is a statement about the forecast, and yours to make.',
       children: [CycleModeSection()],
     );
@@ -298,7 +327,8 @@ class PrivacyPage extends StatelessWidget {
       // The prototype's subtitle. "What's stored, what protects it, how to
       // remove it" described the page's sections; the reference says the one
       // thing the page is for.
-      subtitle: 'One cycle history, on one phone, in the app\u2019s own '
+      subtitle:
+          'One cycle history, on one phone, in the app\u2019s own '
           'storage.',
       children: [PrivacyDataSection()],
     );

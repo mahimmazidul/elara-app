@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import '../../data/phase_uncertainty.dart';
 import '../../models/elara_result.dart';
 import '../../providers/climate_provider.dart';
 import '../../providers/cycle_provider.dart';
@@ -183,10 +184,9 @@ class _NeedsMoreHistory extends StatelessWidget {
                 ],
                 const SizedBox(height: ElaraSpacing.md),
                 TextButton.icon(
-                  onPressed: () =>
-                      Navigator.of(context).push(
-                        PartnerGuideScreen.route(context),
-                      ),
+                  onPressed: () => Navigator.of(
+                    context,
+                  ).push(PartnerGuideScreen.route(context)),
                   icon: const Icon(ElaraIcons.care),
                   label: const Text('Read the phase guide'),
                 ),
@@ -415,6 +415,10 @@ class _TodayContent extends StatelessWidget {
         // dark mode with the surrounding page turned dark around it.
         final tokens = context.elara;
         final type = context.type;
+        // Null when the phase key is unknown (a paused or unset cycle), in
+        // which case the sheet keeps its generic explanation rather than
+        // stating something it cannot back up.
+        final uncertainty = PhaseUncertainty.forPhase(phaseKey);
         // Bounded, for the same reason as the Ways sheet: with
         // `isScrollControlled` and a min-height column the sheet grew past the
         // bottom of the phone and the explanation was cut off mid-sentence
@@ -424,111 +428,155 @@ class _TodayContent extends StatelessWidget {
             maxHeight: MediaQuery.sizeOf(context).height * 0.92,
           ),
           child: Container(
-          decoration: BoxDecoration(
-            // Themed, not hardcoded cream. See log_sheet.dart.
-            color: tokens.bgCard,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(34)),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const SizedBox(height: ElaraSpacing.sm),
-              Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: tokens.textSecondaryStrong.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(2),
+            decoration: BoxDecoration(
+              // Themed, not hardcoded cream. See log_sheet.dart.
+              color: tokens.bgCard,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(34)),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SizedBox(height: ElaraSpacing.sm),
+                Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: tokens.textSecondaryStrong.withValues(alpha: 0.2),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
-              ),
-              const SizedBox(height: ElaraSpacing.md),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: ElaraSpacing.xl),
-                child: Text(
-                  'How sure is this?',
-                  style: type.displayHeading(tokens.textPrimary),
+                const SizedBox(height: ElaraSpacing.md),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: ElaraSpacing.xl,
+                  ),
+                  child: Text(
+                    'How sure is this?',
+                    style: type.displayHeading(tokens.textPrimary),
+                  ),
                 ),
-              ),
-              const SizedBox(height: ElaraSpacing.xs),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: ElaraSpacing.xl,
-                  vertical: ElaraSpacing.sm,
+                const SizedBox(height: ElaraSpacing.xs),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: ElaraSpacing.xl,
+                    vertical: ElaraSpacing.sm,
+                  ),
+                  child: Text(
+                    'What the estimate rests on, and what it does not claim.',
+                    style: type.caption(tokens.textSecondaryStrong),
+                  ),
                 ),
-                child: Text(
-                  'What the estimate rests on, and what it does not claim.',
-                  style: type.caption(tokens.textSecondaryStrong),
-                ),
-              ),
-              const SizedBox(height: ElaraSpacing.md),
-              // Flexible is the load-bearing part. As a plain child of a
-              // min-size Column the scroll view was handed *unbounded* height,
-              // so it sized itself to its content and had nothing to scroll:
-              // the explanation ran past the bottom of the sheet and the rest
-              // was unreachable. Flexible bounds it to the space the header
-              // leaves, which is what makes the body scroll.
-              Flexible(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(
-                  ElaraSpacing.xl,
-                  0,
-                  ElaraSpacing.xl,
-                  ElaraSpacing.xl,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: tokens.bgCard,
-                        borderRadius: BorderRadius.circular(ElaraRadii.card),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          ElaraOverline('Next period'),
-                          const SizedBox(height: ElaraSpacing.sm),
-                          Text(
-                            '${formatShortDate(window.start)} to '
-                            '${formatShortDate(window.end)}',
-                            style: type.displayNumber(
-                              tokens.textPrimary,
-                              size: 28,
+                const SizedBox(height: ElaraSpacing.md),
+                // Flexible is the load-bearing part. As a plain child of a
+                // min-size Column the scroll view was handed *unbounded* height,
+                // so it sized itself to its content and had nothing to scroll:
+                // the explanation ran past the bottom of the sheet and the rest
+                // was unreachable. Flexible bounds it to the space the header
+                // leaves, which is what makes the body scroll.
+                Flexible(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(
+                      ElaraSpacing.xl,
+                      0,
+                      ElaraSpacing.xl,
+                      ElaraSpacing.xl,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(20),
+                          decoration: BoxDecoration(
+                            color: tokens.bgCard,
+                            borderRadius: BorderRadius.circular(
+                              ElaraRadii.card,
                             ),
                           ),
-                          const SizedBox(height: ElaraSpacing.xs),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              ElaraOverline('Next period'),
+                              const SizedBox(height: ElaraSpacing.sm),
+                              Text(
+                                '${formatShortDate(window.start)} to '
+                                '${formatShortDate(window.end)}',
+                                style: type.displayNumber(
+                                  tokens.textPrimary,
+                                  size: 28,
+                                ),
+                              ),
+                              const SizedBox(height: ElaraSpacing.xs),
+                              Text(
+                                'Centred on ${formatShortDate(result.nextPeriodDate)}. '
+                                'A steady history gives a day or two either side; '
+                                'an irregular one gives a week.',
+                                style: type.caption(tokens.textSecondaryStrong),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: ElaraSpacing.lg),
+                        // Phase-specific, at the user's explicit direction: this is
+                        // content about *this* phase's uncertainty, not an excerpt
+                        // of the phase guide. The two stay separate - the guide is
+                        // advice, this is the evidence behind the label above.
+                        if (uncertainty != null) ...[
+                          ElaraOverline('How firm this $phaseLabel day is'),
+                          const SizedBox(height: ElaraSpacing.sm),
                           Text(
-                            'Centred on ${formatShortDate(result.nextPeriodDate)}. '
-                            'A steady history gives a day or two either side; '
-                            'an irregular one gives a week.',
+                            uncertainty.headline,
+                            style: type.headline(tokens.textPrimary, size: 17),
+                          ),
+                          const SizedBox(height: ElaraSpacing.sm),
+                          Text(
+                            uncertainty.detail,
                             style: type.caption(tokens.textSecondaryStrong),
                           ),
+                          const SizedBox(height: ElaraSpacing.md),
+                          // What would narrow it. Boxed, because it is the one
+                          // part of this sheet that is actionable rather than
+                          // explanatory, and it was being read as another
+                          // paragraph of caveat when left in the flow.
+                          Container(
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              // A wash of the divider colour: darker than the sheet
+                              // in light mode, lighter in dark, without needing a
+                              // second token that would have to be kept in step
+                              // with both palettes.
+                              color: tokens.divider.withValues(alpha: 0.35),
+                              borderRadius: BorderRadius.circular(
+                                ElaraRadii.card,
+                              ),
+                            ),
+                            child: Text(
+                              uncertainty.sharpen,
+                              style: type.caption(tokens.textSecondaryStrong),
+                            ),
+                          ),
+                          const SizedBox(height: ElaraSpacing.lg),
                         ],
-                      ),
+                        Text(
+                          'The phase ($phaseLabel) is worked out from the '
+                          'recorded starts. Three estimators run on those dates and '
+                          'agree on a cycle length of ${result.cycleLength} days. '
+                          'Where they disagree, the window widens instead of hiding '
+                          'it.',
+                          style: type.caption(tokens.textSecondaryStrong),
+                        ),
+                        const SizedBox(height: ElaraSpacing.sm),
+                        Text(
+                          'The score of ${(result.confidence * 100).round()}% is a '
+                          'heuristic, not a probability. A calendar cannot confirm '
+                          'ovulation, and no day is made safe by it.',
+                          style: type.caption(tokens.textSecondaryStrong),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: ElaraSpacing.lg),
-                    Text(
-                      'The phase ($phaseLabel) is worked out from the '
-                      'recorded starts. Three estimators run on those dates and '
-                      'agree on a cycle length of ${result.cycleLength} days. '
-                      'Where they disagree, the window widens instead of hiding '
-                      'it.',
-                      style: type.caption(tokens.textSecondaryStrong),
-                    ),
-                    const SizedBox(height: ElaraSpacing.sm),
-                    Text(
-                      'The score of ${(result.confidence * 100).round()}% is a '
-                      'heuristic, not a probability. A calendar cannot confirm '
-                      'ovulation, and no day is made safe by it.',
-                      style: type.caption(tokens.textSecondaryStrong),
-                    ),
-                  ],
+                  ),
                 ),
-              ),
-              ),
-            ],
-          ),
+              ],
+            ),
           ),
         );
       },
