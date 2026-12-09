@@ -571,6 +571,37 @@ void main() {
     await capture(tester, 'how-sure');
   });
 
+  /// The same sheet in dark. It only existed in light, which is why the sheet
+  /// being cream-on-cream in dark mode survived three rounds of screenshots:
+  /// the capture that would have shown it was never taken.
+  testWidgets('screenshots how sure sheet dark', (tester) async {
+    addTearDown(tester.view.reset);
+    setViewport(tester, _logicalSize);
+
+    await tester.runAsync(seed);
+    final graph = await buildGraph(tester);
+    await pumpApp(tester, graph, dark: true);
+
+    await tester.tap(find.byKey(const Key('hero-how-sure')));
+    await settle(tester);
+    await capture(tester, 'how-sure-dark');
+  });
+
+  /// And the Ways sheet in dark, for the same reason: it was the other sheet
+  /// that forced a light palette onto a themed surface.
+  testWidgets('screenshots ways sheet dark', (tester) async {
+    addTearDown(tester.view.reset);
+    setViewport(tester, _logicalSize);
+
+    await tester.runAsync(seed);
+    final graph = await buildGraph(tester);
+    await pumpApp(tester, graph, dark: true);
+
+    await tester.tap(find.text('See all').first);
+    await settle(tester);
+    await capture(tester, 'ways-sheet-dark');
+  });
+
   /// The date sheet, in the state it is opened in: today selected, this month
   /// on screen, the rest of the month behind it. This is the screen the bug
   /// report was about ("today is 8 December, touch 2 December"), so it has a
