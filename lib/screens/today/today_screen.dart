@@ -222,8 +222,13 @@ class _TodayContent extends StatelessWidget {
             automaticallyImplyLeading: false,
             elevation: 0,
             toolbarHeight: 64,
-            backgroundColor: tokens.bgPrimary,
+            // Transparent, as asked: no filled bar and no rule. The title
+            // rides over the content once it collapses. `scrolledUnder
+            // elevation` has to be zero too, or Material paints its own tint
+            // on top and the bar reappears in all but name.
+            backgroundColor: Colors.transparent,
             surfaceTintColor: Colors.transparent,
+            scrolledUnderElevation: 0,
             flexibleSpace: FlexibleSpaceBar(
               // The redesign's Screen: a large display title that collapses
               // into a compact bar on scroll. Parallax collapse is the
@@ -275,6 +280,13 @@ class _TodayContent extends StatelessWidget {
               // Build every section eagerly so finders and tests see the
               // full tree, not just what is on screen. The redesign's
               // space-y-11: 44px between top-level sections.
+              //
+              // The 36 here is the redesign's `pt-[36px]` for the first line
+              // under the title bar. The SliverAppBar above already reserves
+              // its own 156, and `underStatusBar: false` means this padding is
+              // not adding the inset a second time either. Without this the app
+              // bar's blank toolbar band ran straight into the hero, and the
+              // "gap from the notification bar" was the bar itself.
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
