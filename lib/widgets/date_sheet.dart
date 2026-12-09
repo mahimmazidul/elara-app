@@ -322,15 +322,24 @@ class _ElaraDateSheetState extends State<ElaraDateSheet> {
       // looks tappable is exactly the "it does nothing" feeling this sheet
       // exists to remove — so those days are drawn muted and take no tap.
       //
-      // The tap pops the date directly, with no `setState` wrapper. Wrapping
-      // `pop` in `setState` schedules a rebuild that races the route close
-      // and drops the return value, so the caller's `await` resolves `null`
-      // and the previously chosen date sticks. The confirm button and quick
-      // chips pop without `setState` and work; the cell must match.
+      // `onPick` fires on `onTapDown`, not inside `onTap`. The sheet sits
+      // inside a `DraggableScrollableSheet` (isScrollControlled: true), and
+      // on a real phone the finger's micro-movement on a tap can let the
+      // drag gesture win the race — `onTap` never fires, the sheet is
+      // dismissed by drag with `null`, and the chosen day is silently lost.
+      // Reporting the tap on pointer-down means the choice is captured
+      // before the drag can dismiss the sheet, so `picked ?? tapped` in the
+      // caller still resolves to the day the user touched.
+      //
+      // `pop` stays in `onTap` (a clean tap-up) and runs without a
+      // `setState` wrapper: wrapping `pop` in `setState` schedules a
+      // rebuild that races the route close and drops the return value.
+      onTapDown: (_) {
+        if (!isFuture) widget.onPick?.call(date);
+      },
       onTap: isFuture
           ? null
           : () {
-              widget.onPick?.call(date);
               Navigator.of(context).pop(date);
             },
       behavior: HitTestBehavior.opaque,
@@ -383,8 +392,8 @@ class _ElaraDateSheetState extends State<ElaraDateSheet> {
         children: [
           for (final (label, date) in quick)
             GestureDetector(
+              onTapDown: (_) => widget.onPick?.call(date),
               onTap: () {
-                widget.onPick?.call(date);
                 Navigator.of(context).pop(date);
               },
               // No `alignment` on the Container: a non-null alignment makes
