@@ -152,7 +152,9 @@ class CycleProvider extends ChangeNotifier {
         ? -1
         : _cycles.indexWhere((e) => e.id == entry.id);
     if (index < 0) {
-      index = _cycles.indexWhere((e) => e.startDate == entry.startDate);
+      index = _cycles.indexWhere(
+        (e) => isSameDay(e.startDate, entry.startDate),
+      );
     }
     final next = [..._cycles];
     if (index >= 0) {
@@ -235,7 +237,12 @@ class CycleProvider extends ChangeNotifier {
   CycleEntry? entryOn(DateTime date) {
     final day = dateOnly(date);
     for (final cycle in _cycles) {
-      if (cycle.startDate == day) return cycle;
+      // `isSameDay`, not `==`. `DateTime.==` compares the instant to the
+      // microsecond, so a start carrying any time component - which a restored
+      // row or an older insert can - never matched the midnight the calendar
+      // passes in. The lookup returned null, every caller did
+      // `if (entry == null) return;`, and Remove/Move silently did nothing.
+      if (isSameDay(cycle.startDate, day)) return cycle;
     }
     return null;
   }

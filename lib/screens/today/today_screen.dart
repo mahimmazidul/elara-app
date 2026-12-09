@@ -369,8 +369,9 @@ class _TodayContent extends StatelessWidget {
             maxHeight: MediaQuery.sizeOf(context).height * 0.92,
           ),
           child: Container(
-          decoration: const BoxDecoration(
-            color: Color(0xFFFFFEFB),
+          decoration: BoxDecoration(
+            // Themed, not hardcoded cream. See log_sheet.dart.
+            color: tokens.bgCard,
             borderRadius: BorderRadius.vertical(top: Radius.circular(34)),
           ),
           child: Column(

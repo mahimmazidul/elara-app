@@ -337,14 +337,13 @@ class _WaysSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Light palette on purpose: the sheet is cream paper whatever the app
-    // theme is, so theme ink (near-white in dark mode) made every heading
-    // here look washed out against it.
-    final tokens = ElaraTokens(
-      palette: ElaraPalette.light,
-      typography: context.type,
-      isDark: false,
-    );
+    // The sheet follows the app theme, like the redesign's Sheet (`bg-card`).
+    // It used to force `ElaraPalette.light` so its ink matched a hardcoded
+    // cream surface - which is why in LIGHT mode the heading came out near
+    // black on cream and in DARK mode the body text came out pale on cream.
+    // Both halves were wrong; the surface and the ink now come from the same
+    // palette, so they cannot disagree again.
+    final tokens = context.elara;
     final type = context.type;
     final isCycle = ElaraTheme.isCyclePhase(phaseKey);
     final phaseLabel = isCycle ? phaseLabelForKey(phaseKey) : null;
@@ -362,8 +361,12 @@ class _WaysSheet extends StatelessWidget {
         maxHeight: MediaQuery.sizeOf(context).height * 0.92,
       ),
       child: Container(
-        decoration: const BoxDecoration(
-          color: Color(0xFFFFFEFB),
+        decoration: BoxDecoration(
+          // The sheet surface follows the theme, as the redesign's Sheet does
+          // with `bg-card`. It used to be a hardcoded cream: the text used
+          // theme colours, so in dark mode the result was near-white text on
+          // white paper - the "why is this like this in darkmode" report.
+          color: tokens.bgCard,
           borderRadius: BorderRadius.vertical(top: Radius.circular(34)),
         ),
         child: Column(
@@ -481,14 +484,10 @@ class _SheetItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Paper, not theme: these sit inside the cream sheet, and in dark mode
-    // the theme ink is near-white on cream, so every heading and
-    // title in here came out washed out.
-    final tokens = ElaraTokens(
-      palette: ElaraPalette.light,
-      typography: context.type,
-      isDark: false,
-    );
+    // Same palette as the sheet this sits inside. Forcing the light palette
+    // here made the inner rows disagree with the surface the moment the
+    // surface became themed.
+    final tokens = context.elara;
     final type = context.type;
     final known = suggestion.basis.isKnown;
     final isPhase = suggestion.basis == CareBasis.phase;
@@ -551,14 +550,10 @@ class _GeneralItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Paper, not theme: these sit inside the cream sheet, and in dark mode
-    // the theme ink is near-white on cream, so every heading and
-    // title in here came out washed out.
-    final tokens = ElaraTokens(
-      palette: ElaraPalette.light,
-      typography: context.type,
-      isDark: false,
-    );
+    // Same palette as the sheet this sits inside. Forcing the light palette
+    // here made the inner rows disagree with the surface the moment the
+    // surface became themed.
+    final tokens = context.elara;
     final type = context.type;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

@@ -179,12 +179,22 @@ class _ElaraScreenState extends State<ElaraScreen> {
                     ElaraSpacing.lg,
                     ElaraSpacing.md,
                   ),
+                  // No surface and no rule: the title floats over the content
+                  // as it scrolls under it. The 94%-opaque fill was a bar in
+                  // all but name ("not a transparent bar, but a line running
+                  // the UI" was the report), and the bottom border drew a
+                  // hairline straight across the page once the title had
+                  // scrolled away. It is a shadow instead - it reads only where
+                  // there is something behind it to darken, and it leaves no
+                  // edge of its own.
                   decoration: BoxDecoration(
-                    color: tokens.bgPrimary.withValues(alpha: 0.94 * opacity),
-                    border: Border(
-                      bottom: BorderSide(
-                        color: tokens.divider.withValues(alpha: opacity),
-                      ),
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        tokens.bgPrimary.withValues(alpha: 0.92 * opacity),
+                        tokens.bgPrimary.withValues(alpha: 0.0),
+                      ],
                     ),
                   ),
                   child: Center(

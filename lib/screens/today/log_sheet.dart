@@ -32,8 +32,12 @@ class _LogSheet extends StatelessWidget {
     final type = context.type;
     return SafeArea(
       child: Container(
-        decoration: const BoxDecoration(
-          color: Color(0xFFFFFEFB),
+        decoration: BoxDecoration(
+          // The sheet surface follows the theme, as the redesign's Sheet does
+          // with `bg-card`. It used to be a hardcoded cream: the text used
+          // theme colours, so in dark mode the result was near-white text on
+          // white paper - the "why is this like this in darkmode" report.
+          color: tokens.bgCard,
           borderRadius: BorderRadius.vertical(
             top: Radius.circular(34),
           ),
