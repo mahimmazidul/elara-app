@@ -27,6 +27,10 @@ void _stubPathProvider(Directory dir) {
 /// newer build, so it is tested against the cases a string compare gets wrong:
 /// `1.10.0` against `1.9.0`, and a pre-release against its release.
 void main() {
+  // The cache tests mock `path_provider`'s method channel, which needs the test
+  // binding to exist before any channel call is intercepted.
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   group('semantic versions', () {
     SemanticVersion v(String raw) {
       final parsed = SemanticVersion.tryParse(raw);
@@ -248,8 +252,12 @@ void main() {
       expect(captured.url.toString(), UpdateService.latestReleaseUrl);
       expect(captured.url.query, isEmpty);
       expect(captured.url.pathSegments.last, 'latest');
-      // Accept is the only header: no user agent naming a device, no token.
-      expect(captured.headers.keys, ['Accept']);
+      // Accept and a User-Agent that names the app and nothing about her: no
+      // device identifier, no install id, no token. GitHub's API documentation
+      // asks for a UA, and it is the app's name rather than the phone's.
+      expect(captured.headers.keys, ['Accept', 'User-Agent']);
+      expect(captured.headers['User-Agent'], startsWith('Elara-App/'));
+      expect(captured.headers['User-Agent'], isNot(contains('Android')));
       expect(captured.body, isEmpty);
     });
   });
