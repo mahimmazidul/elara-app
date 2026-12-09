@@ -471,39 +471,32 @@ class _ScrollFadeState extends State<ScrollFade> {
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final bg = widget.backgroundColor ?? tokens.bgPrimary;
-    return NotificationListener<ScrollNotification>(
-      onNotification: (note) {
-        // A rebuild is triggered by the AnimatedBuilder reading the
-        // controller; the notification itself is not consumed.
-        return false;
+    // `PrimaryScrollController.maybeOf` returns null when there is no
+    // scrollable in the tree (widget tests, non-scrolling contexts). In that
+    // case there is nothing to fade against, so render the child directly.
+    final controller = PrimaryScrollController.maybeOf(context);
+    if (controller == null) {
+      return widget.child;
+    }
+    return AnimatedBuilder(
+      animation: controller,
+      builder: (context, child) {
+        final offset = controller.hasClients
+            ? controller.offset.toDouble()
+            : 0.0;
+        final t =
+            ((offset - widget.fadeStart) / (widget.fadeEnd - widget.fadeStart))
+                .clamp(0.0, 1.0);
+        final alpha = 1 - t;
+        if (ElaraMotion.reduceMotion(context) || alpha >= 1) {
+          return child!;
+        }
+        return ColoredBox(
+          color: bg.withValues(alpha: alpha),
+          child: child,
+        );
       },
-      child: AnimatedBuilder(
-        animation: _scrollController(context),
-        builder: (context, child) {
-          final offset = _scrollController(context).hasClients
-              ? _scrollController(context).offset.toDouble()
-              : 0.0;
-          final t =
-              ((offset - widget.fadeStart) / (widget.fadeEnd - widget.fadeStart))
-                  .clamp(0.0, 1.0);
-          final alpha = 1 - t;
-          if (ElaraMotion.reduceMotion(context) || alpha >= 1) {
-            return child!;
-          }
-          return ColoredBox(
-            color: bg.withValues(alpha: alpha),
-            child: child,
-          );
-        },
-        child: widget.child,
-      ),
+      child: widget.child,
     );
-  }
-
-  /// The nearest ScrollController from the widget tree. The Today screen's
-  /// CustomScrollView owns one; this finds it without the screen needing to
-  /// pass it in.
-  ScrollController _scrollController(BuildContext context) {
-    return PrimaryScrollController.of(context);
   }
 }
