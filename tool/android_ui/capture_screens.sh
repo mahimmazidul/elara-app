@@ -309,11 +309,18 @@ ensure_foreground() {
 # What the app does publish is each slot's own accessibility node: the tab's
 # name, with selected="true" on the current one. That is the same fact read from
 # the shape the app actually has.
+#
+# Flutter's Semantics(label:) exposes the label as the node's `text` attribute,
+# not `content-desc`. The earlier check grepped for content-desc alone, so every
+# verification failed even after a successful tap: the label was found and tapped
+# (find_bounds matches text), then tab_is_selected came back false, the script
+# fell through to the position fallback, and the tab never registered. Matching
+# `text` catches the node the app actually publishes.
 tab_is_selected() {
   local label="$1"
   dump_ui || return 1
   grep -oE '<node [^>]*>' "$UI_DUMP" \
-    | grep -F "content-desc=\"$label\"" \
+    | grep -E "(text|content-desc)=\"$label\"" \
     | grep -q 'selected="true"'
 }
 
