@@ -464,8 +464,8 @@ Future<DateTime?> showElaraDateSheet(
       initial: start,
       latest: ceiling,
       earliest: floor,
-      onPick: (date) => tapped = dateOnly(date),
       helpText: helpText,
+      onPick: (date) => tapped = dateOnly(date),
     ),
   );
   return dateOnly(picked ?? tapped);

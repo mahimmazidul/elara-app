@@ -500,11 +500,12 @@ void main() {
       await tester.tap(find.text('A period start'));
       await tester.pumpAndSettle();
 
-      // The same help text as the calendar's header button: one flow, two doors.
-      // A sheet that opened a second, subtly different date entry would pass a
-      // "the sheet opened" test and still be the bug this change was meant to
-      // remove.
-      expect(find.text('Which day did it start?'), findsOneWidget);
+      // The same sheet as the calendar's header button and the onboarding
+      // card: one flow, several doors. It used to assert the system dialog's
+      // help text ("Which day did it start?"), but every picker now opens the
+      // app's own ElaraDateSheet, whose header is "Last period start" - the
+      // system dialog is the one that would not take a tap on this phone.
+      expect(find.text('Last period start'), findsOneWidget);
     });
   });
 }

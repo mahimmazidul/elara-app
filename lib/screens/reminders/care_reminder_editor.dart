@@ -76,6 +76,8 @@ class _CareReminderEditorState extends State<CareReminderEditor> {
       initial: _date,
       latest: today.add(const Duration(days: 365)),
       earliest: today.subtract(const Duration(days: 60)),
+      // Same sheet, different question: this is not a period start.
+      helpText: 'Which day?',
     );
     if (picked != null) setState(() => _date = dateOnly(picked));
   }

@@ -95,6 +95,8 @@ class _SymptomEditorState extends State<SymptomEditor> {
       initial: _date,
       latest: today,
       earliest: today.subtract(const Duration(days: 365)),
+      // Same sheet, different question: this is not a period start.
+      helpText: 'Which day?',
     );
     if (picked != null) setState(() => _date = dateOnly(picked));
   }
