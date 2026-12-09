@@ -242,11 +242,11 @@ class _WayCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-            Row(
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
+          Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
                 decoration: BoxDecoration(
                   color: known ? tint.withValues(alpha: 0.18) : null,
                   borderRadius: BorderRadius.circular(20),
@@ -277,23 +277,29 @@ class _WayCard extends StatelessWidget {
           Text(
             suggestion.title,
             style: type.displayHeading(tokens.textPrimary, size: 25),
-            // "A square of dark chocolate and so..." was the report: the box
-            // must not cut the text. The title wraps to as many lines as it
-            // needs and the row's height grew to match.
-
+            // maxLines 2: at 2.0x text scale the title alone could take
+            // several lines and push the body and footer out of the
+            // 284px card. Two lines keeps the card compact.
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
           ),
           const SizedBox(height: ElaraSpacing.xs),
-          // Flexible, not Spacer + fixed text: the card is a narrower 84% of
-          // the row now, so the body wraps to an extra line or two on a small
-          // screen and the fixed stack overflowed the row's height by a few
-          // pixels. The body gives instead, and still ellipsizes at 3 lines.
-          Flexible(
+          // Expanded, not Flexible: at 2.0x text scale the title, body and
+          // footer together exceed the 284px card height. Expanded gives
+          // the body whatever space is left after the other children, so
+          // it shrinks and ellipsizes instead of pushing the footer out
+          // of the card and overflowing the bottom.
+          Expanded(
             child: Text(
-              // No maxLines and no ellipsis: the card is the one place the
-              // copy has to be readable in full. The row's height now scales
-              // with the text scale, so there is room for it.
+              // maxLines 2 with ellipsis: at 2.0x text scale the title,
+              // body and footer together exceed the 284px card height.
+              // Expanded gives the body whatever space is left after the
+              // other children, and maxLines keeps it from pushing the
+              // footer out of the card and overflowing the bottom.
               suggestion.body,
               style: type.caption(tokens.textSecondaryStrong, size: 13.5),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
           Container(
