@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../data/phase_uncertainty.dart';
@@ -256,12 +258,17 @@ class _TodayContent extends StatelessWidget {
             // title block is the only way for the number to be the content and
             // nothing else, and it holds at every text scale because the block
             // is measured after the scale is applied.
-            expandedHeight: 56 + _titleBlockHeight(context),
+            // Not `56 +` anything: the 56 was a collapsed-toolbar allowance
+            // left over from when the bar had a fill, and it read as a band of
+            // empty bar above the date. The title block is the height, full
+            // stop, so the date starts at the very top edge.
+            expandedHeight: math.max(56, _titleBlockHeight(context)),
             automaticallyImplyLeading: false,
             elevation: 0,
-            // The collapsed strip: one line of serif, no padding above it
-            // beyond what the bar itself needs to centre the text.
-            toolbarHeight: 56,
+            // The collapsed strip. Kept below the expanded height always (the
+            // assert in SliverAppBar) and no taller than the title needs, so
+            // collapsing does not reserve more room than the text uses.
+            toolbarHeight: math.min(44, _titleBlockHeight(context)),
             // Transparent, as asked: no filled bar and no rule. The title
             // rides over the content once it collapses. `scrolledUnder
             // elevation` has to be zero too, or Material paints its own tint
