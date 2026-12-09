@@ -327,7 +327,12 @@ class _TodayContent extends StatelessWidget {
             // title block, so this is the only gap on the page.
             padding: ElaraSpacing.pageInsets(
               context,
-              top: 36,
+              // Was 36. That was chosen back when the app bar still reserved
+               // its own band, so 36 sat *inside* a 156-tall bar and looked
+              // right. With the bar now exactly as tall as its text, 36 became
+              // a visible gap between the title and the hero. 16 restores the
+              // original title-to-card distance.
+              top: 16,
               underStatusBar: false,
             ),
             sliver: SliverToBoxAdapter(

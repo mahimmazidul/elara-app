@@ -289,7 +289,19 @@ class _CorrectionRowState extends State<_CorrectionRow> {
   Future<void> _remove() async {
     final cycles = context.read<CycleProvider>();
     final entry = cycles.entryOn(widget.date);
-    if (entry == null) return;
+    if (entry == null) {
+      // Never return in silence. This is the "taps but no action" report: the
+      // lookup failed, the function returned, and nothing on screen changed,
+      // so a working button and a broken one looked identical.
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'There is no period recorded on this day to remove.',
+          ),
+        ),
+      );
+      return;
+    }
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(

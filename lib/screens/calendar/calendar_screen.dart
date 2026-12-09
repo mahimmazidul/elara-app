@@ -990,7 +990,16 @@ class _DayPanel extends StatelessWidget {
   Future<void> _removeStart(BuildContext context, DateTime date) async {
     final cycles = context.read<CycleProvider>();
     final entry = cycles.entryOn(date);
-    if (entry == null) return;
+    if (entry == null) {
+      // Same rule as the sheet: a tap that cannot act says why. Returning
+      // silently here is indistinguishable from a dead button.
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('There is no period recorded on this day to remove.'),
+        ),
+      );
+      return;
+    }
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(

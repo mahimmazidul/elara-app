@@ -108,7 +108,47 @@ class CareRecommender {
     for (final suggestion in suggestions) {
       if (seen.add(suggestion.title)) unique.add(suggestion);
     }
+
+    // Pad from the phase table so the row is never one lonely card.
+    //
+    // Everything above is driven by what she has told the app. On a fresh
+    // install - or any day with no recent symptoms and no preferences - that
+    // produces one or two items, and the row then reads as "there is one
+    // suggestion" rather than "here is today's short list". The plan called for
+    // four or five cards with "See all" for the rest, and the cap of 5 could
+    // never be reached because nothing was filling the space.
+    //
+    // The padding is honest about itself: these come back with
+    // `CareBasis.general`, which is the dashed "estimate, not something she
+    // told you" treatment, so a padded card never looks like a preference.
+    if (unique.length < limit) {
+      for (final item in generalForList(phaseKey)) {
+        if (unique.length >= limit) break;
+        if (seen.add(item.title)) unique.add(item);
+      }
+    }
+
     return unique.take(limit).toList();
+  }
+
+  /// The whole phase table for [phaseKey], in order.
+  ///
+  /// `generalFor` applies the row's own default of two, which is correct for
+  /// its own call site but is exactly the limit the padding must not inherit.
+  List<CareSuggestion> generalForList(String? phaseKey) {
+    return GenericGuidanceTable.forPhase(phaseKey)
+        .map(
+          (item) => CareSuggestion(
+            title: item.title,
+            body: item.body,
+            basis: CareBasis.general,
+            kind: CareKind.prepare,
+            source: item.citation.startsWith(item.source)
+                ? item.citation
+                : '${item.source} \u00b7 ${item.citation}',
+          ),
+        )
+        .toList(growable: false);
   }
 
   List<CareSuggestion> generalFor(String? phaseKey, {int limit = 2}) {
