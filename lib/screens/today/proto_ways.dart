@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:material_ui/material_ui.dart';
 import '../../services/care_recommender.dart';
 import '../../theme/elara_theme.dart';
@@ -33,6 +31,24 @@ class ProtoWays extends StatefulWidget {
   State<ProtoWays> createState() => _ProtoWaysState();
 }
 
+/// How much of the row one card takes, as a fraction of the row's width.
+///
+/// A *ratio*, deliberately, and not `min(ratio, cap)`. The redesign expresses
+/// this as `w-[84%] max-w-[330px]`, which is a media-query idiom: on the web the
+/// cap only binds on a container wide enough to have one, and the layout is
+/// described the same way at every size. Ported literally into Flutter, a cap
+/// makes the card stop being a fraction of the screen on anything wider than
+/// ~417dp: on a tablet or in landscape it silently becomes a 300px constant and
+/// the row no longer matches the design the user is comparing against.
+///
+/// Measured off the redesign running at 393dp: card ~75% of the screen with the
+/// next card showing ~17%. The app uses slightly less so a second card is
+/// unmistakably there at every size.
+const double kWaysCardRatio = 0.72;
+
+/// The gap between cards, and the only other number the row arithmetic needs.
+const double kWaysCardGap = 12;
+
 class _ProtoWaysState extends State<ProtoWays> {
   final _controller = ScrollController();
   int _index = 0;
@@ -44,12 +60,10 @@ class _ProtoWaysState extends State<ProtoWays> {
     if (!_controller.hasClients) return;
     final position = _controller.position;
     final offset = position.pixels;
-    // Card width is 84% of the row capped at 330, plus the 8px gap; derive it
-    // from the viewport so it stays right across sizes.
-    // Same arithmetic as the row: a card is 84% of the *screen*, capped,
-    // plus the 12dp gap.
-    final width =
-        math.min(MediaQuery.sizeOf(context).width * 0.72, 300.0) + 12;
+    // The same constant the row lays the cards out with. These were two
+    // separate copies of one number, which is how the dots and the cards came
+    // to disagree.
+    final width = position.viewportDimension * kWaysCardRatio + kWaysCardGap;
     final next = (offset / width).round().clamp(0, widget.suggestions.length - 1);
     if (next != _index) setState(() => _index = next);
   }
@@ -119,33 +133,23 @@ class _ProtoWaysState extends State<ProtoWays> {
                 height: 284,
                 child: LayoutBuilder(
                   builder: (context, constraints) {
-                    // The prototype's number is 84%, but that is `w-[84%]` of
-                    // the page column and it leaves only a 20dp sliver of the
-                    // next card - which reads as one cropped card, not as a
-                    // row. (`Ways.tsx` is capped at `max-w-[330px]`, and on
-                    // the wide container people actually look at the redesign
-                    // in, that cap is what puts several cards side by side.)
-                    // On a phone there is no such headroom, so the card is
-                    // 72% and the next one shows about 70dp - a clear second
-                    // card, still wide enough for the 25pt title.
-                    final cardWidth = math.min(
-                      constraints.maxWidth * 0.72,
-                      300.0,
-                    );
+                    // A pure ratio. See kWaysCardRatio for why this must not
+                    // carry an upper cap.
+                    final cardWidth = constraints.maxWidth * kWaysCardRatio;
                     return ListView.builder(
                       controller: _controller,
                       scrollDirection: Axis.horizontal,
                       physics: const PageScrollPhysics(),
                       padding: EdgeInsets.only(
                         left: bleed,
-                        right: bleed + ElaraSpacing.md,
+                        right: bleed + kWaysCardGap,
                       ),
                       itemCount: widget.suggestions.length,
                       itemBuilder: (context, index) {
                         final suggestion = widget.suggestions[index];
                         return Padding(
                           padding: const EdgeInsets.only(
-                            right: ElaraSpacing.md,
+                            right: kWaysCardGap,
                           ),
                           child: SizedBox(
                             width: cardWidth,
