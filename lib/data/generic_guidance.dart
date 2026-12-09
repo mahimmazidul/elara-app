@@ -41,6 +41,33 @@ class GenericGuidanceTable {
       source: 'NHS',
       citation: 'NHS · Period pain',
     ),
+    // Two more general items, because `anyPhase` is what the Today row pads
+    // from and a phase list of two plus this of two cannot reach the four or
+    // five cards the row is meant to show. Both are about the man's side of
+    // the day rather than hers, which keeps them true in every phase - a
+    // generic card that assumed cramps would be wrong in the follicular week.
+    GenericGuidance(
+      title: 'Take something off her list without asking',
+      body:
+          'One errand, one meal, one load of laundry. Doing a specific thing '
+          'lands better than offering to help in general, and it does not '
+          'require her to decide anything on a day when deciding is the '
+          'expensive part.',
+      source: 'Reddit',
+      citation:
+          'Reddit · r/AskWomenOver30 · “What do you wish your partner would '
+          'do during your period?” (July 2025)',
+    ),
+    GenericGuidance(
+      title: 'Sleep and food are the two she notices most',
+      body:
+          'NHS guidance on period and premenstrual symptoms puts sleep, '
+          'regular meals, and gentle movement among the things that help. '
+          'None of it needs announcing; making the evening earlier or the '
+          'meal easier is the care.',
+      source: 'NHS',
+      citation: 'NHS · Period pain and premenstrual syndrome',
+    ),
   ];
 
   static const Map<String, List<GenericGuidance>> byPhase = {
