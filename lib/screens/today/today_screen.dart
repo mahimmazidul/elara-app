@@ -22,6 +22,35 @@ import 'proto_peeks.dart';
 import 'proto_ways.dart';
 import 'quiet_today.dart';
 
+/// Height of the "Wednesday, 9 December 2026" + "Today" block, measured.
+///
+/// The app bar's flexible space bottom-aligns its title, so `expandedHeight` is
+/// exactly the distance from the status bar to the first line of the page. A
+/// fixed number there is therefore a fixed gap, and two of them (156, then 120)
+/// were both too big. Measuring the block makes the bar the size of its content
+/// and nothing more - no gap, at any text scale.
+double _titleBlockHeight(BuildContext context) {
+  final type = context.type;
+  final tokens = context.elara;
+  final scaler = MediaQuery.textScalerOf(context);
+
+  double line(TextStyle style) {
+    final painter = TextPainter(
+      text: TextSpan(text: 'Ag', style: style),
+      textDirection: TextDirection.ltr,
+      textScaler: scaler,
+    )..layout();
+    final height = painter.height;
+    painter.dispose();
+    return height;
+  }
+
+  final eyebrow = line(type.overline(tokens.textSecondaryStrong));
+  final title = line(type.displayHeading(tokens.textPrimary, size: 40));
+  // 6 is the gap between them; 8 is the title block's own bottom padding.
+  return eyebrow + 6 + title + 8;
+}
+
 class TodayScreen extends StatelessWidget {
   const TodayScreen({super.key});
   @override
@@ -218,14 +247,20 @@ class _TodayContent extends StatelessWidget {
         slivers: [
           SliverAppBar(
             pinned: true,
-            // The date and the title are bottom-aligned inside this block, so
-            // its height *is* the gap above the first line. At 156 the date
-            // started ~78dp down - the redesign's first line sits about 36dp
-            // under the status bar, so this reserves the toolbar strip plus the
-            // title only. 120 puts the eyebrow at ~48dp including the inset.
-            expandedHeight: 120,
+            // No gap: the app bar is exactly tall enough to hold the date and
+            // the title, so the title starts at the top of the page instead of
+            // sitting at the bottom of a reserved band. `expandedHeight` is
+            // what the date and title are bottom-aligned inside, so a fixed
+            // value there *is* the gap - 156 gave ~78dp of blank bar above the
+            // date, and 120 still gave ~49dp in a CI render. Measuring the
+            // title block is the only way for the number to be the content and
+            // nothing else, and it holds at every text scale because the block
+            // is measured after the scale is applied.
+            expandedHeight: 56 + _titleBlockHeight(context),
             automaticallyImplyLeading: false,
             elevation: 0,
+            // The collapsed strip: one line of serif, no padding above it
+            // beyond what the bar itself needs to centre the text.
             toolbarHeight: 56,
             // Transparent, as asked: no filled bar and no rule. The title
             // rides over the content once it collapses. `scrolledUnder
@@ -276,9 +311,16 @@ class _TodayContent extends StatelessWidget {
             ),
           ),
           SliverPadding(
+            // The bar is pinned and transparent, so the pinned title occupies
+            // the top of the viewport and the body must start below it. With
+            // top: 0 the hero slid up underneath "Today" and the title drew
+            // over the card - the box appeared to run into the heading. 36 is
+            // the redesign's first-line spacing, measured from the title down.
+            // The bar itself adds no height of its own beyond the measured
+            // title block, so this is the only gap on the page.
             padding: ElaraSpacing.pageInsets(
               context,
-              top: 0,
+              top: 36,
               underStatusBar: false,
             ),
             sliver: SliverToBoxAdapter(
