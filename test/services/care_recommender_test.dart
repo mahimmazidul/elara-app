@@ -73,11 +73,25 @@ void main() {
       expect(run(), isNotEmpty);
     });
 
-    test('falls back to a general idea when nothing is known', () {
+    test('fills the row from the phase table when nothing is known', () {
+      // Was `result.single` - one fallback card. That contract was the bug: on
+      // a day with nothing recorded the row showed a single card, which reads
+      // as "there is one suggestion" rather than "here is today's list". The
+      // row is now padded to five from the phase table.
       final result = run();
-      expect(result.single.basis, CareBasis.general);
-      expect(result.single.basis.isKnown, isFalse);
-      expect(result.single.kind, CareKind.ask);
+      expect(result, hasLength(5));
+      // Every card is an estimate, not something she told the app.
+      expect(result.every((s) => s.basis == CareBasis.general), isTrue);
+      expect(result.every((s) => s.basis.isKnown), isFalse);
+      // Titles are distinct, so the row is not five copies of one card.
+      expect(result.map((s) => s.title).toSet(), hasLength(5));
+    });
+
+    test('a known preference still leads and keeps its basis', () {
+      final result = run(preferences: [preference()]);
+      expect(result, isNotEmpty);
+      expect(result.first.basis.isKnown, isTrue);
+      expect(result, hasLength(5));
     });
 
     test('produces a suggestion for every preference category', () {
