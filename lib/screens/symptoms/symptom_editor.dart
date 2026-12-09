@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../widgets/date_sheet.dart';
 import 'package:provider/provider.dart';
 import '../../data/date_keys.dart';
 import '../../data/models/symptom.dart';
@@ -89,12 +90,11 @@ class _SymptomEditorState extends State<SymptomEditor> {
 
   Future<void> _pickDate() async {
     final today = dateOnly(DateTime.now());
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _date,
-      firstDate: today.subtract(const Duration(days: 365)),
-      lastDate: today,
-      helpText: 'Which day?',
+    final picked = await showElaraDateSheet(
+      context,
+      initial: _date,
+      latest: today,
+      earliest: today.subtract(const Duration(days: 365)),
     );
     if (picked != null) setState(() => _date = dateOnly(picked));
   }

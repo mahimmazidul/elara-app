@@ -1,5 +1,6 @@
 import 'package:elara_core/elara_core.dart' as core;
 import 'package:material_ui/material_ui.dart';
+import '../../widgets/date_sheet.dart';
 import 'package:provider/provider.dart';
 import '../../data/date_keys.dart';
 import '../../providers/cycle_provider.dart';
@@ -262,13 +263,11 @@ class _CorrectionRowState extends State<_CorrectionRow> {
     final entry = cycles.entryOn(widget.date);
     if (entry == null) return;
     final today = dateOnly(DateTime.now());
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: widget.date,
-
-      firstDate: DateTime(today.year - 3),
-      lastDate: today,
-      helpText: 'Move this period start',
+    final picked = await showElaraDateSheet(
+      context,
+      initial: widget.date,
+      latest: today,
+      earliest: DateTime(today.year - 3, today.month, 1),
     );
     if (picked == null || !mounted) return;
     setState(() => _busy = true);

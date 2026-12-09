@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../widgets/date_sheet.dart';
 import 'package:provider/provider.dart';
 import '../../data/date_keys.dart';
 import '../../data/models/care_reminder.dart';
@@ -67,13 +68,14 @@ class _CareReminderEditorState extends State<CareReminderEditor> {
   }
 
   Future<void> _pickDate() async {
+    // A reminder may be up to a year ahead, so this is the one picker whose
+    // ceiling is in the future.
     final today = dateOnly(DateTime.now());
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _date,
-      firstDate: today.subtract(const Duration(days: 60)),
-      lastDate: today.add(const Duration(days: 365)),
-      helpText: 'Which day?',
+    final picked = await showElaraDateSheet(
+      context,
+      initial: _date,
+      latest: today.add(const Duration(days: 365)),
+      earliest: today.subtract(const Duration(days: 60)),
     );
     if (picked != null) setState(() => _date = dateOnly(picked));
   }

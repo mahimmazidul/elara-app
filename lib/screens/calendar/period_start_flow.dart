@@ -3,17 +3,17 @@ import 'package:provider/provider.dart';
 import '../../data/date_keys.dart';
 import '../../providers/cycle_provider.dart';
 import '../../providers/prediction_provider.dart';
+import '../../widgets/date_sheet.dart';
 
 Future<void> logPeriodStart(BuildContext context) async {
   final cycles = context.read<CycleProvider>();
   final prediction = context.read<PredictionProvider>();
   final today = dateOnly(DateTime.now());
-  final picked = await showDatePicker(
-    context: context,
-    initialDate: today,
-    firstDate: DateTime(today.year - 2, today.month, today.day),
-    lastDate: today,
-    helpText: 'Which day did it start?',
+  final picked = await showElaraDateSheet(
+    context,
+    initial: today,
+    latest: today,
+    earliest: DateTime(today.year - 2, today.month, 1),
   );
   if (picked == null || !context.mounted) return;
   final start = dateOnly(picked);

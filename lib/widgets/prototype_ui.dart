@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'date_sheet.dart';
 import '../data/date_keys.dart';
 import '../theme/elara_motion.dart';
 import '../theme/elara_theme.dart';
@@ -573,16 +574,17 @@ class ProtoDatePicker extends StatelessWidget {
           custom: custom,
           value: value,
           onTap: () async {
-            final now = DateTime.now();
-            final initial = parseDateKey(value);
-            final picked = await showDatePicker(
-              context: context,
-              initialDate: initial,
-              firstDate: direction == 'past'
-                  ? DateTime(now.year, now.month, 1)
-                  : now,
-              lastDate: direction == 'future'
+            // The app's own sheet, like every other picker. This was the last
+            // `showDatePicker` in the tree.
+            final now = dateOnly(DateTime.now());
+            final picked = await showElaraDateSheet(
+              context,
+              initial: parseDateKey(value),
+              latest: direction == 'future'
                   ? DateTime(now.year + 5, 12, 31)
+                  : now,
+              earliest: direction == 'past'
+                  ? DateTime(now.year, now.month, 1)
                   : now,
             );
             if (picked != null && context.mounted) onChanged(dateKey(picked));

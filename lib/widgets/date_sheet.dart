@@ -43,6 +43,7 @@ class ElaraDateSheet extends StatefulWidget {
     super.key,
     required this.initial,
     required this.latest,
+    this.earliest,
     this.onPick,
   });
 
@@ -58,6 +59,10 @@ class ElaraDateSheet extends StatefulWidget {
   /// sheet closes and the card still reads Today. Reporting every tap here
   /// means the choice survives whatever dismisses the sheet.
   final ValueChanged<DateTime>? onPick;
+
+  /// The oldest selectable month, as a first-of-month. Without it the sheet
+  /// pages backwards forever and offers days nothing will accept.
+  final DateTime? earliest;
 
   /// The newest selectable day. A last period start cannot be in the future.
   final DateTime latest;
@@ -96,8 +101,13 @@ class _ElaraDateSheetState extends State<ElaraDateSheet> {
 
   void _shiftMonth(int delta) {
     final next = DateTime(_month.year, _month.month + delta);
-    // Do not walk past the month holding the newest selectable day.
+    // Do not walk past the month holding the newest selectable day...
     if (next.isAfter(DateTime(widget.latest.year, widget.latest.month))) {
+      return;
+    }
+    // ...nor before the earliest one, if the caller set a floor.
+    final floor = widget.earliest;
+    if (floor != null && next.isBefore(DateTime(floor.year, floor.month))) {
       return;
     }
     setState(() => _month = next);
@@ -403,4 +413,52 @@ class _ElaraDateSheetState extends State<ElaraDateSheet> {
       ),
     );
   }
+}
+
+/// Opens [ElaraDateSheet] and resolves the chosen day, or null if the sheet
+/// was dismissed without a choice.
+///
+/// Every date picker in the app goes through this. They used to call
+/// Material's `showDatePicker`, and four of them still did after the
+/// onboarding card stopped: the system dialog is the one that would not take a
+/// tap on this phone, and it cannot honour the app's type scale or palette
+/// either. One helper means one behaviour, one set of tests, and no screen
+/// left behind when the next fix lands.
+///
+/// `onPick` inside the sheet reports a tap before the sheet closes, so a day
+/// tapped in a sheet that is then swiped away is still the day you get.
+Future<DateTime?> showElaraDateSheet(
+  BuildContext context, {
+  required DateTime initial,
+  required DateTime latest,
+  DateTime? earliest,
+}) async {
+  final today = dateOnly(DateTime.now());
+  final ceiling = dateOnly(latest);
+  // The sheet pages backwards a month at a time and has no month picker, so
+  // the floor is expressed as a month: three years is the onboarding card's
+  // own bound and is more than any cycle history needs.
+  final floor = earliest == null
+      ? DateTime(today.year - 3, today.month, 1)
+      : DateTime(dateOnly(earliest).year, dateOnly(earliest).month, 1);
+
+  // Clamp the opening month into the allowed range, so a caller that passes a
+  // date outside its own bounds still opens on a month with selectable days.
+  var start = dateOnly(initial);
+  if (start.isAfter(ceiling)) start = ceiling;
+  if (start.isBefore(floor)) start = floor;
+
+  var tapped = start;
+  final picked = await showModalBottomSheet<DateTime>(
+    context: context,
+    backgroundColor: Colors.transparent,
+    isScrollControlled: true,
+    builder: (_) => ElaraDateSheet(
+      initial: start,
+      latest: ceiling,
+      earliest: floor,
+      onPick: (date) => tapped = dateOnly(date),
+    ),
+  );
+  return dateOnly(picked ?? tapped);
 }
