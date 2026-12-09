@@ -118,9 +118,11 @@ class ProtoHero extends StatelessWidget {
 
               final header = Row(
                 children: [
-                  ElaraOverline(
-                    'Estimated phase',
-                    color: tokens.onHero.withValues(alpha: 0.8),
+                  Flexible(
+                    child: ElaraOverline(
+                      'Estimated phase',
+                      color: tokens.onHero.withValues(alpha: 0.8),
+                    ),
                   ),
                   const Spacer(),
                   if (onInfo != null) _HeroInfoButton(onTap: onInfo!),
