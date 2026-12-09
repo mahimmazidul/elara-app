@@ -80,6 +80,8 @@ class ElaraDateSheet extends StatefulWidget {
 class _ElaraDateSheetState extends State<ElaraDateSheet> {
   late DateTime _picked;
   late DateTime _month;
+  final TextEditingController _dateController = TextEditingController();
+  String? _dateError;
 
   static const List<String> _months = [
     'January', 'February', 'March', 'April', 'May', 'June',
@@ -94,6 +96,12 @@ class _ElaraDateSheetState extends State<ElaraDateSheet> {
     super.initState();
     _picked = dateOnly(widget.initial);
     _month = DateTime(_picked.year, _picked.month);
+  }
+
+  @override
+  void dispose() {
+    _dateController.dispose();
+    super.dispose();
   }
 
   /// The sheet is paper in every theme, so its ink pair is fixed too.
@@ -117,6 +125,114 @@ class _ElaraDateSheetState extends State<ElaraDateSheet> {
       return;
     }
     setState(() => _month = next);
+  }
+
+  /// Parses a typed date string and, if valid, sets [_picked] and
+  /// navigates the calendar to that month. Returns true on success.
+  ///
+  /// Accepts several common formats: `d MMM yyyy` ("2 Dec 2026"),
+  /// `dd/MM/yyyy` ("02/12/2026"), `d-M-yyyy` ("2-12-2026"), and
+  /// `MMMM d, yyyy` ("December 2, 2026"). The result is validated
+  /// against [widget.earliest] and [widget.latest].
+  bool _applyTypedDate(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) {
+      _dateError = 'Enter a date';
+      setState(() {});
+      return false;
+    }
+
+    DateTime? parsed;
+
+    // d MMM yyyy  e.g. "2 Dec 2026"
+    final re1 = RegExp(r'^(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})$');
+    final m1 = re1.firstMatch(trimmed);
+    if (m1 != null) {
+      final abbr = m1.group(2)!.toLowerCase();
+      final monthIdx = _months.indexWhere(
+        (e) => e.toLowerCase().substring(0, 3) == abbr,
+      );
+      if (monthIdx != -1) {
+        parsed = DateTime(
+          int.parse(m1.group(3)!),
+          monthIdx + 1,
+          int.parse(m1.group(1)!),
+        );
+      }
+    }
+
+    // MMMM d, yyyy  e.g. "December 2, 2026"
+    if (parsed == null) {
+      final re2 = RegExp(r'^([A-Za-z]+)\s+(\d{1,2}),?\s+(\d{4})$');
+      final m2 = re2.firstMatch(trimmed);
+      if (m2 != null) {
+        final full = m2.group(1)!.toLowerCase();
+        final monthIdx = _months.indexWhere((e) => e.toLowerCase() == full);
+        if (monthIdx != -1) {
+          parsed = DateTime(
+            int.parse(m2.group(3)!),
+            monthIdx + 1,
+            int.parse(m2.group(2)!),
+          );
+        }
+      }
+    }
+
+    // dd/MM/yyyy or d/M/yyyy  e.g. "02/12/2026"
+    if (parsed == null) {
+      final re3 = RegExp(r'^(\d{1,2})/(\d{1,2})/(\d{4})$');
+      final m3 = re3.firstMatch(trimmed);
+      if (m3 != null) {
+        final day = int.parse(m3.group(1)!);
+        final month = int.parse(m3.group(2)!);
+        if (month >= 1 && month <= 12) {
+          parsed = DateTime(int.parse(m3.group(3)!), month, day);
+        }
+      }
+    }
+
+    // d-M-yyyy  e.g. "2-12-2026"
+    if (parsed == null) {
+      final re4 = RegExp(r'^(\d{1,2})-(\d{1,2})-(\d{4})$');
+      final m4 = re4.firstMatch(trimmed);
+      if (m4 != null) {
+        final day = int.parse(m4.group(1)!);
+        final month = int.parse(m4.group(2)!);
+        if (month >= 1 && month <= 12) {
+          parsed = DateTime(int.parse(m4.group(3)!), month, day);
+        }
+      }
+    }
+
+    if (parsed == null) {
+      _dateError = 'Could not read that date. Try 2 Dec 2026 or 02/12/2026';
+      setState(() {});
+      return false;
+    }
+
+    parsed = dateOnly(parsed);
+
+    // Validate against the allowed range.
+    if (parsed.isAfter(widget.latest)) {
+      _dateError = 'That date is too late';
+      setState(() {});
+      return false;
+    }
+    final floor = widget.earliest;
+    if (floor != null && parsed.isBefore(floor)) {
+      _dateError = 'That date is too early';
+      setState(() {});
+      return false;
+    }
+
+    _dateError = null;
+    final chosen = parsed;
+    _dateController.text = _formatFull(chosen);
+    setState(() {
+      _picked = chosen;
+      _month = DateTime(chosen.year, chosen.month);
+    });
+    return true;
   }
 
   @override
@@ -196,6 +312,72 @@ class _ElaraDateSheetState extends State<ElaraDateSheet> {
                       icon: Icon(ElaraIcons.close),
                       color: paper.textSecondaryStrong,
                       onPressed: () => Navigator.of(context).pop(),
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  ElaraSpacing.xl,
+                  ElaraSpacing.md,
+                  ElaraSpacing.sm,
+                  ElaraSpacing.sm,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          ElaraIcons.editDate,
+                          size: 16,
+                          color: paper.textSecondaryStrong,
+                        ),
+                        const SizedBox(width: ElaraSpacing.xs),
+                        Text(
+                          'Type a date',
+                          style: type.overline(paper.textSecondaryStrong),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: ElaraSpacing.xs),
+                    TextField(
+                      controller: _dateController,
+                      textCapitalization: TextCapitalization.sentences,
+                      style: type.body(paper.textPrimary, size: 15),
+                      decoration: InputDecoration(
+                        hintText: '2 Dec 2026  or  02/12/2026',
+                        hintStyle: type.body(
+                          paper.textSecondaryStrong.withValues(alpha: 0.5),
+                          size: 14,
+                        ),
+                        filled: true,
+                        fillColor: paper.bgCard,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(
+                            ElaraRadii.chip,
+                          ),
+                          borderSide: BorderSide(color: paper.divider),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(
+                            ElaraRadii.chip,
+                          ),
+                          borderSide: BorderSide(color: paper.divider),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(
+                            ElaraRadii.chip,
+                          ),
+                          borderSide: BorderSide(color: paper.accentText),
+                        ),
+                        errorText: _dateError,
+                        errorStyle: type.body(
+                          paper.dangerText.withValues(alpha: 0.9),
+                          size: 12,
+                        ),
+                      ),
+                      onSubmitted: _applyTypedDate,
                     ),
                   ],
                 ),
