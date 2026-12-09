@@ -61,7 +61,10 @@ class CareRecommender {
     required ClimateSnapshot? climate,
     required DateTime today,
     String? phaseKey,
-    int limit = 3,
+    // 5, not 3. Three was leaving the row with two cards on most days, which
+    // is why it read as "single item" and why "all of them" felt missing. The
+    // row shows a few and "See all" opens the rest.
+    int limit = 5,
   }) {
     final suggestions = <CareSuggestion>[];
     final usable = preferences.where((p) => p.canDriveSuggestions).toList()

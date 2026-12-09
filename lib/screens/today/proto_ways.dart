@@ -126,11 +126,15 @@ class _ProtoWaysState extends State<ProtoWays> {
                 // The row is wider than its column by the gutter on each
                 // side, so the card widths are computed from that width.
                 width: MediaQuery.sizeOf(context).width,
-                // 270 was too tight once the card became 84% of the row and
-                // the body started wrapping; the title takes two lines more
-                // often at this width, so leave a little air. The body itself
-                // is Flexible, so shorter copy simply does not fill it.
-                height: 284,
+                // 284 at 1.0x. It scales with the text, because the card's
+                // content is what sets its height: at 2.0x the same copy needs
+                // roughly twice the room, and a fixed 284 either clipped it or
+                // overflowed by 122dp. Wrapping the card in its own scroll view
+                // (tried, and reverted) does not work either - a card that
+                // scrolls inside a horizontally-swiping row traps the gesture,
+                // and the removed height unbounds the column so the body's
+                // Flexible throws.
+                height: 284 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0),
                 child: LayoutBuilder(
                   builder: (context, constraints) {
                     // A pure ratio. See kWaysCardRatio for why this must not
@@ -235,11 +239,9 @@ class _WayCard extends StatelessWidget {
       // 328dp wide with text inset ~22dp. At 24 the body lost a line and
       // clipped earlier than the prototype's does.
       padding: const EdgeInsets.all(22),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.vertical,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
             Row(
               children: [
                 Container(
@@ -275,8 +277,10 @@ class _WayCard extends StatelessWidget {
           Text(
             suggestion.title,
             style: type.displayHeading(tokens.textPrimary, size: 25),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
+            // "A square of dark chocolate and so..." was the report: the box
+            // must not cut the text. The title wraps to as many lines as it
+            // needs and the row's height grew to match.
+
           ),
           const SizedBox(height: ElaraSpacing.xs),
           // Flexible, not Spacer + fixed text: the card is a narrower 84% of
@@ -285,10 +289,11 @@ class _WayCard extends StatelessWidget {
           // pixels. The body gives instead, and still ellipsizes at 3 lines.
           Flexible(
             child: Text(
+              // No maxLines and no ellipsis: the card is the one place the
+              // copy has to be readable in full. The row's height now scales
+              // with the text scale, so there is room for it.
               suggestion.body,
               style: type.caption(tokens.textSecondaryStrong, size: 13.5),
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
             ),
           ),
           Container(
@@ -316,7 +321,6 @@ class _WayCard extends StatelessWidget {
             ),
           ),
         ],
-      ),
       ),
     );
   }
