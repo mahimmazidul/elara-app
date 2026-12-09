@@ -46,7 +46,10 @@ class _ProtoWaysState extends State<ProtoWays> {
     final offset = position.pixels;
     // Card width is 84% of the row capped at 330, plus the 8px gap; derive it
     // from the viewport so it stays right across sizes.
-    final width = math.min(position.viewportDimension * 0.84, 330.0) + 8;
+    // Same arithmetic as the row: a card is 84% of the *screen*, capped,
+    // plus the 12dp gap.
+    final width =
+        math.min(MediaQuery.sizeOf(context).width * 0.72, 300.0) + 12;
     final next = (offset / width).round().clamp(0, widget.suggestions.length - 1);
     if (next != _index) setState(() => _index = next);
   }
@@ -88,42 +91,78 @@ class _ProtoWaysState extends State<ProtoWays> {
         // A full-width PageView showed exactly one card with nothing visible
         // beside it, so the row read as "there is one suggestion" and the
         // swipe was undiscoverable — which is what "why single item?" was.
-        SizedBox(
-          // 270 was too tight once the card became 84% of the row and the
-          // body started wrapping; the title takes two lines more often at
-          // this width, so leave a little air. The body itself is Flexible,
-          // so shorter copy simply does not fill it.
-          height: 284,
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              // 84% of the row, so a sliver of the next card is always in
-              // view. Capped so a tablet does not stretch one card across.
-              final cardWidth = math.min(
-                constraints.maxWidth * 0.84,
-                330.0,
-              );
-              return ListView.builder(
-                controller: _controller,
-                scrollDirection: Axis.horizontal,
-                physics: const PageScrollPhysics(),
-                itemCount: widget.suggestions.length,
-                itemBuilder: (context, index) {
-                  final suggestion = widget.suggestions[index];
-                  return Padding(
-                    padding: const EdgeInsets.only(right: ElaraSpacing.sm),
-                    child: SizedBox(
-                      width: cardWidth,
-                      child: _WayCard(
-                        suggestion: suggestion,
-                        phaseKey: widget.phaseKey,
-                        onTap: () => _openSheet(context),
+        // The row is FULL-BLEED, as the prototype's is. In `Ways.tsx` the
+        // scroller is `-mx-6 ... px-6`: it cancels the page padding, so the
+        // next card is clipped by the *screen edge*, not by the gutter, and
+        // there is a whole card-width of it showing. Inside the padded column
+        // it was clipped 24dp short of the edge, which reads as a cropped
+        // artefact rather than "there is more this way" - the row looked like
+        // one card with a torn edge, which is the "it shows one" report.
+        //
+        // Padding on the *outside* gives `MediaQuery.padding`, which is the
+        // page gutter the redesign uses. Taking it back with `-` margins (the
+        // web's `-mx-6`) puts the cards edge to edge, and the inner `+`
+        // restores the first card's alignment with the headings above it.
+        Builder(
+          builder: (context) {
+            final bleed = ElaraSpacing.pageInsets(context).left;
+            return Transform.translate(
+              offset: Offset(-bleed, 0),
+              child: SizedBox(
+                // The row is wider than its column by the gutter on each
+                // side, so the card widths are computed from that width.
+                width: MediaQuery.sizeOf(context).width,
+                // 270 was too tight once the card became 84% of the row and
+                // the body started wrapping; the title takes two lines more
+                // often at this width, so leave a little air. The body itself
+                // is Flexible, so shorter copy simply does not fill it.
+                height: 284,
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    // The prototype's number is 84%, but that is `w-[84%]` of
+                    // the page column and it leaves only a 20dp sliver of the
+                    // next card - which reads as one cropped card, not as a
+                    // row. (`Ways.tsx` is capped at `max-w-[330px]`, and on
+                    // the wide container people actually look at the redesign
+                    // in, that cap is what puts several cards side by side.)
+                    // On a phone there is no such headroom, so the card is
+                    // 72% and the next one shows about 70dp - a clear second
+                    // card, still wide enough for the 25pt title.
+                    final cardWidth = math.min(
+                      constraints.maxWidth * 0.72,
+                      300.0,
+                    );
+                    return ListView.builder(
+                      controller: _controller,
+                      scrollDirection: Axis.horizontal,
+                      physics: const PageScrollPhysics(),
+                      padding: EdgeInsets.only(
+                        left: bleed,
+                        right: bleed + ElaraSpacing.md,
                       ),
-                    ),
-                  );
-                },
-              );
-            },
-          ),
+                      itemCount: widget.suggestions.length,
+                      itemBuilder: (context, index) {
+                        final suggestion = widget.suggestions[index];
+                        return Padding(
+                          padding: const EdgeInsets.only(
+                            right: ElaraSpacing.md,
+                          ),
+                          child: SizedBox(
+                            width: cardWidth,
+                            child: _WayCard(
+                              suggestion: suggestion,
+                              phaseKey: widget.phaseKey,
+                              onTap: () => _openSheet(context),
+                            ),
+                          ),
+                        );
+                      },
+                    );
+                  },
+                ),
+              ),
+            );
+          },
         ),
         if (widget.suggestions.length > 1) ...[
           const SizedBox(height: ElaraSpacing.md),
@@ -188,7 +227,10 @@ class _WayCard extends StatelessWidget {
 
     return ProtoCard(
       tone: known ? ProtoCardTone.raised : ProtoCardTone.dashed,
-      padding: const EdgeInsets.all(24),
+      // 22, not 24: measuring a 390dp portrait screenshot gives a card
+      // 328dp wide with text inset ~22dp. At 24 the body lost a line and
+      // clipped earlier than the prototype's does.
+      padding: const EdgeInsets.all(22),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
