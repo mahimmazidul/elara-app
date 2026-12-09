@@ -370,6 +370,7 @@ class _ScrollRiseState extends State<ScrollRise>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   bool _revealed = false;
+  ScrollController? _scrollController;
 
   @override
   void initState() {
@@ -381,9 +382,37 @@ class _ScrollRiseState extends State<ScrollRise>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Find the nearest scroll controller once. It may not exist in test
+    // contexts without a scrollable, so guard with maybeOf.
+    final controller = PrimaryScrollController.maybeOf(context);
+    if (controller != null && controller != _scrollController) {
+      _scrollController?.removeListener(_onScroll);
+      _scrollController = controller;
+      controller.addListener(_onScroll);
+    }
+  }
+
+  @override
   void dispose() {
+    _scrollController?.removeListener(_onScroll);
     _controller.dispose();
     super.dispose();
+  }
+
+  void _onScroll() {
+    final controller = _scrollController;
+    if (controller == null || !controller.hasClients) return;
+    final metrics = controller.position;
+    final viewportBottom = metrics.pixels + metrics.viewportDimension;
+    final render = context.findRenderObject() as RenderBox?;
+    if (render == null) return;
+    final globalTop = render.localToGlobal(Offset.zero).dy;
+    final childTop = globalTop - metrics.pixels;
+    if (childTop <= viewportBottom - widget.offset) {
+      _reveal();
+    }
   }
 
   void _reveal() {
@@ -402,30 +431,18 @@ class _ScrollRiseState extends State<ScrollRise>
     if (ElaraMotion.reduceMotion(context)) {
       return widget.child;
     }
-    return NotificationListener<ScrollNotification>(
-      onNotification: (note) {
-        if (note is ScrollUpdateNotification) {
-          final metrics = note.metrics;
-          final viewportBottom = metrics.pixels + metrics.viewportDimension;
-          final render = context.findRenderObject() as RenderBox?;
-          if (render == null) return false;
-          // The child's top in scroll coordinates. `localToGlobal` gives
-          // the global position of the widget's top-left corner; subtract
-          // the scroll offset to get the position within the scroll content.
-          final globalTop = render.localToGlobal(Offset.zero).dy;
-          final childTop = globalTop - metrics.pixels;
-          if (childTop <= viewportBottom - widget.offset) {
-            _reveal();
-          }
-        }
-        return false;
-      },
-      child: FadeTransition(
-        opacity: _controller,
-        child: Transform.translate(
-          offset: Offset(0, 14 * (1 - _controller.value)),
-          child: widget.child,
-        ),
+    // Before the reveal triggers, pass the child through directly — no
+    // wrapper widgets — so the layout is identical to the unwrapped child.
+    // This matters at large text scales, where an extra RenderFlex layer
+    // can push content past the viewport edge.
+    if (!_revealed) {
+      return widget.child;
+    }
+    return FadeTransition(
+      opacity: _controller,
+      child: Transform.translate(
+        offset: Offset(0, 14 * (1 - _controller.value)),
+        child: widget.child,
       ),
     );
   }
@@ -467,35 +484,52 @@ class ScrollFade extends StatefulWidget {
 }
 
 class _ScrollFadeState extends State<ScrollFade> {
+  ScrollController? _controller;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final controller = PrimaryScrollController.maybeOf(context);
+    if (controller != null && controller != _controller) {
+      _controller?.removeListener(_onScroll);
+      _controller = controller;
+      controller.addListener(_onScroll);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller?.removeListener(_onScroll);
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (mounted) setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final bg = widget.backgroundColor ?? tokens.bgPrimary;
-    // `PrimaryScrollController.maybeOf` returns null when there is no
-    // scrollable in the tree (widget tests, non-scrolling contexts). In that
-    // case there is nothing to fade against, so render the child directly.
-    final controller = PrimaryScrollController.maybeOf(context);
-    if (controller == null) {
+    // No scroll controller (test context, non-scrolling page): pass through.
+    final controller = _controller;
+    if (controller == null || !controller.hasClients) {
       return widget.child;
     }
-    return AnimatedBuilder(
-      animation: controller,
-      builder: (context, child) {
-        final offset = controller.hasClients
-            ? controller.offset.toDouble()
-            : 0.0;
-        final t =
-            ((offset - widget.fadeStart) / (widget.fadeEnd - widget.fadeStart))
-                .clamp(0.0, 1.0);
-        final alpha = 1 - t;
-        if (ElaraMotion.reduceMotion(context) || alpha >= 1) {
-          return child!;
-        }
-        return ColoredBox(
-          color: bg.withValues(alpha: alpha),
-          child: child,
-        );
-      },
+    final offset = controller.offset.toDouble();
+    final t =
+        ((offset - widget.fadeStart) / (widget.fadeEnd - widget.fadeStart))
+            .clamp(0.0, 1.0);
+    final alpha = 1 - t;
+    // At full opacity, pass the child through directly — no ColoredBox
+    // wrapper — so the layout is identical to the unwrapped child. This
+    // matters at large text scales, where an extra wrapper can push
+    // content past the viewport edge.
+    if (ElaraMotion.reduceMotion(context) || alpha >= 1) {
+      return widget.child;
+    }
+    return ColoredBox(
+      color: bg.withValues(alpha: alpha),
       child: widget.child,
     );
   }
