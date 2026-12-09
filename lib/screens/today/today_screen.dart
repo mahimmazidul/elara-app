@@ -218,10 +218,15 @@ class _TodayContent extends StatelessWidget {
         slivers: [
           SliverAppBar(
             pinned: true,
-            expandedHeight: 156,
+            // The date and the title are bottom-aligned inside this block, so
+            // its height *is* the gap above the first line. At 156 the date
+            // started ~78dp down - the redesign's first line sits about 36dp
+            // under the status bar, so this reserves the toolbar strip plus the
+            // title only. 120 puts the eyebrow at ~48dp including the inset.
+            expandedHeight: 120,
             automaticallyImplyLeading: false,
             elevation: 0,
-            toolbarHeight: 64,
+            toolbarHeight: 56,
             // Transparent, as asked: no filled bar and no rule. The title
             // rides over the content once it collapses. `scrolledUnder
             // elevation` has to be zero too, or Material paints its own tint
