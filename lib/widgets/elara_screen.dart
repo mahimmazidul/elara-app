@@ -67,7 +67,19 @@ class _ElaraScreenState extends State<ElaraScreen> {
     final safeBottom = media.padding.bottom;
 
     final barHeight = 56 + safeTop;
-    final headerTop = safeTop + (widget.back ? 76 : 36);
+    // The gap above the first line of the page.
+    //
+    // The redesign's Screen is `pt-[calc(env(safe-area-inset-top)+36px)]`, and
+    // in the browser people look at the redesign in, `env(safe-area-inset-top)`
+    // is 0 - the mockup is already framed. Ported literally, the app added the
+    // real status-bar inset (24-48dp on a phone) *on top of* the 36, so the
+    // first line of every page sat about a thumb's width below the status bar.
+    // That is the reported "gap from notification bar to Today's page".
+    //
+    // So the gap is the inset plus a small breathing space, not the inset plus
+    // 36. A pushed page keeps its 76 because the back button sits in that
+    // strip and the title has to clear it.
+    final headerTop = widget.back ? safeTop + 76 : 12.0;
     final contentBottom = widget.tabbed ? 168 + safeBottom : 56 + safeBottom;
 
     // The scrollable content is built once and handed to the AnimatedBuilder
