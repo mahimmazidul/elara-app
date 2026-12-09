@@ -45,9 +45,15 @@ class ElaraDateSheet extends StatefulWidget {
     required this.latest,
     this.earliest,
     this.onPick,
+    this.helpText = 'Last period start',
   });
 
   final DateTime initial;
+
+  /// The heading the sheet shows above the chosen date. The default is the
+  /// onboarding card and calendar move-start wording; the log-a-period-start
+  /// flow passes its own so the help text matches what the log sheet promised.
+  final String helpText;
 
   /// Called the instant a day or a quick chip is tapped, before the sheet
   /// closes.
@@ -167,7 +173,7 @@ class _ElaraDateSheetState extends State<ElaraDateSheet> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Last period start',
+                            widget.helpText,
                             style: type.displayHeading(
                               paper.textPrimary,
                               size: 22,
@@ -432,6 +438,7 @@ Future<DateTime?> showElaraDateSheet(
   required DateTime initial,
   required DateTime latest,
   DateTime? earliest,
+  String helpText = 'Last period start',
 }) async {
   final today = dateOnly(DateTime.now());
   final ceiling = dateOnly(latest);
@@ -458,6 +465,7 @@ Future<DateTime?> showElaraDateSheet(
       latest: ceiling,
       earliest: floor,
       onPick: (date) => tapped = dateOnly(date),
+      helpText: helpText,
     ),
   );
   return dateOnly(picked ?? tapped);

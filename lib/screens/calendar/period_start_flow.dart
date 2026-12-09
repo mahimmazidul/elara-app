@@ -14,6 +14,7 @@ Future<void> logPeriodStart(BuildContext context) async {
     initial: today,
     latest: today,
     earliest: DateTime(today.year - 2, today.month, 1),
+    helpText: 'Which day did it start?',
   );
   if (picked == null || !context.mounted) return;
   final start = dateOnly(picked);
