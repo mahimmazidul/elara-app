@@ -138,6 +138,18 @@ Future<void> settle(WidgetTester tester) async {
   // image show the screen a person actually sees.
   await tester.pump(const Duration(milliseconds: 500));
   await tester.pump(const Duration(milliseconds: 16));
+
+  // Two frames are not always enough. The Calendar's month grid sits inside a
+  // slide whose controller is started from build(), and Insights' numbers ride
+  // an ElaraCountUp - both only reach their resting state on a tick that lands
+  // after the screen has mounted. When a capture won the race, the month grid
+  // was caught on its first frame (an empty card, whole weeks missing) and the
+  // Insights figures were caught a fifth of the way up their fade. A real
+  // device never shows either, which is how this was confirmed to be the
+  // capture and not the app. One more second of fake clock, in two steps, lets
+  // every entrance animation in this app finish.
+  await tester.pump(const Duration(milliseconds: 500));
+  await tester.pump(const Duration(milliseconds: 500));
 }
 
 /// Scroll behavior used by the headless renderer.
