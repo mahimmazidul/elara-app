@@ -27,71 +27,56 @@ void main() {
     expect(pitch * 2, closeTo(589.92, 0.01));
   });
 
-  testWidgets('a flick settles on a card edge, not halfway', (tester) async {
-    tester.view.physicalSize = const Size(logicalWidth, 900);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-
-    final controller = ScrollController();
-    addTearDown(controller.dispose);
-
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: ElaraTheme.light(),
-        home: Scaffold(
-          body: SizedBox(
-            width: logicalWidth,
-            child: NotificationListener<ScrollEndNotification>(
-              onNotification: (n) {
-                snapCardsToNearest(controller, n.metrics);
-                return false;
-              },
-              child: SingleChildScrollView(
-                controller: controller,
-                scrollDirection: Axis.horizontal,
-                physics: const ClampingScrollPhysics(),
-                child: Row(
-                  children: [
-                    for (var i = 0; i < 4; i++)
-                      SizedBox(
-                        width: logicalWidth * kWaysCardRatio,
-                        height: 200,
-                        child: Padding(
-                          padding: const EdgeInsets.only(right: kWaysCardGap),
-                          child: ColoredBox(color: Color(0xFF000000 + i)),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
+  /// The snap is a physics, so it can be tested without a widget tree at all -
+  /// which is exactly why it was moved there after the notification-based
+  /// version silently never fired.
+  test('a hard flick moves exactly one card', () {
+    const physics = CardSnapPhysics(parent: ClampingScrollPhysics());
+    const viewport = logicalWidth;
+    final step = viewport * kWaysCardRatio + kWaysCardGap;
+    ScrollMetrics metrics(double pixels) => FixedScrollMetrics(
+      minScrollExtent: 0,
+      maxScrollExtent: step * 3,
+      pixels: pixels,
+      viewportDimension: viewport,
+      axisDirection: AxisDirection.right,
+      devicePixelRatio: 1,
     );
-    await tester.pumpAndSettle();
 
-    final pitch =
-        tester
-                .widget<SingleChildScrollView>(
-                  find.byType(SingleChildScrollView),
-                )
-                .controller!
-                .position
-                .viewportDimension *
-            kWaysCardRatio +
-        kWaysCardGap;
+    // From rest at card 0, a leftward flick (negative velocity on this axis is
+    // "forward" here) must land a whole step away, not 1.4 steps.
+    for (final start in <double>[0, step, step * 2]) {
+      final sim = physics.createBallisticSimulation(metrics(start), 900)!;
+      final end = sim.x(double.infinity);
+      expect(end, closeTo(start + step, 0.5), reason: 'flick from $start');
+    }
 
-    // A drag of 1.4 pitches - a real thumb, which neither lands on a card nor
-    // reverts - must settle at exactly one pitch.
-    await tester.drag(
-      find.byType(SingleChildScrollView),
-      const Offset(-410, 0),
+    // A nudge from 40% into a card settles forward or back to the nearest
+    // edge; it must never rest between two cards.
+    final nudge = physics.createBallisticSimulation(metrics(step * 0.4), 20)!;
+    final nudgeEnd = nudge.x(double.infinity);
+    expect(nudgeEnd % step, closeTo(0, 0.5));
+  });
+
+  test('the last card cannot park under the right edge', () {
+    const physics = CardSnapPhysics(parent: ClampingScrollPhysics());
+    const viewport = logicalWidth;
+    final step = viewport * kWaysCardRatio + kWaysCardGap;
+    // Two cards' worth of travel available, but a hard flick asking for more.
+    final metrics = FixedScrollMetrics(
+      minScrollExtent: 0,
+      maxScrollExtent: step * 2,
+      pixels: step * 2,
+      viewportDimension: viewport,
+      axisDirection: AxisDirection.right,
+      devicePixelRatio: 1,
     );
-    await tester.pumpAndSettle();
-    final landed = controller.position.pixels;
-    expect(landed % pitch, closeTo(0, 0.5), reason: 'settled off-card');
-    expect(landed / pitch, closeTo((410 / pitch).roundToDouble(), 0.01));
+    final sim = physics.createBallisticSimulation(metrics, 900);
+    // At the extent there is nothing to advance to; whatever comes back must
+    // not overshoot it.
+    if (sim != null) {
+      expect(sim.x(double.infinity), lessThanOrEqualTo(step * 2 + 0.5));
+    }
   });
 
   testWidgets('the estimate card paints a surface of its own', (tester) async {

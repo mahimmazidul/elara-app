@@ -81,6 +81,91 @@ void snapCardsToNearest(ScrollController controller, ScrollMetrics metrics) {
   );
 }
 
+/// A snapping physics for a card row whose cards are narrower than the row.
+///
+/// Both rows used `PageScrollPhysics`, which pages by *viewport*: it snaps to
+/// multiples of the visible width, not to the width of a card. A card here is
+/// 72% of the viewport, so every flick carried the row past the card it was
+/// meant to show - the first card ended almost entirely off the left edge, the
+/// next was cut in half by the right edge, and the dots said card 2 while the
+/// screen showed a seam between cards 1 and 2. That is the "it goes way too
+/// much to the left, not readable properly" report.
+///
+/// Snapping in the physics, rather than animating from a scroll notification,
+/// is what makes it deterministic: the ballistics own the settle, so there is
+/// no callback timing to get wrong, a slow nudge and a hard flick both behave,
+/// and a test can assert the resting offset. An earlier attempt snapped from
+/// `ScrollEndNotification` and never fired at all - the row settled wherever
+/// the thumb left it, 115px off any card edge.
+///
+/// The step is `card + gap`, the row's actual pitch, so one swipe always lands
+/// with a whole card at the gutter and the next one peeking.
+class CardSnapPhysics extends ScrollPhysics {
+  const CardSnapPhysics({
+    super.parent,
+    this.ratio = kWaysCardRatio,
+    this.gap = kWaysCardGap,
+  });
+
+  /// How much of the viewport one card takes.
+  final double ratio;
+
+  /// The space between two cards.
+  final double gap;
+
+  @override
+  CardSnapPhysics applyTo(ScrollPhysics? ancestor) =>
+      CardSnapPhysics(parent: buildParent(ancestor), ratio: ratio, gap: gap);
+
+  /// Pixels per second that mean "she meant to move a card" rather than "she
+  /// nudged it". Above this the row advances a whole card; below it, the row
+  /// settles on the nearest edge, so a small drag can also put it back.
+  static const double _kCardFling = 300;
+
+  @override
+  Simulation? createBallisticSimulation(
+    ScrollMetrics position,
+    double velocity,
+  ) {
+    // Out of bounds is the parent's business: it knows how to clamp and how to
+    // spring back from an overscroll.
+    if (position.outOfRange) {
+      return super.createBallisticSimulation(position, velocity);
+    }
+    final step = position.viewportDimension * ratio + gap;
+    if (step <= 0) return super.createBallisticSimulation(position, velocity);
+
+    final page = position.pixels / step;
+    double target;
+    if (velocity.abs() < _kCardFling) {
+      // A nudge: settle on the nearest edge, either direction.
+      target = page.roundToDouble() * step;
+    } else {
+      // A flick: one whole card from the card the drag started on, so a fast
+      // swipe can never park between two cards.
+      final from = velocity > 0 ? page.floorToDouble() : page.ceilToDouble();
+      target = (from + (velocity > 0 ? 1 : -1)) * step;
+    }
+    target = target.clamp(position.minScrollExtent, position.maxScrollExtent);
+    // `precisionErrorTolerance` comes from physics.dart, which this
+    // package does not re-export; the engine's own scroll tolerance is the
+    // same 1e-3 it is defined as.
+    if ((target - position.pixels).abs() < 0.001) {
+      return super.createBallisticSimulation(position, velocity);
+    }
+    return ScrollSpringSimulation(
+      spring,
+      position.pixels,
+      target,
+      velocity,
+      tolerance: toleranceFor(position),
+    );
+  }
+
+  @override
+  bool get allowImplicitScrolling => false;
+}
+
 class _ProtoWaysState extends State<ProtoWays> {
   final _controller = ScrollController();
   int _index = 0;
@@ -183,43 +268,37 @@ class _ProtoWaysState extends State<ProtoWays> {
                   // Snap on *scroll end*, not on every pixel: a physics class
                   // that snaps continuously fights the finger mid-drag. The
                   // listener only acts once the drag has been released.
-                  child: NotificationListener<ScrollEndNotification>(
-                    onNotification: (notification) {
-                      snapCardsToNearest(_controller, notification.metrics);
-                      return false;
-                    },
-                    child: SingleChildScrollView(
-                      controller: _controller,
-                      scrollDirection: Axis.horizontal,
-                      // Not `PageScrollPhysics`: it pages by the viewport, so it
-                      // overshoots a 72%-wide card on every flick. See
-                      // [snapCardsToNearest].
-                      physics: const ClampingScrollPhysics(),
-                      padding: EdgeInsets.only(
-                        left: bleed,
-                        right: bleed + kWaysCardGap,
-                      ),
-                      child: Row(
-                        // Equal heights without a number: the Row's children
-                        // stretch to the intrinsic height it computed.
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          for (final suggestion in widget.suggestions)
-                            Padding(
-                              padding: const EdgeInsets.only(
-                                right: kWaysCardGap,
-                              ),
-                              child: SizedBox(
-                                width: cardWidth,
-                                child: _WayCard(
-                                  suggestion: suggestion,
-                                  phaseKey: widget.phaseKey,
-                                  onTap: () => _openSheet(context),
-                                ),
+                  child: SingleChildScrollView(
+                    controller: _controller,
+                    scrollDirection: Axis.horizontal,
+                    // Not `PageScrollPhysics`: it pages by the viewport, so it
+                    // overshoots a 72%-wide card on every flick. See
+                    // [CardSnapPhysics].
+                    physics: const CardSnapPhysics(
+                      parent: ClampingScrollPhysics(),
+                    ),
+                    padding: EdgeInsets.only(
+                      left: bleed,
+                      right: bleed + kWaysCardGap,
+                    ),
+                    child: Row(
+                      // Equal heights without a number: the Row's children
+                      // stretch to the intrinsic height it computed.
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final suggestion in widget.suggestions)
+                          Padding(
+                            padding: const EdgeInsets.only(right: kWaysCardGap),
+                            child: SizedBox(
+                              width: cardWidth,
+                              child: _WayCard(
+                                suggestion: suggestion,
+                                phaseKey: widget.phaseKey,
+                                onTap: () => _openSheet(context),
                               ),
                             ),
-                        ],
-                      ),
+                          ),
+                      ],
                     ),
                   ),
                 ),
@@ -711,20 +790,22 @@ class _ProtoAvoidState extends State<ProtoAvoid> {
                 // Same intrinsic-height approach as ProtoWays: the tallest
                 // card decides, no arithmetic.
                 child: IntrinsicHeight(
-                  // The dots follow the scroll, and the row settles on a card
-                  // edge when the drag is released - the same snap the help
-                  // row gets, from the same helper, so one swipe always lands
-                  // with a whole card at the gutter and the next peeking.
-                  child: NotificationListener<ScrollEndNotification>(
-                    onNotification: (notification) {
+                  // Only the dots listen now: the settle is `CardSnapPhysics`'
+                  // job, so there is no callback racing the ballistics.
+                  child: NotificationListener<ScrollNotification>(
+                    onNotification: (_) {
                       _onScroll();
-                      snapCardsToNearest(_controller, notification.metrics);
                       return false;
                     },
                     child: SingleChildScrollView(
                       controller: _controller,
                       scrollDirection: Axis.horizontal,
-                      physics: const ClampingScrollPhysics(),
+                      // Same snap as the help row - this row is the one the
+                      // user says behaves correctly, and the only difference
+                      // was the card count, so it keeps identical physics.
+                      physics: const CardSnapPhysics(
+                        parent: ClampingScrollPhysics(),
+                      ),
                       padding: EdgeInsets.only(
                         left: bleed,
                         right: bleed + kWaysCardGap,
