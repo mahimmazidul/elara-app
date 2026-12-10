@@ -251,7 +251,15 @@ double _wayCardHeight(
 
   // Furniture that is not text: icon row, gaps, footer, and the icon row's
   // own height when a card has a detail line beside its icon.
-  const furniture = 40 + 16 + 4 + 20 + 12 + pad * 2;
+  // The card's vertical non-text parts, read off the widget rather than
+  // guessed: top+bottom padding, the 40 icon row, the lg gap under it, the xs
+  // gap under the title, and the lg margin above the footer.
+  //
+  // The previous estimate was 12 short for the footer margin and the whole row
+  // overflowed by 1.00px, which is what a one-pixel error in a fixed height
+  // looks like. It is written as a sum of named parts so the next person can
+  // check it against _WayCard's Column instead of re-deriving it.
+  const furniture = pad * 2 + 40 + 16 + 4 + 20 + 16 + 6;
 
   double measure(TextStyle style, String text) {
     final painter = TextPainter(
@@ -283,7 +291,12 @@ double _wayCardHeight(
     }
     if (height > tallest) tallest = height;
   }
-  return tallest;
+  // A small allowance on top. Two reasons: the footer's own text and icon
+  // baseline, and the fact that a widget test renders with a fallback font
+  // whose line heights differ from Newsreader's - an exact fit measured here
+  // overflowed by 1.00px in CI. Anything this allowance leaves over lands in
+  // the Spacer above the footer, so it costs nothing visually.
+  return tallest + 6;
 }
 
 class _WayCard extends StatelessWidget {
