@@ -19,6 +19,24 @@ class RootScaffold extends StatefulWidget {
   const RootScaffold({super.key});
 
   static const double railBreakpoint = 720;
+
+  /// A side rail needs the height to hold a logo, the log button and four
+  /// labelled destinations stacked. A phone in landscape is wide enough for the
+  /// rail and far too short for it: at 873x393 the rail overflowed by 37dp,
+  /// which is a striped bar through the page rather than a layout.
+  ///
+  /// Below this, the floating bar is used instead however wide the window is -
+  /// it takes its height off the bottom, which a short window has to spare far
+  /// more readily than it has 500dp of column to give away.
+  static const double railMinHeight = 520;
+
+  /// The one place the decision is made, so the scaffold and the page insets
+  /// cannot disagree about whether there is a rail.
+  static bool usesRail(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    return size.width >= railBreakpoint && size.height >= railMinHeight;
+  }
+
   @override
   State<RootScaffold> createState() => _RootScaffoldState();
 }
@@ -102,8 +120,7 @@ class _RootScaffoldState extends State<RootScaffold> {
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
-    final isWide =
-        MediaQuery.sizeOf(context).width >= RootScaffold.railBreakpoint;
+    final isWide = RootScaffold.usesRail(context);
     final width = MediaQuery.sizeOf(context).width;
     final progress = context.watch<ValueNotifier<double>>();
 

@@ -332,9 +332,15 @@ class ElaraSpacing {
 
     // No bar reserved beside the rail: on a wide window the navigation is a
     // side rail, so there is nothing floating over the bottom of the page.
-    final barHeight = layout.isCompact
-        ? layout.navBarHeight + media.padding.bottom
-        : 0.0;
+    //
+    // The question is not "is this window wide" but "does it get the rail",
+    // which also needs the height. A phone in landscape is wide and short, keeps
+    // the floating bar - and was reserving nothing for it, so the last card on
+    // every page sat under the bar.
+    final hasRail = media.size.width >= 720 && media.size.height >= 520;
+    final barHeight = hasRail
+        ? 0.0
+        : layout.navBarHeight + media.padding.bottom;
 
     // The gutter, and the centring of the reading column, both come from
     // [ElaraLayout] now. This used to recompute a proportion here with its own
