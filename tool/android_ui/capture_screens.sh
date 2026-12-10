@@ -601,6 +601,11 @@ check_app_health "the first launch"
 echo "::endgroup::"
 
 echo "::group::Consent gate"
+# The consent screen is a SingleChildScrollView. On the 320x640 emulator the
+# button sits below the fold, and `uiautomator dump` only captures what is
+# visible, so the button's label never appears in the dump and the tap looks
+# for text that is not there. Scroll down once to bring it into view.
+scroll_down
 dump_ui || true
 if tap_label "She knows, and this is fine" 4; then
   echo "  the consent was granted"
@@ -619,6 +624,10 @@ echo "::endgroup::"
 #
 # So the date is chosen here, once, before anything is captured.
 echo "::group::First-run onboarding"
+# The onboarding card is also a SingleChildScrollView. On the 320x640
+# emulator the Confirm button sits below the fold, so scroll down first —
+# the same reason the consent gate scrolls before it taps.
+scroll_down
 dump_ui || true
 # The card opens on today — the same default the prototype's DatePicker has —
 # so the first period can be confirmed without opening a picker at all. Earlier
