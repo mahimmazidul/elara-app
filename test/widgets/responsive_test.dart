@@ -16,7 +16,9 @@ import 'package:elara_app/services/notification_service.dart';
 import 'package:elara_app/services/prediction_service.dart';
 import 'package:elara_app/theme/elara_theme.dart';
 import 'package:elara_app/utils/phase_timeline.dart';
+import 'package:elara_app/widgets/prototype_ui.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -471,6 +473,56 @@ void main() {
       );
       expect(action.top, lessThan(card.top));
 
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('each visible navigation button selects its destination', (
+      tester,
+    ) async {
+      await pumpApp(tester, size: const Size(390, 844), starts: history);
+      final semantics = tester.ensureSemantics();
+
+      for (final tab in ['Today', 'Calendar', 'Insights', 'Settings']) {
+        await tester.tap(inBar(find.text(tab)));
+        await tester.pumpAndSettle();
+
+        final destination = inBar(find.bySemanticsLabel(tab));
+        expect(destination, findsOneWidget, reason: 'destination: $tab');
+        expect(
+          tester.getSemantics(destination).hasFlag(SemanticsFlag.isSelected),
+          isTrue,
+          reason: 'selected destination: $tab',
+        );
+        expect(tester.takeException(), isNull, reason: 'destination: $tab');
+      }
+      semantics.dispose();
+    });
+
+    testWidgets('the Log action opens and dismisses the symptom editor', (
+      tester,
+    ) async {
+      await pumpApp(tester, size: const Size(390, 1400), starts: history);
+      final nav = find.byType(ElaraNavBar);
+
+      await tester.tap(
+        find.descendant(of: nav, matching: find.byIcon(Icons.add_rounded)),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('A symptom'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Record a symptom'), findsOneWidget);
+      await tester.tap(find.text('Fatigue'));
+      await tester.pump();
+      final fatigueChip = find.ancestor(
+        of: find.text('Fatigue'),
+        matching: find.byType(ProtoChip),
+      );
+      expect(tester.widget<ProtoChip>(fatigueChip).selected, isTrue);
+
+      await tester.tap(find.text('Not now'));
+      await tester.pumpAndSettle();
+      expect(find.text('Record a symptom'), findsNothing);
       expect(tester.takeException(), isNull);
     });
 
