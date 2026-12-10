@@ -316,11 +316,17 @@ ensure_foreground() {
 # (find_bounds matches text), then tab_is_selected came back false, the script
 # fell through to the position fallback, and the tab never registered. Matching
 # `text` catches the node the app actually publishes.
+#
+# The tab node's content-desc is the label repeated with a newline
+# ("Settings\nSettings"), not the bare label, so the match is a substring of the
+# attribute value rather than an exact match. An exact match for "Settings"
+# would not find the tab node, and the selection check would fail even though the
+# tab is selected.
 tab_is_selected() {
   local label="$1"
   dump_ui || return 1
   grep -oE '<node [^>]*>' "$UI_DUMP" \
-    | grep -E "(text|content-desc)=\"$label\"" \
+    | grep -E "(text|content-desc)=\"[^\"]*$label[^\"]*\"" \
     | grep -q 'selected="true"'
 }
 
