@@ -239,10 +239,12 @@ class _ProtoWaysState extends State<ProtoWays> {
     if (!_controller.hasClients) return;
     final position = _controller.position;
     final offset = position.pixels;
-    // The same constant the row lays the cards out with. These were two
-    // separate copies of one number, which is how the dots and the cards came
-    // to disagree.
-    final width = waysCardPitch(position.viewportDimension);
+    // The same number the row lays the cards out with and the physics snaps
+    // to. These were three separate copies of one pitch, which is how the dots
+    // and the cards came to disagree.
+    final width = _pitch > 0
+        ? _pitch
+        : waysCardPitch(position.viewportDimension);
     final next = (offset / width).round().clamp(
       0,
       widget.suggestions.length - 1,
