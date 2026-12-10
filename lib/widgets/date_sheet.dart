@@ -83,6 +83,15 @@ class _ElaraDateSheetState extends State<ElaraDateSheet> {
   final TextEditingController _dateController = TextEditingController();
   String? _dateError;
 
+  /// True once the user has made an explicit choice (tapped a day, tapped a
+  /// quick chip, or typed a date). The confirm button uses it to switch to
+  /// its selected colour: until a choice lands, "Use …" shows the initial
+  /// date in the sheet's quiet style, and the moment a date is chosen it
+  /// switches to the filled active look. Before this, the colour never
+  /// changed because taps only reached the caller via `onPick` and never
+  /// updated `_picked` — the date choosing never happened.
+  bool _hasPicked = false;
+
   static const List<String> _months = [
     'January', 'February', 'March', 'April', 'May', 'June',
     'July', 'August', 'September', 'October', 'November', 'December',
@@ -231,6 +240,7 @@ class _ElaraDateSheetState extends State<ElaraDateSheet> {
     setState(() {
       _picked = chosen;
       _month = DateTime(chosen.year, chosen.month);
+      _hasPicked = true;
     });
     return true;
   }
@@ -493,6 +503,16 @@ class _ElaraDateSheetState extends State<ElaraDateSheet> {
                   behavior: HitTestBehavior.opaque,
                   child: ProtoButton(
                     full: true,
+                    // Selected colour once a date has been chosen: the quiet
+                    // outline style before that, the filled active look the
+                    // moment a day, chip, or typed date lands. The colour
+                    // never changed before because taps only reached the
+                    // caller via `onPick` and never updated `_picked`, so
+                    // `_hasPicked` stayed false and the button kept its
+                    // unselected style no matter what was tapped.
+                    variant: _hasPicked
+                        ? ProtoButtonVariant.primary
+                        : ProtoButtonVariant.secondary,
                     child: Text('Use ${_formatShort(_picked)}'),
                   ),
                 ),
@@ -535,7 +555,18 @@ class _ElaraDateSheetState extends State<ElaraDateSheet> {
       // `setState` wrapper: wrapping `pop` in `setState` schedules a
       // rebuild that races the route close and drops the return value.
       onTapDown: (_) {
-        if (!isFuture) widget.onPick?.call(date);
+        if (!isFuture) {
+          // Record the choice in the sheet's own state as well as reporting
+          // it to the caller. Before this, the tap only reached `onPick`, so
+          // `_picked` — and with it the header readout, the tapped cell's
+          // highlight, the chip highlight, and the "Use" button's selected
+          // colour — never updated: the date choosing never happened.
+          setState(() {
+            _picked = date;
+            _hasPicked = true;
+          });
+          widget.onPick?.call(date);
+        }
       },
       onTap: isFuture
           ? null
@@ -592,7 +623,16 @@ class _ElaraDateSheetState extends State<ElaraDateSheet> {
         children: [
           for (final (label, date) in quick)
             GestureDetector(
-              onTapDown: (_) => widget.onPick?.call(date),
+              onTapDown: (_) {
+                // Same as a day tap: record the choice in the sheet's state
+                // so the chip highlight and the "Use" button's selected
+                // colour react to it, then report it to the caller.
+                setState(() {
+                  _picked = date;
+                  _hasPicked = true;
+                });
+                widget.onPick?.call(date);
+              },
               onTap: () {
                 Navigator.of(context).pop(date);
               },
