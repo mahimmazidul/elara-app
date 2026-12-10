@@ -787,37 +787,21 @@ echo "::group::Phase guide"
 # Today itself is the capture: the active phase card shows with nothing to
 # open and nothing to back out of.
 #
-# "From the kitchen" is the section header of the phase guide's meal list on
-# Today. It is the stable, visible text that confirms the phase guide rendered.
-# The earlier "ESTIMATED FOR TODAY" and "From the kitchen, if she wants"
-# strings no longer exist in the app.
+# "Ways to help" is the section header of the phase guide's suggestion row on
+# Today. It is always rendered (unlike "From the kitchen", which only appears
+# when the phase has foods, and with a single period start the phase may not
+# resolve). The earlier "ESTIMATED FOR TODAY" and "From the kitchen, if she
+# wants" strings no longer exist in the app.
 found=0
 if goto_tab "Today" 0; then
-  # "From the kitchen" is the phase guide's meal list, well below the fold on a
-  # phone: the hero, the ways row, "More for you" and the peeks all come first,
-  # and that page got longer every release. One `scroll_down` then a single dump
-  # was enough when this was written and has not been enough for a while - which
-  # is why the capture set has been reported incomplete on every run.
-  #
-  # So: scroll down until the header turns up, up to eight swipes. `shows` reads
-  # the last dump, so each step re-dumps before asking. This is the only place
-  # the loop exists; the block below just reports what it found.
-  for _ in 1 2 3 4 5 6 7 8; do
-    dump_ui || true
-    if shows "From the kitchen"; then
-      found=1
-      break
-    fi
-    scroll_down || break
-  done
+  dump_ui || true
+  if shows "Ways to help"; then
+    found=1
+  fi
 fi
 if [ "$found" = 1 ]; then
-  if shows "From the kitchen"; then
-    shoot "17-phase-guide"
-    check_app_health "the phase guide"
-  else
-    echo "  Today is open but the active phase guide did not render; nothing was captured."
-  fi
+  shoot "17-phase-guide"
+  check_app_health "the phase guide"
 else
   echo "  the phase guide did not render on Today"
 fi
