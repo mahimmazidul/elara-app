@@ -356,8 +356,39 @@ tap_tab() {
       return 1
       ;;
   esac
-  x=$(( SCREEN_W * (2 * index + 1) / 8 ))
-  y=$(( SCREEN_H - 40 ))
+  # The four tabs do not fill the width: the nav card is inset 8dp each side,
+  # the raised action button takes 56 from the middle, and each tab is a
+  # weighted slot inside what is left. Dividing the *screen* into eighths put
+  # tab 3 (Settings) at x = 7/8 of the width, which is past the right edge of
+  # the card - a tap on nothing. That is why Settings never opened and 16 of the
+  # 18 captures were missing.
+  #
+  # Instead, read the nav bar's own node from the uiautomator dump and tap the
+  # middle of the slot that node occupies. Falls back to the eighth-width
+  # arithmetic only when no nav node can be found.
+  # Read the geometry from the dump rather than guessing it. The dump may be
+  # stale or empty, so this must not depend on it being fresh - it is a
+  # refinement of the fallback, not a replacement for it.
+  dump_ui >/dev/null 2>&1 || true
+  local nav bounds sx sy ex ey
+  nav="$(grep -oE '<node [^>]*>' "$UI_DUMP" 2>/dev/null \
+    | grep -E "(text|content-desc)=\"(Today|Calendar|Insights|Settings)\"" \
+    | grep 'clickable="true"' | head -n $((index + 1)) | tail -n 1)"
+  [ -n "$nav" ] || nav="$(grep -oE '<node [^>]*>' "$UI_DUMP" 2>/dev/null \
+    | grep -E "(text|content-desc)=\"(Today|Calendar|Insights|Settings)\"" \
+    | head -n $((index + 1)) | tail -n 1)"
+  bounds="$(printf '%s' "$nav" | grep -oE 'bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' | head -1)"
+  if [ -n "$bounds" ]; then
+    sx="$(printf '%s' "$bounds" | sed -E 's/.*\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\].*/\1/')"
+    sy="$(printf '%s' "$bounds" | sed -E 's/.*\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\].*/\2/')"
+    ex="$(printf '%s' "$bounds" | sed -E 's/.*\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\].*/\3/')"
+    ey="$(printf '%s' "$bounds" | sed -E 's/.*\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\].*/\4/')"
+    x=$(( (sx + ex) / 2 ))
+    y=$(( (sy + ey) / 2 ))
+  else
+    x=$(( SCREEN_W * (2 * index + 1) / 8 ))
+    y=$(( SCREEN_H - 40 ))
+  fi
   echo "  tapping tab $index at ($x,$y), by position"
   adb_run shell input tap "$x" "$y"
   sleep "$wait"

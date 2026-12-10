@@ -429,6 +429,26 @@ class _TodayContent extends StatelessWidget {
                   // fifth of a screen of gap - so the Today page uses a
                   // shorter run between its three blocks. 28 still separates
                   // them; it just stops the page reading as mostly empty.
+                  // The pair the phase guide's Do and Don't lists were meant
+                  // to become: what helps, then what to avoid. The avoid row
+                  // renders nothing when the phase has no skip list, so a
+                  // paused cycle does not get an empty heading.
+                  if (ElaraTheme.isCyclePhase(phaseKey)) ...[
+                    const SizedBox(height: 28),
+                    ProtoAvoid(
+                      phaseKey: phaseKey,
+                      onSeeAll: () => Navigator.of(context).push(
+                        PartnerGuideScreen.route(
+                          context,
+                          currentPhaseKey: phaseKey,
+                        ),
+                      ),
+                    ),
+                  ],
+                  if (ElaraTheme.isCyclePhase(phaseKey)) ...[
+                    const SizedBox(height: 28),
+                    ProtoFoods(phaseKey: phaseKey),
+                  ],
                   const SizedBox(height: 28),
                   ProtoPeeks(result: result),
                   // 44 between top-level sections, ported 1:1 from the web's

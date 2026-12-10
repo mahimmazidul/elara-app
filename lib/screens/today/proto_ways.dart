@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../data/partner_phases.dart';
 import '../../services/care_recommender.dart';
 import '../../theme/elara_theme.dart';
 import '../../utils/phase_timeline.dart';
@@ -591,6 +592,285 @@ class _GeneralItem extends StatelessWidget {
           const SizedBox(height: ElaraSpacing.sm),
           ProtoBadge(suggestion.source!),
         ],
+      ],
+    );
+  }
+}
+
+/// "Ways to avoid": the same row, drawing from the phase guide's skip list.
+///
+/// This is the second row the plan called for and that was described in
+/// summaries but never written. It is a sibling of "Ways to help" on purpose -
+/// same card, same width ratio, same peek, same snap - because the two are a
+/// pair: what to do, and what not to. It reads the items from
+/// `PartnerPhase.skip` via `partnerAvoidFor`, so the phase guide and this row
+/// cannot drift apart.
+///
+/// Renders nothing at all when the phase has no skip list (a paused cycle, or
+/// an unknown phase), rather than showing an empty header.
+class ProtoAvoid extends StatefulWidget {
+  const ProtoAvoid({super.key, required this.phaseKey, this.onSeeAll});
+
+  final String phaseKey;
+  final VoidCallback? onSeeAll;
+
+  @override
+  State<ProtoAvoid> createState() => _ProtoAvoidState();
+}
+
+class _ProtoAvoidState extends State<ProtoAvoid> {
+  final _controller = ScrollController();
+  int _index = 0;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_controller.hasClients) return;
+    final position = _controller.position;
+    final width = position.viewportDimension * kWaysCardRatio + kWaysCardGap;
+    final items = partnerAvoidFor(widget.phaseKey);
+    if (items.isEmpty) return;
+    final next = (position.pixels / width).round().clamp(0, items.length - 1);
+    if (next != _index) setState(() => _index = next);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final items = partnerAvoidFor(widget.phaseKey);
+    if (items.isEmpty) return const SizedBox.shrink();
+
+    final tokens = context.elara;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ProtoSectionHeader(
+          title: 'Ways to avoid',
+          action: widget.onSeeAll == null ? null : 'See all',
+          onAction: widget.onSeeAll,
+        ),
+        const SizedBox(height: ElaraSpacing.md),
+        Builder(
+          builder: (context) {
+            final bleed = ElaraSpacing.pageInsets(context).left;
+            final fullWidth = MediaQuery.sizeOf(context).width;
+            final cardWidth = fullWidth * kWaysCardRatio;
+            return Transform.translate(
+              offset: Offset(-bleed, 0),
+              child: SizedBox(
+                width: fullWidth,
+                // Same intrinsic-height approach as ProtoWays: the tallest
+                // card decides, no arithmetic.
+                child: IntrinsicHeight(
+                  // The dots follow the scroll, same arithmetic as the help
+                  // row. `onNotification` is not a SingleChildScrollView
+                  // parameter, so the listener wraps it.
+                  child: NotificationListener<ScrollNotification>(
+                    onNotification: (_) {
+                      _onScroll();
+                      return false;
+                    },
+                    child: SingleChildScrollView(
+                      controller: _controller,
+                      scrollDirection: Axis.horizontal,
+                      physics: const PageScrollPhysics(),
+                      padding: EdgeInsets.only(
+                        left: bleed,
+                        right: bleed + kWaysCardGap,
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final item in items)
+                            Padding(
+                              padding: const EdgeInsets.only(
+                                right: kWaysCardGap,
+                              ),
+                              child: SizedBox(
+                                width: cardWidth,
+                                child: _AvoidCard(
+                                  item: item,
+                                  phaseKey: widget.phaseKey,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+        if (items.length > 1) ...[
+          const SizedBox(height: ElaraSpacing.md),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: ElaraSpacing.xl),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                for (var i = 0; i < items.length; i++)
+                  Container(
+                    width: i == _index ? 22 : 6,
+                    height: 6,
+                    margin: const EdgeInsets.symmetric(horizontal: 2),
+                    decoration: BoxDecoration(
+                      color: i == _index
+                          ? tokens.textPrimary
+                          : tokens.textSecondaryStrong.withValues(alpha: 0.3),
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// The avoid card: the help card's shape, with a "not this" mark instead of a
+/// kind icon.
+///
+/// The icon and the word "Avoid" are the only differences. That is deliberate:
+/// two rows that look like different components read as two unrelated lists,
+/// and the pairing is the whole point of putting them together.
+class _AvoidCard extends StatelessWidget {
+  const _AvoidCard({required this.item, required this.phaseKey});
+
+  final PartnerAvoid item;
+  final String phaseKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.elara;
+    final type = context.type;
+
+    return ProtoCard(
+      tone: ProtoCardTone.raised,
+      padding: const EdgeInsets.all(22),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: tokens.danger.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Icon(
+                  ElaraIcons.close,
+                  size: 20,
+                  color: tokens.dangerText,
+                ),
+              ),
+              const SizedBox(width: ElaraSpacing.sm),
+              Flexible(
+                child: Text(
+                  'Avoid',
+                  style: type.caption(tokens.dangerText, size: 12),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: ElaraSpacing.lg),
+          // No maxLines: same rule as the help cards, nothing truncates.
+          Text(
+            item.title,
+            style: type.displayHeading(tokens.textPrimary, size: 22),
+          ),
+          if (item.body.isNotEmpty) ...[
+            const SizedBox(height: ElaraSpacing.xs),
+            Text(
+              item.body,
+              style: type.caption(tokens.textSecondaryStrong, size: 13.5),
+            ),
+          ],
+          const Spacer(),
+          Container(
+            margin: const EdgeInsets.only(top: ElaraSpacing.lg),
+            child: Row(
+              children: [
+                Icon(
+                  ElaraIcons.observation,
+                  size: 15,
+                  color: tokens.textSecondaryStrong,
+                ),
+                const SizedBox(width: ElaraSpacing.xs),
+                Expanded(
+                  child: Text(
+                    'From the phase guide',
+                    style: type.caption(tokens.textSecondaryStrong, size: 12),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "From the kitchen": the phase guide's food list, on Today.
+///
+/// The guide has carried a per-phase food list (Bengali home cooking, with a
+/// reason for each) all along, but it was only reachable by opening the guide.
+/// The request was for food to be on the home screen, so this surfaces the same
+/// list - same source, `PartnerPhase.foods`, so the two cannot disagree.
+///
+/// A vertical list rather than a swipe row on purpose: it is the third
+/// horizontal scroller the page would have, and three rows that all swipe the
+/// same way is a gesture the page cannot teach. Food is reference material, not
+/// a decision, so it reads better as a short list.
+class ProtoFoods extends StatelessWidget {
+  const ProtoFoods({super.key, required this.phaseKey});
+
+  final String phaseKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final phase = partnerPhaseFor(phaseKey);
+    if (phase == null || phase.foods.isEmpty) return const SizedBox.shrink();
+
+    final tokens = context.elara;
+    final type = context.type;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const ProtoSectionHeader(title: 'From the kitchen'),
+        const SizedBox(height: ElaraSpacing.md),
+        ProtoCard(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final food in phase.foods) ...[
+                Text(
+                  food.name,
+                  style: type.subtitle(tokens.textPrimary, size: 15),
+                ),
+                const SizedBox(height: 2),
+                Text(food.why, style: type.caption(tokens.textSecondaryStrong)),
+                if (food != phase.foods.last)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: ElaraSpacing.sm),
+                    child: Hairline(),
+                  ),
+              ],
+            ],
+          ),
+        ),
       ],
     );
   }

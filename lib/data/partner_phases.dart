@@ -8,6 +8,31 @@ PartnerPhase? partnerPhaseFor(String? phaseKey) {
   return null;
 }
 
+/// The skip list for [phaseKey], split into a card title and a card body.
+///
+/// Each source string is one sentence or two; the first sentence becomes the
+/// title so the card has something scannable to lead with, and the rest is the
+/// body. When there is only one sentence the body is a short consequence line
+/// rather than an empty space.
+List<PartnerAvoid> partnerAvoidFor(String? phaseKey) {
+  final phase = partnerPhaseFor(phaseKey);
+  if (phase == null) return const [];
+  return [
+    for (final item in phase.skip)
+      () {
+        final text = item.trim();
+        final stop = text.indexOf('. ');
+        if (stop > 0 && stop < text.length - 2) {
+          return PartnerAvoid(
+            title: text.substring(0, stop + 1),
+            body: text.substring(stop + 2),
+          );
+        }
+        return PartnerAvoid(title: text, body: '');
+      }(),
+  ];
+}
+
 class PartnerPhase {
   const PartnerPhase({
     required this.phaseKey,
@@ -36,6 +61,18 @@ class PartnerFood {
   const PartnerFood(this.name, this.why);
   final String name;
   final String why;
+}
+
+/// One item in the "Ways to avoid" row on Today.
+///
+/// Deliberately a view over [PartnerPhase.skip] rather than a second copy of
+/// it: the phase guide has carried a "what not to do" list per phase all along,
+/// it was just buried three taps deep in the guide. This presents those items
+/// on Today without duplicating the text, so the two cannot disagree.
+class PartnerAvoid {
+  const PartnerAvoid({required this.title, required this.body});
+  final String title;
+  final String body;
 }
 
 const List<PartnerPhase> partnerPhases = [
@@ -95,6 +132,10 @@ const List<PartnerPhase> partnerPhases = [
     skip: [
       'Assuming that post-period days automatically mean high energy or plans '
           'every evening. Follow how she actually feels on the day.',
+      // Added so this phase has more than one thing to avoid - a row of one
+      // card reads as a row that failed to load.
+      'Treating the end of her period as the end of the whole thing. The days '
+          'after it are when rest still matters and when asking costs least.',
     ],
     foods: [
       PartnerFood(
