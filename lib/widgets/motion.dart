@@ -307,23 +307,38 @@ class _ElaraPressableState extends State<ElaraPressable> {
         child: surface,
       );
     }
+    // The tap fires on pointer-down, not tap-up. These controls live inside
+    // draggable sheets (the log sheet, the date sheet), and on some phones
+    // the finger's micro-movement on a tap lets the sheet's drag gesture win
+    // the race — `onTap` never fires, the sheet dismisses by drag, and the
+    // button looks broken. Reporting the press on pointer-down captures the
+    // action before the drag can dismiss the sheet. `onTap` is kept as a
+    // no-op fallback so the ripple/feedback still works; the real action
+    // already fired on pointer-down.
+    final VoidCallback press = widget.onTap ?? (() {});
+    final tapDown = interactive
+        ? (_) {
+            _set(true);
+            press();
+          }
+        : null;
+    final tapCancel = interactive ? () => _set(false) : null;
+    final tapUp = interactive ? (_) => _set(false) : null;
     if (ElaraMotion.reduceMotion(context)) {
       return GestureDetector(
         behavior: widget.behaviour,
-        onTapDown: interactive ? (_) => _set(true) : null,
-        onTapCancel: interactive ? () => _set(false) : null,
-        onTapUp: interactive ? (_) => _set(false) : null,
-        onTap: widget.onTap,
+        onTapDown: tapDown,
+        onTapCancel: tapCancel,
+        onTapUp: tapUp,
         onLongPress: widget.onLongPress,
         child: surface,
       );
     }
     return GestureDetector(
       behavior: widget.behaviour,
-      onTapDown: interactive ? (_) => _set(true) : null,
-      onTapCancel: interactive ? () => _set(false) : null,
-      onTapUp: interactive ? (_) => _set(false) : null,
-      onTap: widget.onTap,
+      onTapDown: tapDown,
+      onTapCancel: tapCancel,
+      onTapUp: tapUp,
       onLongPress: widget.onLongPress,
       child: AnimatedScale(
         scale: _down ? widget.scale : 1,

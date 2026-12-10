@@ -402,11 +402,19 @@ class _ElaraDateSheetState extends State<ElaraDateSheet> {
                 ),
                 child: Row(
                   children: [
-                    IconButton(
-                      icon: const Icon(ElaraIcons.previous),
-                      color: paper.textPrimary,
-                      onPressed: () => _shiftMonth(-1),
-                      tooltip: 'Previous month',
+                    // onTapDown, not onPressed/onTap: the sheet sits inside a
+                    // draggable bottom sheet, and on this phone the finger's
+                    // micro-movement on a tap lets the sheet's drag gesture
+                    // win the race — `onTap` never fires and the chevron
+                    // looks dead. Reporting on pointer-down captures the
+                    // month change before the drag can dismiss the sheet.
+                    GestureDetector(
+                      onTapDown: (_) => _shiftMonth(-1),
+                      behavior: HitTestBehavior.opaque,
+                      child: Icon(
+                        ElaraIcons.previous,
+                        color: paper.textPrimary,
+                      ),
                     ),
                     Expanded(
                       child: Text(
@@ -415,17 +423,23 @@ class _ElaraDateSheetState extends State<ElaraDateSheet> {
                         style: type.display(paper.textPrimary, size: 19),
                       ),
                     ),
-                    IconButton(
-                      // Disabled at the current month: there is nothing later
-                      // a last period start could be.
-                      onPressed:
-                          (_month.year == widget.latest.year &&
-                                  _month.month == widget.latest.month)
-                              ? null
-                              : () => _shiftMonth(1),
-                      icon: const Icon(ElaraIcons.next),
-                      color: paper.textPrimary,
-                      tooltip: 'Next month',
+                    // Disabled at the current month: there is nothing later
+                    // a last period start could be.
+                    GestureDetector(
+                      onTapDown: (_month.year == widget.latest.year &&
+                                    _month.month == widget.latest.month)
+                          ? null
+                          : (_) => _shiftMonth(1),
+                      behavior: HitTestBehavior.opaque,
+                      child: Icon(
+                        ElaraIcons.next,
+                        color: (_month.year == widget.latest.year &&
+                                _month.month == widget.latest.month)
+                            ? paper.textSecondaryStrong.withValues(
+                                alpha: 0.4,
+                              )
+                            : paper.textPrimary,
+                      ),
                     ),
                   ],
                 ),

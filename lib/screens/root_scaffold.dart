@@ -457,30 +457,40 @@ class _CentreAction extends StatelessWidget {
         child: ProtoPressScale(
           scale: ElaraMotion.pressIcon,
           child: Material(
-          color: tokens.textPrimary,
-          shape: const CircleBorder(),
-          child: InkWell(
-            customBorder: const CircleBorder(),
-            onTap: () {
-              onOpenChange(!isOpen);
-              onTap();
-            },
-            child: SizedBox(
-              width: size,
-              height: size,
-              child: AnimatedRotation(
-                turns: isOpen ? 0.375 : 0, // 135°
-                duration: ElaraMotion.medium,
-                curve: ElaraMotion.curve,
-                child: Icon(
-                  ElaraIcons.plus,
-                  size: size * 0.46,
-                  color: tokens.bgCard,
+            color: tokens.textPrimary,
+            shape: const CircleBorder(),
+            child: GestureDetector(
+              // onTapDown, not onTap: on this phone the finger's
+              // micro-movement on a tap can let a competing gesture win the
+              // race and `onTap` never fires, so the button looks dead.
+              // Reporting on pointer-down captures the press before anything
+              // can swallow it. The InkWell below keeps the ripple; its
+              // onTap is a no-op because the action already fired.
+              onTapDown: (_) {
+                onOpenChange(!isOpen);
+                onTap();
+              },
+              behavior: HitTestBehavior.opaque,
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: () {},
+                child: SizedBox(
+                  width: size,
+                  height: size,
+                  child: AnimatedRotation(
+                    turns: isOpen ? 0.375 : 0, // 135°
+                    duration: ElaraMotion.medium,
+                    curve: ElaraMotion.curve,
+                    child: Icon(
+                      ElaraIcons.plus,
+                      size: size * 0.46,
+                      color: tokens.bgCard,
+                    ),
+                  ),
                 ),
               ),
             ),
           ),
-        ),
         ),
       ),
     );
@@ -506,7 +516,6 @@ class _NavSlot extends StatelessWidget {
       button: true,
       selected: isSelected,
       label: label,
-      excludeSemantics: true,
       child: Material(
         color: const Color(0x00000000),
         child: InkWell(
