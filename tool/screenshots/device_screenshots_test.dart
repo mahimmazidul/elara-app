@@ -56,6 +56,14 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 /// 393x873, so the PNG comes out at exactly 1080x2400 and can be compared
 /// against a device screenshot pixel for pixel.
 const double _deviceDpr = 2.75;
+
+/// The phone's system insets, in dp: a 30dp status bar (what a 24dp-tall
+/// Display cutout reports at this density after the physical-to-logical
+/// conversion) and a 48dp three-button navigation bar. The Redmi ships with
+/// gesture navigation by default, where the bar is ~16dp, so these are the
+/// generous end - and are labelled as such rather than passed off as measured.
+const double _statusBar = 30;
+const double _navBar = 48;
 const Size _logicalSize = Size(1080 / _deviceDpr, 2400 / _deviceDpr);
 
 
@@ -467,13 +475,29 @@ void main() {
               final phaseKey = phaseKeyOfResult(
                 context.watch<PredictionProvider>().result,
               );
-              return MaterialApp(
-                debugShowCheckedModeBanner: false,
-                scrollBehavior: const _ScreenshotScrollBehavior(),
-                theme: dark
-                    ? ElaraTheme.dark(phaseKey: phaseKey)
-                    : ElaraTheme.light(phaseKey: phaseKey),
-                home: const RootScaffold(),
+              // The phone's real insets, which the headless window does not
+              // have. Without them every capture sat about 30dp too high: the
+              // status bar was not reserved, so the pinned Today title started
+              // at y=0 and overlapped the hero, and the body ran to the bottom
+              // edge with no navigation-bar inset - neither of which happens on
+              // the device. A render that is 1080x2400 but not *the phone* is
+              // the same half-truth this workflow exists to remove.
+              return MediaQuery(
+                data: MediaQuery.of(context).copyWith(
+                  padding: const EdgeInsets.only(top: _statusBar, bottom: _navBar),
+                  viewPadding: const EdgeInsets.only(
+                    top: _statusBar,
+                    bottom: _navBar,
+                  ),
+                ),
+                child: MaterialApp(
+                  debugShowCheckedModeBanner: false,
+                  scrollBehavior: const _ScreenshotScrollBehavior(),
+                  theme: dark
+                      ? ElaraTheme.dark(phaseKey: phaseKey)
+                      : ElaraTheme.light(phaseKey: phaseKey),
+                  home: const RootScaffold(),
+                ),
               );
             },
           ),
@@ -730,9 +754,15 @@ void main() {
       Offset(0, -_logicalSize.height * 0.42),
     );
     await settle(tester);
-    await tester.dragFrom(
-      Offset(_logicalSize.width * 0.8, _logicalSize.height * 0.55),
+    // A fling, not a drag. `dragFrom` releases with zero velocity, so the snap
+    // - which decides its target from the release velocity - had nothing to go
+    // on and settled back where it started; the capture then showed page 0 and
+    // looked like the swipe had done nothing. A real thumb always carries
+    // velocity, and the snap is built for exactly that.
+    await tester.fling(
+      find.byType(CustomScrollView).first,
       Offset(-_logicalSize.width * 0.55, 0),
+      1200,
     );
     // A drag ends with zero velocity, so the snap is a spring from rest, not a
     // fling - and `settle` only pumps twice. The first attempt captured the
