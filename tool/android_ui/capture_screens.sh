@@ -377,11 +377,16 @@ tap_tab() {
   # refinement of the fallback, not a replacement for it.
   dump_ui >/dev/null 2>&1 || true
   local nav bounds sx sy ex ey
+  # The tab node's content-desc is the label repeated with a newline
+  # ("Today\nToday"), so the match is a substring of the attribute value, the
+  # same reason tab_is_selected matches as a substring. An exact match for
+  # "Today" would not find the tab node, and the fallback would use the
+  # eighth-width arithmetic, whose positions are wrong for this layout.
   nav="$(grep -oE '<node [^>]*>' "$UI_DUMP" 2>/dev/null \
-    | grep -E "(text|content-desc)=\"(Today|Calendar|Insights|Settings)\"" \
+    | grep -E "(text|content-desc)=\"[^\"]*(Today|Calendar|Insights|Settings)[^\"]*\"" \
     | grep 'clickable="true"' | head -n $((index + 1)) | tail -n 1)"
   [ -n "$nav" ] || nav="$(grep -oE '<node [^>]*>' "$UI_DUMP" 2>/dev/null \
-    | grep -E "(text|content-desc)=\"(Today|Calendar|Insights|Settings)\"" \
+    | grep -E "(text|content-desc)=\"[^\"]*(Today|Calendar|Insights|Settings)[^\"]*\"" \
     | head -n $((index + 1)) | tail -n 1)"
   bounds="$(printf '%s' "$nav" | grep -oE 'bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' | head -1)"
   if [ -n "$bounds" ]; then
