@@ -126,16 +126,21 @@ class _ProtoWaysState extends State<ProtoWays> {
                 // The row is wider than its column by the gutter on each
                 // side, so the card widths are computed from that width.
                 width: MediaQuery.sizeOf(context).width,
-                // 284 at 1.0x. It scales with the text, because the card's
-                // content is what sets its height: at 2.0x the same copy needs
-                // roughly twice the room, and a fixed 284 either clipped it or
-                // overflowed by 122dp. Wrapping the card in its own scroll view
-                // (tried, and reverted) does not work either - a card that
-                // scrolls inside a horizontally-swiping row traps the gesture,
-                // and the removed height unbounds the column so the body's
-                // Flexible throws.
-                height: 284 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0),
-                child: LayoutBuilder(
+                // Intrinsic height, not a number.
+                //
+                // The fixed 284 (scaled with text) was the other half of the
+                // hole: once the body stopped stretching, a one-line body left
+                // the card 284 tall with 90dp of empty space in it. Letting the
+                // tallest card size the row means the height is whatever the
+                // longest suggestion needs at this text scale, and the shorter
+                // ones stretch to match via CrossAxisAlignment.stretch below.
+                //
+                // `IntrinsicHeight` is affordable here because a row holds at
+                // most five cards and they are all in the tree anyway; the
+                // alternatives (a fixed number, or measuring text twice) were
+                // what got this wrong in the first place.
+                child: IntrinsicHeight(
+                  child: LayoutBuilder(
                   builder: (context, constraints) {
                     // A pure ratio. See kWaysCardRatio for why this must not
                     // carry an upper cap.
@@ -167,6 +172,7 @@ class _ProtoWaysState extends State<ProtoWays> {
                       },
                     );
                   },
+                  ),
                 ),
               ),
             );
@@ -274,34 +280,33 @@ class _WayCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: ElaraSpacing.lg),
+          // Nothing here truncates.
+          //
+          // This used to be: title maxLines 2 with an ellipsis, and the body in
+          // an `Expanded` with maxLines 2 and another ellipsis, all inside a
+          // fixed 284 card. The result on a real phone was every title ending
+          // in a dotted "…" ("A quiet check-in about the breast …"), the body
+          // cut mid-clause ("A quick question in passi…"), and - because
+          // `Expanded` hands the body the *remaining* height rather than the
+          // height it needs - a dead hole between the body and the footer where
+          // a one-line body sat above ~90dp of nothing.
+          //
+          // The card now sizes to its content, so the text is whatever it is and
+          // the row's cross-axis stretch is what keeps the cards equal height.
+          // Nothing is hidden from her, which was the standing instruction:
+          // "box should not cut texts".
           Text(
             suggestion.title,
-            style: type.displayHeading(tokens.textPrimary, size: 25),
-            // maxLines 2: at 2.0x text scale the title alone could take
-            // several lines and push the body and footer out of the
-            // 284px card. Two lines keeps the card compact.
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
+            style: type.displayHeading(tokens.textPrimary, size: 22),
           ),
           const SizedBox(height: ElaraSpacing.xs),
-          // Expanded, not Flexible: at 2.0x text scale the title, body and
-          // footer together exceed the 284px card height. Expanded gives
-          // the body whatever space is left after the other children, so
-          // it shrinks and ellipsizes instead of pushing the footer out
-          // of the card and overflowing the bottom.
-          Expanded(
-            child: Text(
-              // maxLines 2 with ellipsis: at 2.0x text scale the title,
-              // body and footer together exceed the 284px card height.
-              // Expanded gives the body whatever space is left after the
-              // other children, and maxLines keeps it from pushing the
-              // footer out of the card and overflowing the bottom.
-              suggestion.body,
-              style: type.caption(tokens.textSecondaryStrong, size: 13.5),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
+          Text(
+            suggestion.body,
+            style: type.caption(tokens.textSecondaryStrong, size: 13.5),
           ),
+          // Any slack from matching the tallest card collects here, above the
+          // footer, rather than as a hole straight under the body.
+          const Spacer(),
           Container(
             margin: const EdgeInsets.only(top: ElaraSpacing.lg),
             child: Row(

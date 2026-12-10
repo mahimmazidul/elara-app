@@ -284,6 +284,31 @@ class _TodayContent extends StatelessWidget {
               collapseMode: CollapseMode.parallax,
               expandedTitleScale: 1.0,
               titlePadding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+              // A scrim behind the title.
+              //
+              // The bar is transparent and pinned, which is what was asked for,
+              // but a transparent pinned title means the page scrolls *under*
+              // it - and on a real phone that put the black serif "Today" on
+              // top of the dark red hero card, so neither was readable. This
+              // paints the page's own background colour behind the title and
+              // fades it out before the content, so the title always has
+              // something to sit on while the bar still reads as transparent
+              // (there is no edge, and no filled rectangle over the content).
+              background: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      tokens.bgPrimary,
+                      tokens.bgPrimary,
+                      tokens.bgPrimary.withValues(alpha: 0),
+                    ],
+                    stops: const [0, 0.62, 1],
+                  ),
+                ),
+                child: const SizedBox.expand(),
+              ),
               title: FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
@@ -327,6 +352,14 @@ class _TodayContent extends StatelessWidget {
             // title block, so this is the only gap on the page.
             padding: ElaraSpacing.pageInsets(
               context,
+              // The last tile had 145dp of air under it: `pageInsets` defaults
+              // to bottom: xxl (32) *plus* the 88 nav bar plus the gesture
+              // inset. On a 2400px phone that is most of a screen of nothing
+              // after the peeks row, which is why the tiles read as cut off -
+              // there was empty space below them, not a clipping bug. 0 leaves
+              // the bar and the system inset, which is what clearing the nav
+              // bar actually needs.
+              bottom: 0,
               // Was 36. That was chosen back when the app bar still reserved
                // its own band, so 36 sat *inside* a 156-tall bar and looked
               // right. With the bar now exactly as tall as its text, 36 became
