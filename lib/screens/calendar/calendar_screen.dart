@@ -966,18 +966,14 @@ class _DayPanel extends StatelessWidget {
     final entry = cycles.entryOn(date);
     if (entry == null) return;
     final today = dateOnly(DateTime.now());
-    // The inline `ElaraDateSheet`, not Material's `showDatePicker`: the
-    // system dialog was the reported bug — it opened, the header tracked
-    // the tapped day, and the tap never registered, so the move did
-    // nothing. The inline sheet pops the chosen date directly.
-    final picked = await showModalBottomSheet<DateTime>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (context) => ElaraDateSheet(
-        initial: date,
-        latest: today,
-      ),
+    // `showElaraDateSheet` wires `onPick` so a tap on a day is captured
+    // before the sheet's drag-to-dismiss can swallow it, and the sheet
+    // now has a type-in date field as well as the calendar grid.
+    final picked = await showElaraDateSheet(
+      context,
+      initial: date,
+      latest: today,
+      earliest: DateTime(today.year - 3, today.month, 1),
     );
     if (picked == null || !context.mounted) return;
     final ok = await cycles.moveStartDate(entry.id!, dateOnly(picked));
