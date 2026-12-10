@@ -25,14 +25,16 @@ void main() {
     // - pitch is a card, not a screenful - never changed. A literal here just
     // breaks on the next retune without saying anything about the behaviour.
     const viewport = logicalWidth;
-    final pitch = viewport * kWaysCardRatio + kWaysCardGap;
+    // The same function the physics and the layout use. It carries the card's
+    // floor and ceiling, which the old `viewport * ratio + gap` did not - and
+    // that is exactly the 8dp the snap was landing short by.
+    final pitch = waysCardPitch(viewport);
     // A pitch is a card's worth: comfortably most of the viewport, and never a
     // whole one (that would be `PageScrollPhysics` again).
     expect(pitch, greaterThan(viewport * 0.6));
     expect(pitch, lessThan(viewport));
     // The ratio is a fraction of the row, so the pitch scales with it.
-    final narrower = 320 * kWaysCardRatio + kWaysCardGap;
-    expect(narrower, lessThan(pitch));
+    expect(waysCardPitch(320), lessThan(pitch));
   });
 
   /// The snap is a physics, so it can be tested without a widget tree at all -
@@ -41,7 +43,7 @@ void main() {
   test('a hard flick moves exactly one card', () {
     const physics = CardSnapPhysics(parent: ClampingScrollPhysics());
     const viewport = logicalWidth;
-    final step = viewport * kWaysCardRatio + kWaysCardGap;
+    final step = waysCardPitch(viewport);
     ScrollMetrics metrics(double pixels) => FixedScrollMetrics(
       minScrollExtent: 0,
       maxScrollExtent: step * 3,
@@ -69,7 +71,7 @@ void main() {
   test('the last card cannot park under the right edge', () {
     const physics = CardSnapPhysics(parent: ClampingScrollPhysics());
     const viewport = logicalWidth;
-    final step = viewport * kWaysCardRatio + kWaysCardGap;
+    final step = waysCardPitch(viewport);
     // Two cards' worth of travel available, but a hard flick asking for more.
     final metrics = FixedScrollMetrics(
       minScrollExtent: 0,

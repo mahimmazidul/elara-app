@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../data/models/cycle_entry.dart';
@@ -33,36 +31,6 @@ import 'quiet_today.dart';
 
 /// Height of the "Wednesday, 9 December 2026" + "Today" block, measured.
 ///
-/// The app bar's flexible space bottom-aligns its title, so `expandedHeight` is
-/// exactly the distance from the status bar to the first line of the page. A
-/// fixed number there is therefore a fixed gap, and two of them (156, then 120)
-/// were both too big. Measuring the block makes the bar the size of its content
-/// and nothing more - no gap, at any text scale.
-double _titleBlockHeight(BuildContext context) {
-  final type = context.type;
-  final tokens = context.elara;
-  final scaler = MediaQuery.textScalerOf(context);
-
-  double line(TextStyle style) {
-    final painter = TextPainter(
-      text: TextSpan(text: 'Ag', style: style),
-      textDirection: TextDirection.ltr,
-      textScaler: scaler,
-    )..layout();
-    final height = painter.height;
-    painter.dispose();
-    return height;
-  }
-
-  final eyebrow = line(type.overline(tokens.textSecondaryStrong));
-  final title = line(type.displayHeading(tokens.textPrimary, size: 40));
-  // 6 is the gap between them; 8 is the title block's own bottom padding.
-  // The title now sits on top, so the block is the same height either way -
-  // only the 6dp gap under the heading changed, tightened because a 40pt serif
-  // followed by a 2dp gap and an overline reads as one unit.
-  return title + 6 + eyebrow + 8;
-}
-
 class TodayScreen extends StatelessWidget {
   const TodayScreen({super.key});
   @override
@@ -119,40 +87,36 @@ class _NeedsMoreHistory extends StatelessWidget {
     return CustomScrollView(
       physics: ElaraMotion.scroll,
       slivers: [
-        SliverAppBar(
-          pinned: true,
-          expandedHeight: 156,
-          automaticallyImplyLeading: false,
-          elevation: 0,
-          toolbarHeight: 64,
-          backgroundColor: tokens.bgPrimary,
-          surfaceTintColor: Colors.transparent,
-          flexibleSpace: FlexibleSpaceBar(
-            centerTitle: false,
-            collapseMode: CollapseMode.parallax,
-            expandedTitleScale: 1.0,
-            titlePadding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-            title: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Today',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: type.displayHeading(tokens.textPrimary, size: 40),
-                  ),
-                  const SizedBox(height: ElaraSpacing.xs),
-                  Text(
-                    formatLongDate(DateTime.now()),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: type.caption(tokens.textSecondaryStrong),
-                  ),
-                ],
-              ),
+        // Scrolls away with the page, exactly as the populated Today header
+        // does: a pinned bar here would put the band back on one of the three
+        // states of the same screen, and the band is what drew the date across
+        // the card below it.
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              ElaraSpacing.lg,
+              MediaQuery.paddingOf(context).top + 12,
+              ElaraSpacing.lg,
+              8,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Today',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: type.displayHeading(tokens.textPrimary, size: 40),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  '${formatWeekday(DateTime.now())}, '
+                  '${formatLongDate(DateTime.now())}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: type.overline(tokens.textSecondaryStrong),
+                ),
+              ],
             ),
           ),
         ),
@@ -252,12 +216,12 @@ class _TodayContentState extends State<_TodayContent> {
     // unrelated setting — rebuilds the entire scroll subtree (every card,
     // every chart) mid-scroll. `select` rebuilds only when the value the
     // content depends on actually changes.
-    final preferences =
-        context.select<PreferencesProvider, List<Preference>>(
+    final preferences = context.select<PreferencesProvider, List<Preference>>(
       (p) => p.all,
     );
-    final symptoms =
-        context.select<SymptomsProvider, List<Symptom>>((s) => s.recent);
+    final symptoms = context.select<SymptomsProvider, List<Symptom>>(
+      (s) => s.recent,
+    );
 
     final historyNotes = HistoryQuality.notesFor(
       starts: context
@@ -290,107 +254,38 @@ class _TodayContentState extends State<_TodayContent> {
         controller: _controller,
         physics: ElaraMotion.scroll,
         slivers: [
-          SliverAppBar(
-            pinned: true,
-            // No gap: the app bar is exactly tall enough to hold the date and
-            // the title, so the title starts at the top of the page instead of
-            // sitting at the bottom of a reserved band. `expandedHeight` is
-            // what the date and title are bottom-aligned inside, so a fixed
-            // value there *is* the gap - 156 gave ~78dp of blank bar above the
-            // date, and 120 still gave ~49dp in a CI render. Measuring the
-            // title block is the only way for the number to be the content and
-            // nothing else, and it holds at every text scale because the block
-            // is measured after the scale is applied.
-            // Not `56 +` anything: the 56 was a collapsed-toolbar allowance
-            // left over from when the bar had a fill, and it read as a band of
-            // empty bar above the date. The title block is the height, full
-            // stop, so the date starts at the very top edge.
-            expandedHeight: math.max(56, _titleBlockHeight(context)),
-            automaticallyImplyLeading: false,
-            elevation: 0,
-            // The collapsed strip. Kept below the expanded height always (the
-            // assert in SliverAppBar) and no taller than the title needs, so
-            // collapsing does not reserve more room than the text uses.
-            toolbarHeight: math.min(44, _titleBlockHeight(context)),
-            // Transparent, as asked: no filled bar and no rule. The title
-            // rides over the content once it collapses. `scrolledUnder
-            // elevation` has to be zero too, or Material paints its own tint
-            // on top and the bar reappears in all but name.
-            backgroundColor: Colors.transparent,
-            surfaceTintColor: Colors.transparent,
-            scrolledUnderElevation: 0,
-            flexibleSpace: FlexibleSpaceBar(
-              // The redesign's Screen: a large display title that collapses
-              // into a compact bar on scroll. Parallax collapse is the
-              // flicker-free canonical Flutter approach.
-              centerTitle: false,
-              collapseMode: CollapseMode.parallax,
-              expandedTitleScale: 1.0,
-              titlePadding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-              // A scrim behind the title.
-              //
-              // The bar is transparent and pinned, which is what was asked for,
-              // but a transparent pinned title means the page scrolls *under*
-              // it - and on a real phone that put the black serif "Today" on
-              // top of the dark red hero card, so neither was readable. This
-              // paints the page's own background colour behind the title and
-              // fades it out before the content, so the title always has
-              // something to sit on while the bar still reads as transparent
-              // (there is no edge, and no filled rectangle over the content).
-              background: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      tokens.bgPrimary,
-                      tokens.bgPrimary,
-                      tokens.bgPrimary.withValues(alpha: 0),
-                    ],
-                    // Opaque until 0.86, not 0.62. At 0.62 the fill had begun
-                    // fading inside the title's own line box, so the hero's
-                    // gold showed through around the letters and "Today" sat on
-                    // two backgrounds at once. The glyphs have to be on solid
-                    // paper for the film to close above the content, so the
-                    // fade only starts once the title is behind it.
-                    stops: const [0, 0.86, 1],
-                  ),
-                ),
-                child: const SizedBox.expand(),
+          // The title block scrolls with the page. It is not pinned and it has
+          // no band behind it: a pinned bar with an opaque fill is what put the
+          // date line across the hero card and cut the bottom off the "y", and a
+          // pinned bar *without* a fill put the title on top of the content.
+          // The fixed title, once the large one has gone, is [ElaraCompactBar] -
+          // the same widget Settings uses, drawn over the status strip that
+          // already fades.
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                ElaraSpacing.lg,
+                MediaQuery.paddingOf(context).top + 12,
+                ElaraSpacing.lg,
+                8,
               ),
-              title: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // "Today" over the date, not under it.
-                    //
-                    // This follows the prototype's eyebrow-above-title slot the
-                    // other way round, and deliberately: on the home screen the
-                    // *screen name* is the thing you orient by, and it was
-                    // reading as a subtitle to its own dateline. The heading is
-                    // the word "Today"; "Thursday, 10 December" is what it
-                    // describes.
-                    Text(
-                      'Today',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: type.displayHeading(tokens.textPrimary, size: 40),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      // `Monday, 7 December 2026`: the prototype's
-                      // `${fmtWeekday(today)}, ${fmtLong(today)}`. The
-                      // weekday is the one thing an eyebrow on a cycle screen
-                      // is there to establish.
-                      '${formatWeekday(now)}, ${formatLongDate(now)}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: type.overline(tokens.textSecondaryStrong),
-                    ),
-                  ],
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Today',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: type.displayHeading(tokens.textPrimary, size: 40),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    '${formatWeekday(now)}, ${formatLongDate(now)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: type.overline(tokens.textSecondaryStrong),
+                  ),
+                ],
               ),
             ),
           ),
@@ -425,12 +320,8 @@ class _TodayContentState extends State<_TodayContent> {
               // full tree, not just what is on screen. The redesign's
               // space-y-11: 44px between top-level sections.
               //
-              // The 36 here is the redesign's `pt-[36px]` for the first line
-              // under the title bar. The SliverAppBar above already reserves
-              // its own 156, and `underStatusBar: false` means this padding is
-              // not adding the inset a second time either. Without this the app
-              // bar's blank toolbar band ran straight into the hero, and the
-              // "gap from the notification bar" was the bar itself.
+              // `underStatusBar: false`: the header sliver above already paid
+              // the status-bar inset, so this padding must not add it twice.
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
