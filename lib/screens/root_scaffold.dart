@@ -354,12 +354,18 @@ class _ElaraNavBarState extends State<ElaraNavBar> {
     // a fourth number in between, so on a short window the fade would have
     // stopped in mid-air above the capsule.
     final barHeight = ElaraNavBar.heightFor(context);
+    final isShort = ElaraLayout.of(context).isShort;
+    // A short window gets the bar flush with the edges, not inset as a floating
+    // capsule. In landscape the inset capsule was wide enough that the system's
+    // own gesture strip and the phone's corner radius cut the last destination
+    // off; edge to edge, the same destinations have the whole width.
+    final side = isShort ? 0.0 : ElaraSpacing.md;
     return Padding(
       padding: EdgeInsets.fromLTRB(
-        ElaraSpacing.md,
+        side,
         0,
-        ElaraSpacing.md,
-        bottomInset + ElaraSpacing.md,
+        side,
+        bottomInset + (isShort ? 0 : ElaraSpacing.md),
       ),
       child: Stack(
         clipBehavior: Clip.none,
@@ -434,8 +440,8 @@ class _ElaraNavBarState extends State<ElaraNavBar> {
           // The "+" rises above the bar and rotates 135° when the log is open.
           Positioned(
             top:
-                -ElaraNavBar.addButtonRise -
-                ElaraNavBar.addButtonSize / 2 +
+                -(isShort ? 10 : ElaraNavBar.addButtonRise) -
+                (isShort ? 48 : ElaraNavBar.addButtonSize) / 2 +
                 barHeight / 2,
             left: 0,
             right: 0,
@@ -443,6 +449,10 @@ class _ElaraNavBarState extends State<ElaraNavBar> {
               child: _CentreAction(
                 tokens: tokens,
                 onTap: () => widget.onLog(),
+                // 66dp above a 60dp bar is a fifth of a landscape phone's
+                // height spent on one button. Smaller there, and the radius
+                // that rounds its corners follows it.
+                size: isShort ? 48 : ElaraNavBar.addButtonSize,
                 isOpen: _logOpen,
                 onOpenChange: (v) => setState(() => _logOpen = v),
               ),

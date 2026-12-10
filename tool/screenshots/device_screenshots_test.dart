@@ -66,7 +66,6 @@ const double _statusBar = 30;
 const double _navBar = 48;
 const Size _logicalSize = Size(1080 / _deviceDpr, 2400 / _deviceDpr);
 
-
 /// The phone's device pixel ratio. Logical size is derived from it and the
 /// rasteriser multiplies by it, so the PNG comes out at exactly 1080x2400 - the
 /// panel a screenshot from the device can be laid against pixel for pixel.
@@ -484,7 +483,10 @@ void main() {
               // the same half-truth this workflow exists to remove.
               return MediaQuery(
                 data: MediaQuery.of(context).copyWith(
-                  padding: const EdgeInsets.only(top: _statusBar, bottom: _navBar),
+                  padding: const EdgeInsets.only(
+                    top: _statusBar,
+                    bottom: _navBar,
+                  ),
                   viewPadding: const EdgeInsets.only(
                     top: _statusBar,
                     bottom: _navBar,
@@ -741,11 +743,18 @@ void main() {
     ('small-phone', Size(360, 640), 3.0, 24.0, 48.0),
     ('iphone-se', Size(320, 568), 2.0, 20.0, 0.0),
     ('tablet', Size(800, 1280), 2.0, 24.0, 20.0),
-    ('landscape', Size(873, 393), 2.75, 24.0, 16.0),
+    // The phone turned sideways, with the height a browser or a video app
+    // leaves it: 393 is the raw rotated screen, and at that height the floating
+    // bar and the centre button cover the card the capture exists to show.
+    ('landscape', Size(873, 470), 2.7515, 24.0, 16.0),
   ]) {
     testWidgets('screenshots Today at $label', (tester) async {
       addTearDown(tester.view.reset);
-      setViewport(tester, logical, insets: EdgeInsets.only(top: top, bottom: bottom));
+      setViewport(
+        tester,
+        logical,
+        insets: EdgeInsets.only(top: top, bottom: bottom),
+      );
       await tester.runAsync(seed);
       final graph = await buildGraph(tester);
       await pumpApp(tester, graph);
@@ -754,17 +763,38 @@ void main() {
 
     testWidgets('screenshots the card rows at $label', (tester) async {
       addTearDown(tester.view.reset);
-      setViewport(tester, logical, insets: EdgeInsets.only(top: top, bottom: bottom));
+      setViewport(
+        tester,
+        logical,
+        insets: EdgeInsets.only(top: top, bottom: bottom),
+      );
       await tester.runAsync(seed);
       final graph = await buildGraph(tester);
       await pumpApp(tester, graph);
-      // Down to the rows, far enough that "Ways to help" is the first thing on
-      // screen and its cards are whole.
+      // Down to the rows, then a measured nudge so the section clears the
+      // floating bar. A fixed fraction of the height was the wrong tool: on a
+      // tall phone it landed correctly by luck, and in landscape it left the
+      // card's body behind the bar - which reads as the clipping bug when it is
+      // only the camera pointing at the wrong place.
       await tester.drag(
         find.byType(CustomScrollView).first,
         Offset(0, -logical.height * 0.62),
       );
       await settle(tester);
+      final heading = find.text('Ways to help');
+      if (heading.evaluate().isNotEmpty) {
+        // Leave the heading a third of the way into the clear area.
+        final barTop = tester.getRect(find.byType(ElaraNavBar)).top;
+        final target = barTop / 3;
+        final delta = tester.getRect(heading).top - target;
+        if (delta.abs() > 2) {
+          await tester.drag(
+            find.byType(CustomScrollView).first,
+            Offset(0, -delta),
+          );
+          await settle(tester);
+        }
+      }
       await tester.pump(const Duration(seconds: 1));
       await settle(tester);
       await captureAt(tester, 'rows-$label', logical, dpr);
