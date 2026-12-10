@@ -75,31 +75,6 @@ double waysCardPitch(double rowWidth) {
   return rowCardWidth(rowWidth, ratio: kWaysCardRatio) + kWaysCardGap;
 }
 
-/// The pitch measured from the cards themselves.
-///
-/// [waysCardPitch] takes the row's *viewport* width and works out what a card
-/// would be if the row were the whole reading column. Inside `ElaraCompactBar`'s
-/// page the row is not: it is laid out on the layout's `rowMaxWidth` while its
-/// viewport is that plus the two bleeds, and on a 2x text scale the difference
-/// is enough to move the snap a card's width every swipe. Asking the widgets
-/// removes the question - the first two cards' outside edges are exactly one
-/// pitch apart, whatever the page decided its column was.
-double? _measuredPitch(BuildContext context) {
-  final row = context.findRenderObject();
-  if (row == null) return null;
-  List<double> pages = const [];
-  void visit(RenderObject child) {
-    if (child is RenderBox) {
-      final widget = (child as RenderObjectWithChildMixin).debugCreator;
-      if (widget is DebugCreator && widget.element.widget is _WayCard) {
-        pages.add(child.localToGlobal(Offset.zero).dx);
-      }
-    }
-  }
-
-  return null;
-}
-
 /// The two card rows, addressable. See the note on the ways row.
 const Key waysRowKey = Key('ways-row');
 const Key avoidRowKey = Key('avoid-row');
@@ -231,6 +206,16 @@ class _ProtoWaysState extends State<ProtoWays> {
   final _controller = ScrollController();
   int _index = 0;
 
+  /// The card pitch this row was *built* with.
+  ///
+  /// The snap cannot ask the scroll position: the row sits in a container two
+  /// bleeds wider than the reading column, so `viewportDimension` is wider than
+  /// the width the cards were actually laid out on and the pitch worked out from
+  /// it is wrong. On a large text scale wrong enough that one fling moved a
+  /// third of a card. The builder below has the exact number, so it hands it
+  /// over instead of it being recomputed from something adjacent.
+  double _pitch = 0;
+
   /// The prototype computes the current card from `scrollLeft / (cardWidth +
   /// gap)` on scroll. A ListView has no page index of its own, so the dots
   /// follow the same arithmetic.
@@ -251,10 +236,10 @@ class _ProtoWaysState extends State<ProtoWays> {
 
   /// Moves the row to the nearest card edge when the finger lets go.
   ///
-  /// `pitch` is the card as it was actually laid out plus the gap, from
-  /// [waysCardPitch] - the same function the card's width comes from in the
-  /// builder above. The row therefore comes to rest on an exact multiple of its
-  /// own card, whichever card that is.
+  /// The pitch is `[_pitch]`, the card as it was actually laid out plus the
+  /// gap, recorded by the builder. The row therefore comes to rest on an exact
+  /// multiple of its own card, whichever card that is. [waysCardPitch] is only
+  /// the fallback, for a settle that somehow runs before the first build.
   ///
   /// A `PageView` would do this for free, which is why every carousel sample
   /// uses one; it cannot be used here because it needs a fixed height and these
@@ -267,10 +252,8 @@ class _ProtoWaysState extends State<ProtoWays> {
         ? _pitch
         : waysCardPitch(position.viewportDimension);
     if (pitch <= 0) return;
-    final target = ((position.pixels / pitch).round() * pitch).clamp(
-      position.minScrollExtent,
-      position.maxScrollExtent,
-    );
+    final target = (((position.pixels / pitch).round() * pitch).toDouble())
+        .clamp(position.minScrollExtent, position.maxScrollExtent);
     if ((position.pixels - target).abs() < 0.5) return;
     _controller.animateTo(
       target,
