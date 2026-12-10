@@ -124,61 +124,58 @@ class _ProtoWaysState extends State<ProtoWays> {
           builder: (context) {
             final bleed = ElaraSpacing.pageInsets(context).left;
             final fullWidth = MediaQuery.sizeOf(context).width;
-            // The row is full-bleed, so the card width is derived from the
-            // screen width, and the height from the tallest card at that width.
-            final rowHeight = _wayCardHeight(
-              context,
-              suggestions: widget.suggestions,
-              cardWidth: fullWidth * kWaysCardRatio,
-            );
+            // The row is one card per page, snapped. A `PageView` gave exactly
+            // that and nothing more; the peek comes from the card being 72% of
+            // the width, so the next one is visible behind it.
+            final cardWidth = fullWidth * kWaysCardRatio;
             return Transform.translate(
               offset: Offset(-bleed, 0),
               child: SizedBox(
-                // The row is wider than its column by the gutter on each
-                // side, so the card widths are computed from that width.
                 width: fullWidth,
-                height: rowHeight,
-                // The height comes from _wayCardHeight, measured from the
-                // text. The fixed 284 it replaces was half of the dead space:
-                // once the body stopped stretching, a one-line body left the
-                // card 284 tall with ~90dp of nothing in it.
+                // The height is intrinsic: the tallest card decides.
                 //
-                // `IntrinsicHeight` is NOT an option here: it cannot wrap the
-                // LayoutBuilder below (the framework throws "LayoutBuilder does
-                // not support returning intrinsic dimensions"), and trying it
-                // took the whole screen down in three test shards.
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    // A pure ratio. See kWaysCardRatio for why this must not
-                    // carry an upper cap.
-                    final cardWidth = constraints.maxWidth * kWaysCardRatio;
-                    // The tallest card, measured. This replaces the fixed 284
-                    // and the IntrinsicHeight that could not work here.
-                    return ListView.builder(
-                      controller: _controller,
-                      scrollDirection: Axis.horizontal,
-                      physics: const PageScrollPhysics(),
-                      padding: EdgeInsets.only(
-                        left: bleed,
-                        right: bleed + kWaysCardGap,
-                      ),
-                      itemCount: widget.suggestions.length,
-                      itemBuilder: (context, index) {
-                        final suggestion = widget.suggestions[index];
-                        return Padding(
-                          padding: const EdgeInsets.only(right: kWaysCardGap),
-                          child: SizedBox(
-                            width: cardWidth,
-                            child: _WayCard(
-                              suggestion: suggestion,
-                              phaseKey: widget.phaseKey,
-                              onTap: () => _openSheet(context),
+                // This replaces a fixed 284 (which left ~90dp of dead space
+                // when the body was one line) and three successive attempts to
+                // *calculate* the height with a TextPainter, every one of which
+                // under-counted and overflowed by 1, then 23, then 55 pixels.
+                // The arithmetic was the problem: it had to mirror padding,
+                // gaps, a narrower detail column and a scaling footer by hand,
+                // and drifted from the widget every time.
+                //
+                // `IntrinsicHeight` over a `Row` has no such gap - it asks the
+                // children. It could not be used over the previous
+                // `ListView`, because `IntrinsicHeight` cannot wrap a
+                // `LayoutBuilder` and a viewport cannot report an intrinsic
+                // size; a Row can, and five cards is nothing to lay out.
+                child: IntrinsicHeight(
+                  child: SingleChildScrollView(
+                    controller: _controller,
+                    scrollDirection: Axis.horizontal,
+                    physics: const PageScrollPhysics(),
+                    padding: EdgeInsets.only(
+                      left: bleed,
+                      right: bleed + kWaysCardGap,
+                    ),
+                    child: Row(
+                      // Equal heights without a number: the Row's children
+                      // stretch to the intrinsic height it computed.
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final suggestion in widget.suggestions)
+                          Padding(
+                            padding: const EdgeInsets.only(right: kWaysCardGap),
+                            child: SizedBox(
+                              width: cardWidth,
+                              child: _WayCard(
+                                suggestion: suggestion,
+                                phaseKey: widget.phaseKey,
+                                onTap: () => _openSheet(context),
+                              ),
                             ),
                           ),
-                        );
-                      },
-                    );
-                  },
+                      ],
+                    ),
+                  ),
                 ),
               ),
             );
@@ -224,90 +221,6 @@ class _ProtoWaysState extends State<ProtoWays> {
       ),
     );
   }
-}
-
-/// The height the Ways row needs, measured from its own content.
-///
-/// This replaces a fixed `284 * textScale` and a later `IntrinsicHeight`. The
-/// fixed number was too tall for a one-line body (leaving ~90dp of dead space
-/// above the footer) and the IntrinsicHeight could not wrap the LayoutBuilder
-/// that computes the card width, which threw during layout and took the screen
-/// down.
-///
-/// So the text is measured the same way the widget will lay it out: the card's
-/// own horizontal padding, at the width the tallest card gets, with the incoming
-/// text scaler. The tallest result plus the non-text furniture is the row
-/// height, and every card stretches to it.
-double _wayCardHeight(
-  BuildContext context, {
-  required List<CareSuggestion> suggestions,
-  required double cardWidth,
-}) {
-  final type = context.type;
-  final tokens = context.elara;
-  final scaler = MediaQuery.textScalerOf(context);
-
-  const pad = 22.0;
-  const iconRow = 40.0; // the fixed 40x40 icon container
-  const gapLg = 16.0;
-  const gapXs = 4.0;
-  const gapSm = 8.0;
-  const footerIcon = 15.0;
-
-  final textWidth = cardWidth - pad * 2;
-  // The detail sits in a Flexible beside the icon, so it wraps in a column 48
-  // narrower than the card's text width. Measuring it at the full width
-  // under-counted its lines and is why the row overflowed.
-  final detailWidth = textWidth - iconRow - gapSm;
-  final footerTextWidth = textWidth - footerIcon - gapXs;
-
-  double measure(TextStyle style, String text, double width) {
-    final painter = TextPainter(
-      text: TextSpan(text: text, style: style),
-      textDirection: TextDirection.ltr,
-      textScaler: scaler,
-    )..layout(maxWidth: width < 40 ? 40 : width);
-    final height = painter.height;
-    painter.dispose();
-    return height;
-  }
-
-  final titleStyle = type.displayHeading(tokens.textPrimary, size: 22);
-  final bodyStyle = type.caption(tokens.textSecondaryStrong, size: 13.5);
-  final detailStyle = type.caption(tokens.textSecondaryStrong, size: 12);
-  final footerStyle = type.caption(tokens.textSecondaryStrong, size: 12);
-
-  var tallest = 0.0;
-  for (final suggestion in suggestions) {
-    // Mirrors _WayCard's Column exactly, in order. Written as a running sum so
-    // a change to the widget's spacing is easy to mirror here.
-    var height = pad;
-    final detail = suggestion.detail;
-    height += detail == null
-        ? iconRow
-        : (measure(detailStyle, detail, detailWidth) > iconRow
-              ? measure(detailStyle, detail, detailWidth)
-              : iconRow);
-    height += gapLg;
-    height += measure(titleStyle, suggestion.title, textWidth);
-    height += gapXs;
-    height += measure(bodyStyle, suggestion.body, textWidth);
-    height += gapLg; // the footer's top margin
-    final footer = measure(
-      footerStyle,
-      suggestion.basis.label,
-      footerTextWidth,
-    );
-    height += footer > footerIcon ? footer : footerIcon;
-    height += pad;
-    if (height > tallest) tallest = height;
-  }
-
-  // A small allowance on top. Widget tests render with a fallback font whose
-  // line heights differ from Newsreader's, so an exact fit measured here can
-  // still overflow there; anything left over lands in the Spacer above the
-  // footer, so it costs nothing visually.
-  return tallest + 8;
 }
 
 class _WayCard extends StatelessWidget {
