@@ -58,8 +58,6 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 const double _deviceDpr = 2.75;
 const Size _logicalSize = Size(1080 / _deviceDpr, 2400 / _deviceDpr);
 
-/// A small tablet in landscape, wide enough to show the navigation rail.
-const Size _tabletSize = Size(1024, 768);
 
 /// The phone's device pixel ratio. Logical size is derived from it and the
 /// rasteriser multiplies by it, so the PNG comes out at exactly 1080x2400 - the
@@ -945,12 +943,9 @@ void main() {
     await capture(tester, 'preferences');
   });
 
-  // `screenshots tablet` is not ported: a tablet render at 1080x2400 is not a
-  // tablet, and the size check below would reject it. That capture stays in the
-  // main harness, so this is a deliberate no-op placeholder.
-  testWidgets('screenshots tablet (skipped on this phone)', (tester) async {
-    await tester.pump();
-  });
+  // `screenshots tablet` is deliberately not ported here: a tablet render at
+  // 1080x2400 is not a tablet, and the size check below would rightly reject
+  // it. That capture still runs in the main harness.
 
   // The font comparison.
   //
