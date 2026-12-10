@@ -61,6 +61,10 @@ jobs:
       - name: Check the size is the phone's
         # A render that is not 1080x2400 proves nothing about this phone, and a
         # silently different size would look like a green run. Fail loudly.
+        #
+        # `always()` because the size of what *did* render is still worth
+        # knowing when one capture fails - and the job stays red either way.
+        if: always()
         run: |
           python3 - <<'PY'
           import sys, struct, pathlib
@@ -83,9 +87,13 @@ jobs:
           PY
 
       - name: Upload
+        # Also `always()`: the whole point of this workflow is to look at the
+        # phone's rendering, and losing 21 good renders because the 22nd failed
+        # would mean a second 20-minute run to see them.
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: screenshots-1080x2400
           path: docs/screenshots-device/
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 30
