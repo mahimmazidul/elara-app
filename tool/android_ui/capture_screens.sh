@@ -635,20 +635,36 @@ echo "::endgroup::"
 #
 # So the date is chosen here, once, before anything is captured.
 echo "::group::First-run onboarding"
-# The onboarding card is also a SingleChildScrollView. On the 320x640
-# emulator the Confirm button sits below the fold, so scroll down first —
-# the same reason the consent gate scrolls before it taps.
+# The onboarding card is a SingleChildScrollView taller than the display: on the
+# 320x640 emulator the Confirm button is several swipes below the fold. One
+# `scroll_down` was never enough, so this step has been "Confirm not found" for
+# every run - the app stayed on the onboarding card, and the phase-guide capture
+# six steps later was photographing a date calendar instead of Today. Nothing
+# downstream can mean anything until this tap lands.
 scroll_down
+found_confirm=0
+for _ in 1 2 3 4 5 6 7 8; do
+  dump_ui || true
+  if tap_label "Confirm" 3; then
+    found_confirm=1
+    break
+  fi
+  scroll_down
+done
 dump_ui || true
 # The card opens on today — the same default the prototype's DatePicker has —
 # so the first period can be confirmed without opening a picker at all. Earlier
 # revisions drove the Material date dialog from here, which is also how a
 # capture run managed to look like it worked while the app was stuck: the
 # dialog set its own header and handed nothing back.
-if tap_label "Confirm" 3; then
+if [ "$found_confirm" = 1 ]; then
   echo "  the first period date was confirmed (today, the card's default)"
 else
-  echo "  the Confirm button was not found"
+  echo "  the Confirm button was not found after scrolling the card"
+  # A run that cannot get past onboarding cannot capture anything real, so stop
+  # here rather than taking a dozen photographs of the same card.
+  echo "::error::onboarding never completed; the captures would be meaningless"
+  exit 1
 fi
 # The custom-date path is exercised separately and is allowed to be skipped:
 # it is the escape hatch, not the main road.

@@ -139,10 +139,19 @@ class _OnboardingCardState extends State<OnboardingCard> {
     final cellCount = ((leading + daysInMonth) / 7).ceil() * 7;
     final today = dateOnly(DateTime.now());
 
+    // The page gutter, plus clearance for the floating bar.
+    //
+    // This card is a full-screen page on the Today tab, so the bar is drawn
+    // over its bottom 88dp. It had only `EdgeInsets.all(xl)`, which is 20 - the
+    // Confirm button and the phase-guide link underneath it rendered *under*
+    // the bar, and the capture run could never tap Confirm: the app stayed on
+    // this card and every later capture photographed it. `pageInsets` is the
+    // same function the rest of the app reserves space with, so it stays right
+    // on a short window or beside the rail.
     return SafeArea(
       child: Center(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(ElaraSpacing.xl),
+          padding: ElaraSpacing.pageInsets(context),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 460),
             child: ProtoCard(
