@@ -90,7 +90,8 @@ jobs:
               'small-phone': (1080, 1920),
               'iphone-se': (640, 1136),
               'tablet': (1600, 2560),
-              'landscape': (2401, 1080),
+              # 873dp at 2.75 is 2400.75, and the rasteriser rounds up.
+              'landscape': (2401, 1081),
           }
           root = pathlib.Path('docs/screenshots-device')
           pngs = sorted(root.glob('*.png'))
