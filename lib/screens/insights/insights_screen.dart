@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../data/database_helper.dart';
 import '../../data/date_keys.dart';
 import '../../data/models/climate_snapshot.dart';
+import '../../models/elara_result.dart';
 import '../../providers/cycle_provider.dart';
 import '../../providers/prediction_provider.dart';
 import '../../theme/elara_motion.dart';
@@ -51,10 +52,14 @@ class _InsightsScreenState extends State<InsightsScreen> {
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final type = context.type;
+    // Narrow the watch to the fields the list actually reads. Watching the
+    // whole providers means any unrelated field change rebuilds the entire
+    // scroll content — all four chart cards — mid-scroll.
     final cycles = context.watch<CycleProvider>();
-    final prediction = context.watch<PredictionProvider>();
     final lengths = cycles.completedLengths;
-    final result = prediction.result;
+    final result = context.select<PredictionProvider, ElaraResult?>(
+      (p) => p.result,
+    );
 
     final points = InsightsStats.heatPoints(_climateHistory);
     final mean = InsightsStats.mean(lengths);
@@ -106,7 +111,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
       color: tokens.accent,
       backgroundColor: tokens.bgCard,
       onRefresh: () async {
-        await prediction.refresh(force: true);
+        await context.read<PredictionProvider>().refresh(force: true);
         await _loadHistory();
       },
       child: ListView(

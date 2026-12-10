@@ -172,6 +172,15 @@ class _ElaraRiseState extends State<ElaraRise>
   @override
   Widget build(BuildContext context) {
     if (ElaraMotion.reduceMotion(context)) return widget.child;
+    // Once the entrance has finished, render the child directly. Keeping the
+    // FadeTransition and Transform.translate in the tree after the animation
+    // completes forces a saveLayer (an offscreen buffer) on every scroll
+    // frame for every Rise on the page — with dozens of Rises in a scroll
+    // view that is the single biggest source of scroll jank. At value 1.0
+    // the transition is a no-op visually, so dropping it costs nothing.
+    if (_controller.status == AnimationStatus.completed) {
+      return widget.child;
+    }
     final total =
         const Duration(milliseconds: 550) + widget.delay * widget.index;
     final stagger = (widget.delay * widget.index).inMilliseconds;

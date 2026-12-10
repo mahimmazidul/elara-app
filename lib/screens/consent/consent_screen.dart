@@ -363,8 +363,11 @@ class _Night extends StatelessWidget {
           Center(
             // Rebuilt per scroll frame, but only this one glyph: the night,
             // the stars and the rest of the page are passed in as children and
-            // are not rebuilt by the listener.
-            child: AnimatedBuilder(
+            // are not rebuilt by the listener. RepaintBoundary isolates the
+            // moon's repaint (it rotates every scroll frame) from the rest of
+            // the page, so the scroll does not raster the whole consent screen.
+            child: RepaintBoundary(
+              child: AnimatedBuilder(
               animation: scroll,
               builder: (context, _) {
                 // 0.0 is a full moon and 0.5 is new, matching
@@ -390,6 +393,7 @@ class _Night extends StatelessWidget {
                 );
               },
             ),
+          ),
           ),
         ],
       ),

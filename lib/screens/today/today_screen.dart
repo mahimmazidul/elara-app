@@ -2,6 +2,9 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import '../../data/models/cycle_entry.dart';
+import '../../data/models/preference.dart';
+import '../../data/models/symptom.dart';
 import '../../data/phase_uncertainty.dart';
 import '../../models/elara_result.dart';
 import '../../providers/climate_provider.dart';
@@ -216,13 +219,21 @@ class _TodayContent extends StatelessWidget {
     final phaseLabel = result.phase == null
         ? 'Unclassified'
         : phaseLabelOf(result.phase!.phase);
-    final preferences = context.watch<PreferencesProvider>();
-    final symptoms = context.watch<SymptomsProvider>();
+    // Narrow the watch to the fields actually used. Watching the whole
+    // provider means any field change — a background refresh touching an
+    // unrelated setting — rebuilds the entire scroll subtree (every card,
+    // every chart) mid-scroll. `select` rebuilds only when the value the
+    // content depends on actually changes.
+    final preferences =
+        context.select<PreferencesProvider, List<Preference>>(
+      (p) => p.all,
+    );
+    final symptoms =
+        context.select<SymptomsProvider, List<Symptom>>((s) => s.recent);
 
     final historyNotes = HistoryQuality.notesFor(
       starts: context
-          .watch<CycleProvider>()
-          .cycles
+          .select<CycleProvider, List<CycleEntry>>((c) => c.cycles)
           .map((entry) => entry.startDate)
           .toList(growable: false),
       windowDays: result.windowDays,
@@ -230,8 +241,8 @@ class _TodayContent extends StatelessWidget {
 
     final recommender = const CareRecommender();
     final suggestions = recommender.recommend(
-      preferences: preferences.all,
-      recentSymptoms: symptoms.recent,
+      preferences: preferences,
+      recentSymptoms: symptoms,
       climate: result.environment,
       today: now,
       phaseKey: phaseKey,

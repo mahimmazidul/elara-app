@@ -50,20 +50,27 @@ class LengthChart extends StatelessWidget {
       height: _lh,
       child: LayoutBuilder(builder: (context, constraints) {
         final scale = constraints.maxWidth / _cw;
-        return CustomPaint(
-          size: Size(constraints.maxWidth, _lh),
-          painter: _LengthPainter(
-            items: items,
-            mean: mean,
-            sd: sd,
-            scale: scale,
-            hero: tokens.heroFill(phase),
-            ink: tokens.textPrimary,
-            ink2: tokens.textSecondaryStrong,
-            ink3: tokens.textSecondary,
+        // The chart is a CustomPaint that repaints independently of the
+        // surrounding card and the scroll view. Without a RepaintBoundary
+        // its repaint cascades to the whole scroll subtree on every frame
+        // the parent rebuilds — a major source of jank on the Insights
+        // scroll. The boundary isolates it to its own raster cache.
+        return RepaintBoundary(
+          child: CustomPaint(
+            size: Size(constraints.maxWidth, _lh),
+            painter: _LengthPainter(
+              items: items,
+              mean: mean,
+              sd: sd,
+              scale: scale,
+              hero: tokens.heroFill(phase),
+              ink: tokens.textPrimary,
+              ink2: tokens.textSecondaryStrong,
+              ink3: tokens.textSecondary,
             phaseTint: tokens.phaseTint(phase, pct: 16),
           ),
-        );
+        ),
+      );
       }),
     );
   }
@@ -346,19 +353,25 @@ class HeatChart extends StatelessWidget {
       height: _hh,
       child: LayoutBuilder(builder: (context, constraints) {
         final scale = constraints.maxWidth / _hw;
-        return CustomPaint(
-          size: Size(constraints.maxWidth, _hh),
-          painter: _HeatPainter(
-            history: history,
-            phaseAt: phaseAt,
-            todayKey: todayKey,
-            scale: scale,
-            ink: tokens.textPrimary,
-            ink2: tokens.textSecondaryStrong,
-            ink3: tokens.textSecondary,
-            phaseTint: (k) => tokens.phaseTint(k, pct: 20),
-            phaseHero: tokens.heroFill('follicular'),
-            card: tokens.bgCard,
+        // RepaintBoundary for the same reason as the length chart: the
+        // heat chart is an independently-repainting CustomPaint, and
+        // without the boundary its repaint cascades through the whole
+        // Insights scroll on every parent rebuild.
+        return RepaintBoundary(
+          child: CustomPaint(
+            size: Size(constraints.maxWidth, _hh),
+            painter: _HeatPainter(
+              history: history,
+              phaseAt: phaseAt,
+              todayKey: todayKey,
+              scale: scale,
+              ink: tokens.textPrimary,
+              ink2: tokens.textSecondaryStrong,
+              ink3: tokens.textSecondary,
+              phaseTint: (k) => tokens.phaseTint(k, pct: 20),
+              phaseHero: tokens.heroFill('follicular'),
+              card: tokens.bgCard,
+            ),
           ),
         );
       }),
