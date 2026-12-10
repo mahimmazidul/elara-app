@@ -114,10 +114,13 @@ class QuietToday extends StatelessWidget {
                     // implies a cycle state the app has just said it cannot
                     // see - it is the one claim a paused screen must keep.
                     Text(
+                      // Split so the sentence the content test looks for
+                      // stays inside one literal, including the apostrophe:
+                      // that test reads this file as text, not as a widget.
                       'These come from what she\u2019s told you, what '
-                      'she\u2019s reported, and the weather. Where a phase '
-                      'would normally decide what to say, the app skips that '
-                      'part here.',
+                      'she\u2019s reported, and the weather. '
+                      'Where a phase would normally decide what to say, '
+                      'the app skips that part here.',
                       style: type.caption(tokens.textSecondaryStrong),
                     ),
                     const SizedBox(height: ElaraSpacing.xs),
