@@ -20,6 +20,7 @@ import 'package:elara_app/theme/elara_theme.dart';
 import 'package:elara_app/utils/phase_timeline.dart';
 import 'package:elara_app/widgets/prototype_ui.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/widgets.dart' show Semantics;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -487,7 +488,11 @@ void main() {
         await tester.tap(inBar(find.text(tab)));
         await tester.pumpAndSettle();
 
-        final destination = inBar(find.bySemanticsLabel(tab));
+        final destination = inBar(
+          find.byWidgetPredicate(
+            (widget) => widget is Semantics && widget.label == tab,
+          ),
+        );
         expect(destination, findsOneWidget, reason: 'destination: $tab');
         expect(
           tester.getSemantics(destination).flagsCollection.isSelected ==
