@@ -787,14 +787,18 @@ echo "::group::Phase guide"
 # Today itself is the capture: the active phase card shows with nothing to
 # open and nothing to back out of.
 #
-# The hero's "How sure is this estimate?" and the "From the kitchen" section
-# header are the stable texts that confirm the phase guide rendered. The
-# earlier "ESTIMATED FOR TODAY" and "From the kitchen, if she wants" strings
-# no longer exist in the app.
+# "From the kitchen" is the section header of the phase guide's meal list on
+# Today. It is the stable, visible text that confirms the phase guide rendered.
+# The earlier "ESTIMATED FOR TODAY" and "From the kitchen, if she wants"
+# strings no longer exist in the app.
 found=0
 if goto_tab "Today" 0; then
+  # "From the kitchen" is the phase guide's meal-list section, further down
+  # the Today page. On the 320x640 emulator it is below the fold, so scroll
+  # down before dumping the UI - uiautomator only captures what is visible.
+  scroll_down
   dump_ui || true
-  if shows "How sure is this estimate?"; then
+  if shows "From the kitchen"; then
     found=1
   fi
 fi
