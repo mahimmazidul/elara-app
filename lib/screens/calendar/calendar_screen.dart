@@ -945,46 +945,63 @@ class _DayPanel extends StatelessWidget {
               _ReminderList(date: day.date, future: false),
             ],
           ],
-          const SizedBox(height: ElaraSpacing.lg),
-          Wrap(
-            spacing: ElaraSpacing.sm,
-            runSpacing: ElaraSpacing.sm,
-            children: [
-              if (day.isRecorded) ...[
+          // 56, not 16.
+          //
+          // The floating nav bar is 88dp tall and the day panel ends inside a
+          // page whose bottom padding already reserves for it - so in principle
+          // the last row clears. In practice this row wraps to two lines on a
+          // 393dp phone (four buttons, two of them long), and the bottom half of
+          // the second line lands exactly where the bar floats. "Move date" is
+          // the first button, so it is the one that ends up level with the bar
+          // on the day the row is tallest - the "it lands right where the bar
+          // is" report.
+          //
+          // The real fix is the breathing room: the actions now sit a clear gap
+          // above the end of the panel, and since the panel is the last thing on
+          // this page, that gap is what lifts them out of the bar's reach when
+          // the list is scrolled to its end.
+          const SizedBox(height: 56),
+          MergeSemantics(
+            child: Wrap(
+              spacing: ElaraSpacing.sm,
+              runSpacing: ElaraSpacing.sm,
+              children: [
+                if (day.isRecorded) ...[
+                  _ActionButton(
+                    icon: ElaraIcons.editDate,
+                    label: 'Move date',
+                    onTap: () => _moveStart(context, day.date),
+                  ),
+                  _ActionButton(
+                    icon: ElaraIcons.delete,
+                    label: 'Remove',
+                    variant: ProtoButtonVariant.danger,
+                    onTap: () => _removeStart(context, day.date),
+                  ),
+                ] else if (!isFuture)
+                  _ActionButton(
+                    icon: ElaraIcons.drop,
+                    label: 'Period started here',
+                    variant: ProtoButtonVariant.secondary,
+                    onTap: () => _logStartOnDay(context, day.date),
+                  ),
+                if (!isFuture)
+                  _ActionButton(
+                    icon: ElaraIcons.bandage,
+                    label: 'Symptom',
+                    variant: ProtoButtonVariant.secondary,
+                    onTap: () =>
+                        SymptomEditor.show(context, initialDate: day.date),
+                  ),
                 _ActionButton(
-                  icon: ElaraIcons.editDate,
-                  label: 'Move date',
-                  onTap: () => _moveStart(context, day.date),
-                ),
-                _ActionButton(
-                  icon: ElaraIcons.delete,
-                  label: 'Remove',
-                  variant: ProtoButtonVariant.danger,
-                  onTap: () => _removeStart(context, day.date),
-                ),
-              ] else if (!isFuture)
-                _ActionButton(
-                  icon: ElaraIcons.drop,
-                  label: 'Period started here',
-                  variant: ProtoButtonVariant.secondary,
-                  onTap: () => _logStartOnDay(context, day.date),
-                ),
-              if (!isFuture)
-                _ActionButton(
-                  icon: ElaraIcons.bandage,
-                  label: 'Symptom',
+                  icon: ElaraIcons.notes,
+                  label: 'Plan',
                   variant: ProtoButtonVariant.secondary,
                   onTap: () =>
-                      SymptomEditor.show(context, initialDate: day.date),
+                      CareReminderEditor.show(context, initialDate: day.date),
                 ),
-              _ActionButton(
-                icon: ElaraIcons.notes,
-                label: 'Plan',
-                variant: ProtoButtonVariant.secondary,
-                onTap: () =>
-                    CareReminderEditor.show(context, initialDate: day.date),
-              ),
-            ],
+              ],
+            ),
           ),
         ],
       ),

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import '../../data/ways_copy.dart';
 import '../../data/models/cycle_mode.dart';
 import '../../providers/climate_provider.dart';
 import '../../providers/preferences_provider.dart';
@@ -102,7 +103,19 @@ class QuietToday extends StatelessWidget {
                     // exactly as much; the phase-specific blocks are the only
                     // thing this page should be without.
                     ProtoWays(
-                      suggestions: suggestions,
+                      // The set for whichever mode the app is actually in -
+                      // contraception, pregnancy, a loss, after a birth, or
+                      // "rather not say" - not the one generic list every mode
+                      // used to share. `waysKeyFor` is the single place that
+                      // maps a mode and a pause reason onto one of the ten.
+                      herFirst: suggestions,
+                      suggestions: waysHelpSuggestions(
+                        waysKeyFor(
+                          mode: mode,
+                          reason: settings.pauseReason,
+                          phaseKey: null,
+                        ),
+                      ),
                       phaseKey: 'unknown',
                       general: const [],
                       onOpenPhaseGuide: () => Navigator.of(
@@ -133,6 +146,33 @@ class QuietToday extends StatelessWidget {
                     ),
                   ],
                 ),
+                // "Ways to avoid" belongs here too.
+                //
+                // The quiet page only ever had the help row, so in a pregnancy,
+                // on contraception or after a loss she got what to do and never
+                // what not to do - and the avoid copy for those states is where
+                // the medically important half lives: never "at least" after a
+                // loss, no raw meat in pregnancy, don't assume a method causes
+                // infertility. Same row widget, same state key.
+                if (waysAvoidItems(
+                  waysKeyFor(
+                    mode: mode,
+                    reason: settings.pauseReason,
+                    phaseKey: null,
+                  ),
+                ).isNotEmpty) ...[
+                  const SizedBox(height: 28),
+                  ProtoAvoid(
+                    phaseKey: waysKeyFor(
+                      mode: mode,
+                      reason: settings.pauseReason,
+                      phaseKey: null,
+                    ),
+                    onSeeAll: () => Navigator.of(
+                      context,
+                    ).push(PartnerGuideScreen.route(context)),
+                  ),
+                ],
                 const SizedBox(height: ElaraSpacing.section),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

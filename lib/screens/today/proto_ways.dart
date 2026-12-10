@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import '../../data/partner_phases.dart';
+import '../../data/ways_copy.dart';
 import '../../services/care_recommender.dart';
 import '../../theme/elara_theme.dart';
 import '../../theme/elara_layout.dart';
@@ -23,12 +24,19 @@ class ProtoWays extends StatefulWidget {
     required this.phaseKey,
     required this.general,
     this.onOpenPhaseGuide,
+    this.herFirst = const [],
   });
 
   final List<CareSuggestion> suggestions;
   final String phaseKey;
   final List<CareSuggestion> general;
   final VoidCallback? onOpenPhaseGuide;
+
+  /// Cards that came from her - preferences, what she logged recently. These go
+  /// first and keep the solid card, because they are the only ones the app can
+  /// honestly say she told us. Everything after them is the published content
+  /// for this phase or mode.
+  final List<CareSuggestion> herFirst;
 
   @override
   State<ProtoWays> createState() => _ProtoWaysState();
@@ -222,6 +230,14 @@ class _ProtoWaysState extends State<ProtoWays> {
   final _controller = ScrollController();
   int _index = 0;
 
+  /// Her own cards, then the published ones.
+  ///
+  /// A single list, built once per build, because everything downstream - the
+  /// dot count, the clamp on the index, the sheet - has to agree on how many
+  /// cards there are. Passing two lists around and concatenating them in three
+  /// places is how the dots and the cards drifted apart before.
+  List<CareSuggestion> get _items => [...widget.herFirst, ..._items];
+
   /// The card pitch this row was *built* with.
   ///
   /// The snap cannot ask the scroll position: the row sits in a container two
@@ -245,10 +261,7 @@ class _ProtoWaysState extends State<ProtoWays> {
     final width = _pitch > 0
         ? _pitch
         : waysCardPitch(position.viewportDimension);
-    final next = (offset / width).round().clamp(
-      0,
-      widget.suggestions.length - 1,
-    );
+    final next = (offset / width).round().clamp(0, _items.length - 1);
     if (next != _index) setState(() => _index = next);
   }
 
@@ -268,13 +281,12 @@ class _ProtoWaysState extends State<ProtoWays> {
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
-    if (widget.suggestions.isEmpty) {
-      return Text(
-        'Nothing she has told you yet. Add something in Preferences, or '
-        'record a symptom, and these become specific to her.',
-        style: context.type.caption(tokens.textSecondaryStrong),
-      );
-    }
+    // There is always something here now: every phase and every mode has its
+    // own written set, so an empty row is a bug rather than a first-run state.
+    // The old message told her to go and add preferences before the screen
+    // would have anything to say, which was true when the row only knew how to
+    // repeat her own answers back.
+    if (_items.isEmpty) return const SizedBox.shrink();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -394,7 +406,7 @@ class _ProtoWaysState extends State<ProtoWays> {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        for (final suggestion in widget.suggestions)
+                        for (final suggestion in _items)
                           Padding(
                             padding: const EdgeInsets.only(right: kWaysCardGap),
                             child: SizedBox(
@@ -415,14 +427,14 @@ class _ProtoWaysState extends State<ProtoWays> {
           },
         ),
 
-        if (widget.suggestions.length > 1) ...[
+        if (_items.length > 1) ...[
           const SizedBox(height: ElaraSpacing.md),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: ElaraSpacing.xl),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                for (var i = 0; i < widget.suggestions.length; i++)
+                for (var i = 0; i < _items.length; i++)
                   Container(
                     width: i == _index ? 22 : 6,
                     height: 6,
@@ -448,7 +460,7 @@ class _ProtoWaysState extends State<ProtoWays> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) => _WaysSheet(
-        suggestions: widget.suggestions,
+        suggestions: _items,
         general: widget.general,
         phaseKey: widget.phaseKey,
         onOpenPhaseGuide: widget.onOpenPhaseGuide,
@@ -476,8 +488,30 @@ class _WayCard extends StatelessWidget {
     final tint = tokens.phaseFill(phaseKey);
     final isPhase = suggestion.basis == CareBasis.phase;
 
+    // Three looks, and the third is the one that was missing.
+    //
+    // `known` - she said it - keeps the lifted white card.
+    //
+    // Everything else used to be `dashed`, a 1px dotted grey ring with an
+    // unfilled 40dp circle where the icon goes. That was meant to say "this is
+    // an estimate, not a fact", and it does read that way when one card out of
+    // five is dashed. In a pregnancy, a loss or on contraception *every* card is
+    // content rather than her answers, so the whole row came out in dashed grey
+    // boxes with empty icon circles - which is exactly what "when paused their
+    // ways to help boxes aren't properly designed" was looking at. It looked
+    // like five placeholders waiting for data.
+    //
+    // A card of published content is not a placeholder, so it gets a real
+    // surface and a real tinted icon, and the footer carries the citation. The
+    // dashed ring survives only where it still means something: a card that was
+    // inferred from the phase estimate rather than read from her records.
+    final dashed = !known && isPhase && suggestion.source == null;
+    final tinted = known || !dashed;
+
     return ProtoCard(
-      tone: known ? ProtoCardTone.raised : ProtoCardTone.dashed,
+      tone: known
+          ? ProtoCardTone.raised
+          : (dashed ? ProtoCardTone.dashed : ProtoCardTone.flat),
       // 22, not 24: measuring a 390dp portrait screenshot gives a card
       // 328dp wide with text inset ~22dp. At 24 the body lost a line and
       // clipped earlier than the prototype's does.
@@ -491,16 +525,16 @@ class _WayCard extends StatelessWidget {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: known ? tint.withValues(alpha: 0.18) : null,
+                  color: tinted ? tint.withValues(alpha: 0.18) : null,
                   borderRadius: BorderRadius.circular(20),
-                  border: known
+                  border: tinted
                       ? null
                       : Border.all(color: tokens.divider, width: 1),
                 ),
                 child: Icon(
                   iconFor(suggestion.kind),
                   size: 20,
-                  color: known
+                  color: tinted
                       ? tokens.phaseText(phaseKey)
                       : tokens.textSecondaryStrong,
                 ),
@@ -558,7 +592,12 @@ class _WayCard extends StatelessWidget {
                 const SizedBox(width: ElaraSpacing.xs),
                 Expanded(
                   child: Text(
-                    suggestion.basis.label,
+                    // The item's own source where it has one - "NHS · Period
+                    // pain", "WHO · Family planning" - and only otherwise the
+                    // basis. A card that cites beats a card that says "Just a
+                    // general idea", and it is the honest label for content
+                    // that was written rather than inferred.
+                    suggestion.source ?? suggestion.basis.label,
                     style: type.caption(
                       isPhase
                           ? tokens.phaseText(phaseKey)
@@ -880,7 +919,7 @@ class _ProtoAvoidState extends State<ProtoAvoid> {
     if (!_controller.hasClients) return;
     final position = _controller.position;
     final width = waysCardPitch(position.viewportDimension);
-    final items = partnerAvoidFor(widget.phaseKey);
+    final items = waysAvoidItems(widget.phaseKey);
     if (items.isEmpty) return;
     final next = (position.pixels / width).round().clamp(0, items.length - 1);
     if (next != _index) setState(() => _index = next);
@@ -888,7 +927,7 @@ class _ProtoAvoidState extends State<ProtoAvoid> {
 
   @override
   Widget build(BuildContext context) {
-    final items = partnerAvoidFor(widget.phaseKey);
+    final items = waysAvoidItems(widget.phaseKey);
     if (items.isEmpty) return const SizedBox.shrink();
 
     final tokens = context.elara;

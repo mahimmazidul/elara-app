@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import '../../data/ways_copy.dart';
 import '../../data/models/cycle_entry.dart';
 import '../../data/models/preference.dart';
 import '../../data/models/symptom.dart';
@@ -354,7 +355,13 @@ class _TodayContentState extends State<_TodayContent> {
                   // them; it just stops the page reading as mostly empty.
                   const SizedBox(height: 28),
                   ProtoWays(
-                    suggestions: suggestions,
+                    // Her own cards first and solid; the published set for this
+                    // phase after them. The recommender still decides the first
+                    // list - preferences, what she logged, the weather - and
+                    // `waysHelpSuggestions` supplies the written content that
+                    // used to be generic in every mode but this one.
+                    herFirst: suggestions,
+                    suggestions: waysHelpSuggestions(phaseKey),
                     phaseKey: phaseKey,
                     general: general,
                     onOpenPhaseGuide: ElaraTheme.isCyclePhase(phaseKey)

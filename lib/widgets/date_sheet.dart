@@ -344,13 +344,22 @@ class _ElaraDateSheetState extends State<ElaraDateSheet> {
                             ),
                           ),
                           const SizedBox(height: 2),
-                          // A live readout, so the choice is never in doubt
-                          // before the sheet is confirmed.
+                          // The live readout is gone.
+                          //
+                          // It was added before the field started carrying the
+                          // date, back when the field opened blank and this line
+                          // was the only thing naming the choice. Once the
+                          // prefill went in, both were showing the same string -
+                          // "10 December 2026" printed twice, one above the
+                          // other, which reads as a rendering fault rather than
+                          // as two pieces of information.
+                          //
+                          // The field is the readout now: it starts at the date
+                          // in force and is rewritten on every tap of a day or a
+                          // chip, so it is never out of step and never doubled.
                           Text(
-                            _formatFull(_picked),
-                            style: type
-                                .body(paper.accentText, size: 14)
-                                .copyWith(fontWeight: FontWeight.w600),
+                            'Pick a day, or a shortcut below.',
+                            style: type.body(paper.textSecondary, size: 13),
                           ),
                         ],
                       ),
