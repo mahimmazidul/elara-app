@@ -93,9 +93,16 @@ void main() {
     expect(find.text(first.title), findsOneWidget);
   });
 
-  testWidgets('renders nothing for an unknown phase', (tester) async {
+  testWidgets('an unknown key falls back to the "rather not say" set', (
+    tester,
+  ) async {
+    // It used to render nothing at all, because the only avoid copy in the app
+    // belonged to the four phases. That left a woman who has not told the app
+    // her state with an empty half of the page - and she is exactly the person
+    // the generic set was written for.
     await pump(tester, 'not-a-phase');
-    expect(find.text('Ways to avoid'), findsNothing);
+    expect(find.text('Ways to avoid'), findsOneWidget);
+    expect(find.text(waysAvoidItems('unsure').first.title), findsOneWidget);
   });
 
   for (final width in <double>[320, 393, 800]) {
