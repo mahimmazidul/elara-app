@@ -1,4 +1,4 @@
-import 'package:elara_app/data/partner_phases.dart';
+import 'package:elara_app/data/ways_copy.dart';
 import 'package:elara_app/screens/today/proto_ways.dart';
 import 'package:elara_app/theme/elara_theme.dart';
 import 'package:material_ui/material_ui.dart';
@@ -32,23 +32,64 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  test('every phase has a skip list to draw from', () {
-    for (final phase in partnerPhases) {
-      final items = partnerAvoidFor(phase.phaseKey);
-      expect(items, isNotEmpty, reason: '${phase.phaseKey} has no avoid items');
+  test('every state has a skip list to draw from', () {
+    // All ten - four phases and six modes. The rows used to draw their avoid
+    // cards from the phase guide, which only knew about the four phases, so in
+    // a pregnancy or on contraception this row had nothing to say at all.
+    for (final key in waysKeys) {
+      final items = waysAvoidItems(key);
+      expect(items, isNotEmpty, reason: '$key has no avoid items');
       // Two, so the row always shows a peek rather than a lone card.
-      expect(items.length, greaterThan(1), reason: '${phase.phaseKey} has one');
+      expect(items.length, greaterThan(1), reason: '$key has one');
       for (final item in items) {
         expect(item.title.trim(), isNotEmpty);
       }
     }
   });
 
+  test('every state has help cards too, and every one cites something', () {
+    for (final key in waysKeys) {
+      final help = waysHelpSuggestions(key);
+      expect(help.length, greaterThanOrEqualTo(3), reason: '$key has too few');
+      for (final card in help) {
+        expect(card.title.trim(), isNotEmpty);
+        expect(card.body.trim(), isNotEmpty);
+        // The footer is the citation. A card with no source falls back to
+        // "From the phase estimate", which in a mode would be a lie.
+        expect(card.detail, isNotNull, reason: '${card.title} has no source');
+      }
+    }
+  });
+
+  test('contraception says the things it must say', () {
+    // The four claims this set exists for.
+    final help = waysHelpSuggestions(
+      'contraception',
+    ).map((s) => '${s.title} ${s.body}').join(' ').toLowerCase();
+    expect(help, contains('hiv'));
+    expect(help, contains('99'));
+    expect(help, contains('87'));
+    expect(help, contains('emergency'));
+    final avoid = waysAvoidItems(
+      'contraception',
+    ).map((s) => '${s.title} ${s.body}').join(' ').toLowerCase();
+    expect(avoid, contains('infertility'));
+  });
+
+  test('loss never opens with "at least"', () {
+    for (final item in waysHelpSuggestions('loss')) {
+      final text = '${item.title} ${item.body}'.toLowerCase();
+      expect(text.startsWith('at least'), isFalse);
+    }
+    final avoid = waysAvoidItems('loss').first;
+    expect(avoid.title.toLowerCase(), contains('at least'));
+  });
+
   testWidgets('renders the heading and the phase items', (tester) async {
     await pump(tester, 'menstrual');
     expect(find.text('Ways to avoid'), findsOneWidget);
     expect(find.text('Avoid'), findsWidgets);
-    final first = partnerAvoidFor('menstrual').first;
+    final first = waysAvoidItems('menstrual').first;
     expect(find.text(first.title), findsOneWidget);
   });
 

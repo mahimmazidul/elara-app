@@ -76,6 +76,21 @@ String waysKeyFor({
   }
 }
 
+/// Every state the two rows can be asked for, in a fixed order. The tests walk
+/// this: if a phase or a mode is added to the app and not to the copy, the row
+/// test fails rather than the screen quietly falling back to "rather not say".
+const List<String> waysKeys = [
+  'menstrual',
+  'follicular',
+  'ovulation',
+  'luteal',
+  'contraception',
+  'pregnancy',
+  'loss',
+  'postpartum',
+  'unsure',
+];
+
 /// The fallback when a key is not one of the ten - a mistyped phase, or a phase
 /// that is estimated but not known. "Rather not say" is the honest default: it
 /// is the set written for a woman whose cycle the app cannot see.
@@ -333,11 +348,12 @@ const Map<String, WaysCopy> _sets = {
             'place to prove it.',
       ),
       WaysItem(
-        title: 'Don\'t diagnose her with PMS',
+        title: 'Don\'t give her symptoms a name of your own',
         body:
             'Severe symptoms that disrupt work or a relationship are worth a '
-            'doctor, not a nickname. NHS says PMDD exists and is treatable - '
-            'that is a conversation to support, not to lead.',
+            'doctor, not a nickname. NHS says PMDD exists and is treatable; '
+            'getting there is her call, and your job is to support the '
+            'appointment rather than to lead it.',
         note: 'NHS · PMS',
       ),
     ],

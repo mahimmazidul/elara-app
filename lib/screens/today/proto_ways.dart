@@ -236,7 +236,10 @@ class _ProtoWaysState extends State<ProtoWays> {
   /// dot count, the clamp on the index, the sheet - has to agree on how many
   /// cards there are. Passing two lists around and concatenating them in three
   /// places is how the dots and the cards drifted apart before.
-  List<CareSuggestion> get _items => [...widget.herFirst, ...widget.suggestions];
+  List<CareSuggestion> get _items => [
+    ...widget.herFirst,
+    ...widget.suggestions,
+  ];
 
   /// The card pitch this row was *built* with.
   ///
@@ -828,9 +831,16 @@ class _SheetItem extends StatelessWidget {
               ),
               if (suggestion.detail != null) ...[
                 const SizedBox(width: ElaraSpacing.xs),
-                Text(
-                  '· ${suggestion.detail}',
-                  style: type.caption(tokens.textSecondaryStrong, size: 12),
+                // Flexible, not a bare Text. The detail is now the citation -
+                // "NHS · Period pain" - rather than a short weather hint, and a
+                // fixed-width child beside a Flexible one overflows the row by
+                // about a pixel as soon as the string outgrows the space left.
+                // The sheet capture caught it at 300dp wide.
+                Flexible(
+                  child: Text(
+                    '· ${suggestion.detail}',
+                    style: type.caption(tokens.textSecondaryStrong, size: 12),
+                  ),
                 ),
               ],
             ],
