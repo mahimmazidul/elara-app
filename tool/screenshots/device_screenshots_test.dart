@@ -947,25 +947,23 @@ void main() {
       Offset(0, -_logicalSize.height * 0.42),
     );
     await settle(tester);
-    // A fling, not a drag. `dragFrom` releases with zero velocity, so the snap
-    // - which decides its target from the release velocity - had nothing to go
-    // on and settled back where it started; the capture then showed page 0 and
-    // looked like the swipe had done nothing. A real thumb always carries
-    // velocity, and the snap is built for exactly that.
-    await tester.fling(
-      find.byType(CustomScrollView).first,
-      Offset(-_logicalSize.width * 0.55, 0),
-      1200,
-    );
-    // A drag ends with zero velocity, so the snap is a spring from rest, not a
-    // fling - and `settle` only pumps twice. The first attempt captured the
-    // row 102px short of a card edge, which looks exactly like the overshoot
-    // bug this capture exists to disprove. Two seconds of fake clock is well
-    // past the spring.
-    await settle(tester);
-    await tester.pump(const Duration(seconds: 2));
-    await settle(tester);
-    await capture(tester, 'today-ways-swiped');
+    // Flung by its key, on the row itself.
+    //
+    // Every previous version of this capture flung `find.byType(CustomScrollView)
+    // .first`, which is the *vertical page*. The row was never touched, and the
+    // renders that "proved" the snap worked were all showing card 0. The row
+    // carries `waysRowKey` for exactly this reason.
+    //
+    // Three swipes, captured at each stop: the report is about the second one,
+    // and an error that accumulates is invisible in a single frame.
+    for (var swipe = 1; swipe <= 3; swipe++) {
+      await tester.fling(find.byKey(waysRowKey), const Offset(-260, 0), 900);
+      await settle(tester);
+      // The settle is an animated `animateTo`; two pumps of `settle` is not it.
+      await tester.pump(const Duration(seconds: 1));
+      await settle(tester);
+      await capture(tester, 'today-ways-swiped-$swipe');
+    }
   });
 
   testWidgets('screenshots quiet today', (tester) async {

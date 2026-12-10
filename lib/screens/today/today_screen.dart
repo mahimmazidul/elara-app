@@ -395,9 +395,15 @@ class _TodayContentState extends State<_TodayContent> {
                   // The questions a phase card cannot answer: contraception,
                   // bathing while bleeding, a loss, the first weeks after a
                   // birth. The phase guide is "this week"; this is the shelf
-                  // beside it.
+                  // beside it - one card of it, the one that belongs today.
                   const SizedBox(height: 28),
                   _MoreForYouCard(
+                    selection: selectPartnerTopics(
+                      cycleMode: context
+                          .watch<SettingsProvider>()
+                          .cycleMode
+                          .name,
+                    ),
                     onOpen: (key) => Navigator.of(
                       context,
                     ).push(PartnerTopicsScreen.route(context, initialKey: key)),
@@ -646,60 +652,70 @@ class _TodayContentState extends State<_TodayContent> {
   }
 }
 
-/// The entry point to the topics that are not one phase of the cycle.
+/// One topic on Today, chosen by the app's own state.
 ///
-/// A row of small tiles rather than a single "see all" arrow: the four topics
-/// answer four different questions, and a partner looking for the contraception
-/// one should not have to open a list and scan for it.
+/// It used to be four tiles for the four topics, and the request was specific:
+/// "don't just put everything at once there - cycle mode changes the ways to
+/// help, ways to avoid changes too with their respective info". So this shows
+/// the one that belongs to today and offers the rest behind "See all". The
+/// selection lives in `selectPartnerTopics`, next to the content, so what leads
+/// is a property of the data rather than a condition spread through a widget.
 class _MoreForYouCard extends StatelessWidget {
-  const _MoreForYouCard({required this.onOpen});
+  const _MoreForYouCard({required this.selection, required this.onOpen});
+  final PartnerTopicSelection selection;
   final void Function(String key) onOpen;
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final type = context.type;
+    final topic = selection.lead;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         ProtoSectionHeader(
           title: 'More for you',
-          action: 'See all',
-          onAction: () => onOpen(partnerTopics.first.key),
-        ),
-        const SizedBox(height: ElaraSpacing.xs),
-        Text(
-          'Not about one week of the month: contraception, baths while she is '
-          'bleeding, a loss, and the first weeks after a birth.',
-          style: type.caption(tokens.textSecondaryStrong),
+          action: selection.hasMore ? 'See all' : null,
+          onAction: () => onOpen(topic.key),
         ),
         const SizedBox(height: ElaraSpacing.md),
-        Wrap(
-          spacing: ElaraSpacing.sm,
-          runSpacing: ElaraSpacing.sm,
-          children: [
-            for (final topic in partnerTopics)
-              GestureDetector(
-                onTap: () => onOpen(topic.key),
-                child: Container(
-                  // Comfortably tappable: 44dp minimum, which these clear on
-                  // their own without padding the row out.
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: ElaraSpacing.md,
-                    vertical: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    color: tokens.bgCard,
-                    borderRadius: BorderRadius.circular(ElaraRadii.chip),
-                    border: Border.all(color: tokens.divider),
-                  ),
-                  child: Text(
-                    topic.tag,
-                    style: type.subtitle(tokens.textPrimary, size: 13),
-                  ),
+        GestureDetector(
+          onTap: () => onOpen(topic.key),
+          child: ProtoCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ElaraOverline(topic.tag),
+                const SizedBox(height: ElaraSpacing.xs),
+                Text(
+                  topic.title,
+                  style: type.displayHeading(tokens.textPrimary, size: 20),
                 ),
-              ),
-          ],
+                const SizedBox(height: ElaraSpacing.xs),
+                // No clamp: this is the whole point of the card, and an
+                // ellipsis here would be the "not readable fully" report again.
+                Text(
+                  topic.summary,
+                  style: type.body(tokens.textSecondaryStrong),
+                ),
+                const SizedBox(height: ElaraSpacing.sm),
+                Row(
+                  children: [
+                    Text(
+                      'Read the rest',
+                      style: type.subtitle(tokens.accentText, size: 13),
+                    ),
+                    const SizedBox(width: 4),
+                    Icon(
+                      ElaraIcons.disclosure,
+                      size: 16,
+                      color: tokens.accentText,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
         ),
       ],
     );

@@ -75,6 +75,10 @@ double waysCardPitch(double rowWidth) {
   return rowCardWidth(rowWidth, ratio: kWaysCardRatio) + kWaysCardGap;
 }
 
+/// The two card rows, addressable. See the note on the ways row.
+const Key waysRowKey = Key('ways-row');
+const Key avoidRowKey = Key('avoid-row');
+
 /// How long a row takes to settle onto a card edge after a flick.
 const Duration kWaysSnapDuration = Duration(milliseconds: 260);
 
@@ -220,6 +224,34 @@ class _ProtoWaysState extends State<ProtoWays> {
     if (next != _index) setState(() => _index = next);
   }
 
+  /// Moves the row to the nearest card edge when the finger lets go.
+  ///
+  /// `pitch` is the card as it was actually laid out plus the gap, from
+  /// [waysCardPitch] - the same function the card's width comes from in the
+  /// builder above. The row therefore comes to rest on an exact multiple of its
+  /// own card, whichever card that is.
+  ///
+  /// A `PageView` would do this for free, which is why every carousel sample
+  /// uses one; it cannot be used here because it needs a fixed height and these
+  /// cards answer their own, and a fixed height left dead space on a one-line
+  /// body. This is the same behaviour in the one place the row can afford it.
+  void _settle() {
+    if (!_controller.hasClients) return;
+    final position = _controller.position;
+    final pitch = waysCardPitch(position.viewportDimension);
+    if (pitch <= 0) return;
+    final target = ((position.pixels / pitch).round() * pitch).clamp(
+      position.minScrollExtent,
+      position.maxScrollExtent,
+    );
+    if ((position.pixels - target).abs() < 0.5) return;
+    _controller.animateTo(
+      target,
+      duration: kWaysSnapDuration,
+      curve: Curves.easeOutCubic,
+    );
+  }
+
   @override
   void initState() {
     super.initState();
@@ -333,58 +365,62 @@ class _ProtoWaysState extends State<ProtoWays> {
                 // `ListView`, because `IntrinsicHeight` cannot wrap a
                 // `LayoutBuilder` and a viewport cannot report an intrinsic
                 // size; a Row can, and five cards is nothing to lay out.
+                // The row is an ordinary scroll view, and the snapping is done
+                // on scroll *end* by moving the controller to an exact multiple
+                // of the card pitch.
+                //
+                // A `PageView` would be the textbook answer and is what every
+                // carousel sample uses - but it needs a fixed height, and these
+                // cards size themselves (`IntrinsicHeight`, because a computed
+                // height left dead space on a one-line body and drifted every
+                // time the card changed). So the standard pattern is used with
+                // the half that applies: one pitch, computed once, and a
+                // controller that can only come to rest on a multiple of it.
+                //
+                // Where the previous version went wrong is that the snap step
+                // and the *layout* step were two different numbers. The row
+                // moved a whole step, the cards were drawn on a pitch 8dp
+                // wider, and the error accumulated: the first swipe looked
+                // right, the second one landed with the next card half behind
+                // the edge. Both now come from [waysCardPitch].
                 child: IntrinsicHeight(
-                  // Snap on *scroll end*, not on every pixel: a physics class
-                  // that snaps continuously fights the finger mid-drag. The
-                  // listener only acts once the drag has been released.
-                  child: SingleChildScrollView(
-                    controller: _controller,
-                    scrollDirection: Axis.horizontal,
-                    // Not `PageScrollPhysics`: it pages by the viewport, so it
-                    // overshoots a card that is a fraction of the viewport on
-                    // every flick. See
-                    // [CardSnapPhysics].
-                    physics: const CardSnapPhysics(
-                      parent: ClampingScrollPhysics(),
-                    ),
-                    // The card rests against the page gutter and the next one
-                    // peeks in from the right edge - the same geometry as
-                    // "Ways to avoid", which the user says is right.
-                    //
-                    // It used to be *centred*, with equal slivers of both
-                    // neighbours showing. That put a clipped card on the left,
-                    // where the eye enters the row, so each card looked broken
-                    // in half ("half broken of each item of ways to help");
-                    // against the gutter, the only cut edge is the one you are
-                    // swiping towards, which is how a card row reads in a
-                    // modern app. The pitch is unchanged, so the snap still
-                    // moves exactly one card.
-                    // `bleed`: the whole row is translated left by the page
-                    // gutter above (that is what makes it full-bleed), so the
-                    // padding has to add that gutter back or the first card
-                    // sits one gutter too far left and is clipped by the edge.
-                    padding: EdgeInsets.only(
-                      left: bleed,
-                      right: bleed + kWaysCardGap,
-                    ),
-                    child: Row(
-                      // Equal heights without a number: the Row's children
-                      // stretch to the intrinsic height it computed.
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        for (final suggestion in widget.suggestions)
-                          Padding(
-                            padding: const EdgeInsets.only(right: kWaysCardGap),
-                            child: SizedBox(
-                              width: cardWidth,
-                              child: _WayCard(
-                                suggestion: suggestion,
-                                phaseKey: widget.phaseKey,
-                                onTap: () => _openSheet(context),
+                  child: NotificationListener<ScrollEndNotification>(
+                    onNotification: (notification) {
+                      _settle();
+                      return false;
+                    },
+                    child: SingleChildScrollView(
+                      key: waysRowKey,
+                      controller: _controller,
+                      scrollDirection: Axis.horizontal,
+                      // No snapping physics: the settle is `_settle`, which
+                      // works in the same numbers the layout does. Two snapping
+                      // mechanisms on one row fight each other and produce
+                      // exactly the "stops between cards" report.
+                      physics: const ClampingScrollPhysics(),
+                      padding: EdgeInsets.only(
+                        left: bleed,
+                        right: bleed + kWaysCardGap,
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final suggestion in widget.suggestions)
+                            Padding(
+                              padding: const EdgeInsets.only(
+                                right: kWaysCardGap,
+                              ),
+                              child: SizedBox(
+                                width: cardWidth,
+                                child: _WayCard(
+                                  suggestion: suggestion,
+                                  phaseKey: widget.phaseKey,
+                                  onTap: () => _openSheet(context),
+                                ),
                               ),
                             ),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -392,6 +428,7 @@ class _ProtoWaysState extends State<ProtoWays> {
             );
           },
         ),
+
         if (widget.suggestions.length > 1) ...[
           const SizedBox(height: ElaraSpacing.md),
           Padding(
@@ -902,6 +939,7 @@ class _ProtoAvoidState extends State<ProtoAvoid> {
                       return false;
                     },
                     child: SingleChildScrollView(
+                      key: avoidRowKey,
                       controller: _controller,
                       scrollDirection: Axis.horizontal,
                       // Same snap as the help row - this row is the one the

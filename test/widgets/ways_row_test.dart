@@ -22,6 +22,8 @@ import 'package:elara_app/widgets/primitives.dart';
 ///    others" - the same must hold at 320dp and on a tablet, where the card is
 ///    capped rather than growing to fill the display.
 void main() {
+  _gestureSuite();
+
   final suggestions = <CareSuggestion>[
     for (var i = 0; i < 4; i++)
       CareSuggestion(
@@ -164,4 +166,97 @@ void main() {
     );
     expect(row.rowMaxWidth / (card.width + kWaysCardGap), greaterThan(1.5));
   });
+}
+
+/// The gesture itself, not the geometry it is built on.
+///
+/// "first way properly i can see, second swipe? it kind of blocks some of it" -
+/// the row was asked to come to rest with a whole card against the gutter, and
+/// it did not. This flings the row the way a thumb does and then checks where it
+/// stopped, for one, two and three swipes, so an error that accumulates shows up
+/// on the second and third even if the first looks right.
+void _gestureSuite() {
+  final suggestions = <CareSuggestion>[
+    for (var i = 0; i < 5; i++)
+      CareSuggestion(
+        title: 'Card $i',
+        body: 'Body.',
+        basis: CareBasis.herPreference,
+        kind: CareKind.comfort,
+      ),
+  ];
+
+  Widget harness(double width) => MaterialApp(
+    home: MediaQuery(
+      data: MediaQueryData(size: Size(width, 900), devicePixelRatio: 1),
+      child: Scaffold(
+        body: Builder(
+          builder: (context) => Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: ElaraSpacing.pageInsets(context).left,
+            ),
+            child: ProtoWays(
+              suggestions: suggestions,
+              phaseKey: 'ovulatory',
+              general: const [],
+              onOpenPhaseGuide: null,
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  for (final width in <double>[320, 393, 600]) {
+    testWidgets('three swipes leave whole cards at ${width.toInt()}dp', (
+      tester,
+    ) async {
+      tester.view.physicalSize = Size(width, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(harness(width));
+      await tester.pump(const Duration(milliseconds: 400));
+
+      final gutter = ElaraSpacing.pageInsets(
+        tester.element(find.byType(ProtoWays)),
+      ).left;
+      final row = ElaraLayout.fromMedia(MediaQueryData(size: Size(width, 900)));
+      final cardWidth = rowCardWidth(row.rowMaxWidth);
+
+      for (var swipe = 1; swipe <= 3; swipe++) {
+        // A thumb: a fling of realistic speed on the row itself.
+        await tester.fling(find.byKey(waysRowKey), const Offset(-260, 0), 900);
+        await tester.pumpAndSettle();
+
+        final card = tester.getRect(
+          find.ancestor(
+            of: find.text('Card $swipe'),
+            matching: find.byType(ProtoCard),
+          ),
+        );
+        // The whole card is on screen...
+        expect(
+          card.left,
+          greaterThanOrEqualTo(gutter - 1),
+          reason: 'swipe $swipe left the card under the gutter',
+        );
+        expect(
+          card.right,
+          lessThanOrEqualTo(width),
+          reason: 'swipe $swipe pushed the card past the display edge',
+        );
+        // ...and it is a whole one, not a sliver.
+        expect(
+          card.width,
+          closeTo(cardWidth, 1),
+          reason: 'swipe $swipe: the card must be its laid-out width',
+        );
+        // ignore: avoid_print
+        print(
+          '$width dp, swipe $swipe: card at ${card.left.toStringAsFixed(1)}, '
+          'width ${card.width.toStringAsFixed(1)}',
+        );
+      }
+    });
+  }
 }

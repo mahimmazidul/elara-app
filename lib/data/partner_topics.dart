@@ -365,3 +365,69 @@ PartnerTopic? partnerTopicFor(String key) {
   }
   return null;
 }
+
+/// Which topics are worth showing on a given day.
+///
+/// The request: "don't keep it here, or show it like menstruations, cycle mode
+/// changes the ways to help, ways to avoid changes too with their respective
+/// info, don't just put everything at once there."
+///
+/// So the topics follow the same rule the care suggestions already follow - what
+/// is relevant now leads, the rest is one tap behind "See all". Nothing is
+/// removed from the app; it stops being a wall.
+class PartnerTopicSelection {
+  const PartnerTopicSelection({required this.lead, required this.rest});
+
+  /// The topic that belongs on the page today.
+  final PartnerTopic lead;
+
+  /// Everything else, in their usual order.
+  final List<PartnerTopic> rest;
+
+  bool get hasMore => rest.isNotEmpty;
+}
+
+/// Picks the lead topic for a day.
+///
+/// [cycleMode] is the app's own mode, so the contraception card leads exactly
+/// when contraception is what the app is already modelling. [daysSinceBirth] and
+/// [weeksSinceLoss] are the two windows where a topic is not a preference but
+/// the thing that is happening, so they outrank it.
+///
+/// The fallback is deliberately dull: with nothing known, bathing leads, because
+/// it is the one topic that applies to everyone every month. Each topic keeps
+/// its own phase-independent wording; only *which* one leads changes.
+PartnerTopicSelection selectPartnerTopics({
+  required String cycleMode,
+  int? daysSinceBirth,
+  int? weeksSinceLoss,
+  bool hasChildren = false,
+}) {
+  PartnerTopic byKey(String key) => partnerTopicFor(key)!;
+
+  String leadKey;
+  if (weeksSinceLoss != null && weeksSinceLoss <= 8) {
+    // A loss is the loudest thing in the room for the first weeks.
+    leadKey = 'loss';
+  } else if (daysSinceBirth != null && daysSinceBirth <= 56) {
+    leadKey = 'newborn';
+  } else if (cycleMode == 'hormonalContraception') {
+    leadKey = 'contraception';
+  } else if (hasChildren) {
+    // With a child in the house, the newborn card is general enough to be
+    // useful and specific enough to be worth reading; contraception still
+    // matters, so it is second.
+    leadKey = 'newborn';
+  } else {
+    leadKey = 'bath';
+  }
+
+  final lead = byKey(leadKey);
+  return PartnerTopicSelection(
+    lead: lead,
+    rest: [
+      for (final topic in partnerTopics)
+        if (topic.key != leadKey) topic,
+    ],
+  );
+}
