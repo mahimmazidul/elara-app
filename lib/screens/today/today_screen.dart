@@ -307,7 +307,13 @@ class _TodayContent extends StatelessWidget {
                       tokens.bgPrimary,
                       tokens.bgPrimary.withValues(alpha: 0),
                     ],
-                    stops: const [0, 0.62, 1],
+                    // Opaque until 0.86, not 0.62. At 0.62 the fill had begun
+                    // fading inside the title's own line box, so the hero's
+                    // gold showed through around the letters and "Today" sat on
+                    // two backgrounds at once. The glyphs have to be on solid
+                    // paper for the film to close above the content, so the
+                    // fade only starts once the title is behind it.
+                    stops: const [0, 0.86, 1],
                   ),
                 ),
                 child: const SizedBox.expand(),

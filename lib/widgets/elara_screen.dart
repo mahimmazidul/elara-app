@@ -197,22 +197,32 @@ class _ElaraScreenState extends State<ElaraScreen> {
                     // there is something behind it to darken, and it leaves no
                     // edge of its own.
                     //
-                    // The gradient runs from 0.92 where the status bar is down to
-                    // 0.72 where the bar ends, instead of falling all the way to
-                    // 0. At the old ramp the ink was still `opacity`-strong at the
-                    // very bottom of the bar while the fill behind it had faded
-                    // out, so the last few dp of the word sat on whatever was
-                    // scrolling past: "Settings" scrolled down and its bottom half
-                    // washed out - the "broken in half" report. A floor on the
-                    // fill keeps the ink on its own surface for its whole height.
+                    // The fade has to finish *above* the text, not at it.
+                    //
+                    // A first attempt dropped the ramp to 0.72 at the bar's own
+                    // bottom edge. That keeps the ink on a surface only in
+                    // theory: a squashed two-stop gradient is not opaque even at
+                    // its top, so the row scrolling underneath showed through -
+                    // and in the light theme the bar's fill (#F5F2EC) sits over
+                    // white rows, so "showed through faintly" was legible as a
+                    // ghost of "Preferences" behind "Settings". The 1080x2400
+                    // render showed two words stacked on each other.
+                    //
+                    // So the fill is opaque for the first 70% of the bar - where
+                    // the glyphs are - and the last 30% is a short fade-out that
+                    // closes the bar into the page with no edge. The ink is on
+                    // solid paper for its whole height, and the bar still reads
+                    // as film rather than as a filled rectangle.
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
                         colors: [
-                          tokens.bgPrimary.withValues(alpha: 0.92 * opacity),
-                          tokens.bgPrimary.withValues(alpha: 0.72 * opacity),
+                          tokens.bgPrimary.withValues(alpha: opacity),
+                          tokens.bgPrimary.withValues(alpha: opacity),
+                          tokens.bgPrimary.withValues(alpha: 0),
                         ],
+                        stops: const [0, 0.7, 1],
                       ),
                     ),
                     // The text has to fade with the bar, not just the gradient
