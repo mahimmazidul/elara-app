@@ -701,9 +701,14 @@ class _MoreForYouCard extends StatelessWidget {
                 const SizedBox(height: ElaraSpacing.sm),
                 Row(
                   children: [
-                    Text(
-                      'Read the rest',
-                      style: type.subtitle(tokens.accentText, size: 13),
+                    // Flexible, because at 2x text this label plus its arrow
+                    // is wider than the card and a Row does not let a child
+                    // shrink: it overflowed by 59px on the Today tab.
+                    Flexible(
+                      child: Text(
+                        'Read the rest',
+                        style: type.subtitle(tokens.accentText, size: 13),
+                      ),
                     ),
                     const SizedBox(width: 4),
                     Icon(

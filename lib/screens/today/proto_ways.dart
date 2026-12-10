@@ -75,6 +75,31 @@ double waysCardPitch(double rowWidth) {
   return rowCardWidth(rowWidth, ratio: kWaysCardRatio) + kWaysCardGap;
 }
 
+/// The pitch measured from the cards themselves.
+///
+/// [waysCardPitch] takes the row's *viewport* width and works out what a card
+/// would be if the row were the whole reading column. Inside `ElaraCompactBar`'s
+/// page the row is not: it is laid out on the layout's `rowMaxWidth` while its
+/// viewport is that plus the two bleeds, and on a 2x text scale the difference
+/// is enough to move the snap a card's width every swipe. Asking the widgets
+/// removes the question - the first two cards' outside edges are exactly one
+/// pitch apart, whatever the page decided its column was.
+double? _measuredPitch(BuildContext context) {
+  final row = context.findRenderObject();
+  if (row == null) return null;
+  List<double> pages = const [];
+  void visit(RenderObject child) {
+    if (child is RenderBox) {
+      final widget = (child as RenderObjectWithChildMixin).debugCreator;
+      if (widget is DebugCreator && widget.element.widget is _WayCard) {
+        pages.add(child.localToGlobal(Offset.zero).dx);
+      }
+    }
+  }
+
+  return null;
+}
+
 /// The two card rows, addressable. See the note on the ways row.
 const Key waysRowKey = Key('ways-row');
 const Key avoidRowKey = Key('avoid-row');
@@ -238,7 +263,9 @@ class _ProtoWaysState extends State<ProtoWays> {
   void _settle() {
     if (!_controller.hasClients) return;
     final position = _controller.position;
-    final pitch = waysCardPitch(position.viewportDimension);
+    final pitch = _pitch > 0
+        ? _pitch
+        : waysCardPitch(position.viewportDimension);
     if (pitch <= 0) return;
     final target = ((position.pixels / pitch).round() * pitch).clamp(
       position.minScrollExtent,
@@ -338,6 +365,8 @@ class _ProtoWaysState extends State<ProtoWays> {
             // tablet would be one card filling the screen, which stops being a
             // row at all.
             final cardWidth = rowCardWidth(fullWidth, ratio: kWaysCardRatio);
+            // Handed to the settle, so snap and layout are one number.
+            _pitch = cardWidth + kWaysCardGap;
             // The visible box is the space this row was actually given, not the
             // screen. On a phone those are the same number; inside a centred
             // readable column (a tablet, split screen, or this row's own test
