@@ -179,7 +179,16 @@ class _ElaraScreenState extends State<ElaraScreen> {
     // So the gap is the inset plus a small breathing space, not the inset plus
     // 36. A pushed page keeps its 76 because the back button sits in that
     // strip and the title has to clear it.
-    final headerTop = widget.back ? safeTop + 76 : 12.0;
+    // Every screen clears the status bar, not just the pushed ones.
+    //
+    // This was `widget.back ? safeTop + 76 : 12.0`, so a tab (Settings,
+    // Calendar, Insights) drew its large title starting 12dp from the *window*
+    // edge - under the clock, with the top half of the word gone. That is the
+    // "Settings, it's broken into half, top gone" report, and it was never the
+    // compact bar: the bar was doing its job, sitting on top of a title that had
+    // been pushed under the status bar. Today's screen already used the inset;
+    // this makes the shared shell agree with it.
+    final headerTop = widget.back ? safeTop + 76 : safeTop + 12;
     final contentBottom = widget.tabbed ? 168 + safeBottom : 56 + safeBottom;
 
     // The scrollable content is built once and handed to the AnimatedBuilder
