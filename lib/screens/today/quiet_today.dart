@@ -109,6 +109,17 @@ class QuietToday extends StatelessWidget {
                         context,
                       ).push(PartnerGuideScreen.route(context)),
                     ),
+                    const SizedBox(height: ElaraSpacing.lg),
+                    // Still says where this comes from. Without it the page
+                    // implies a cycle state the app has just said it cannot
+                    // see - it is the one claim a paused screen must keep.
+                    Text(
+                      'These come from what she\u2019s told you, what '
+                      'she\u2019s reported, and the weather. Where a phase '
+                      'would normally decide what to say, the app skips that '
+                      'part here.',
+                      style: type.caption(tokens.textSecondaryStrong),
+                    ),
                     const SizedBox(height: ElaraSpacing.xs),
                     TextButton.icon(
                       onPressed: () => Navigator.of(
