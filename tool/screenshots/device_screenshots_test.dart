@@ -734,6 +734,13 @@ void main() {
       Offset(_logicalSize.width * 0.8, _logicalSize.height * 0.55),
       Offset(-_logicalSize.width * 0.55, 0),
     );
+    // A drag ends with zero velocity, so the snap is a spring from rest, not a
+    // fling - and `settle` only pumps twice. The first attempt captured the
+    // row 102px short of a card edge, which looks exactly like the overshoot
+    // bug this capture exists to disprove. Two seconds of fake clock is well
+    // past the spring.
+    await settle(tester);
+    await tester.pump(const Duration(seconds: 2));
     await settle(tester);
     await capture(tester, 'today-ways-swiped');
   });
