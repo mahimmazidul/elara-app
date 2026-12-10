@@ -24,7 +24,8 @@ class ProtoWays extends StatefulWidget {
     required this.phaseKey,
     required this.general,
     this.onOpenPhaseGuide,
-    this.herFirst = const [],
+    this.herCards = const [],
+    this.herFirst = true,
   });
 
   final List<CareSuggestion> suggestions;
@@ -32,11 +33,20 @@ class ProtoWays extends StatefulWidget {
   final List<CareSuggestion> general;
   final VoidCallback? onOpenPhaseGuide;
 
-  /// Cards that came from her - preferences, what she logged recently. These go
-  /// first and keep the solid card, because they are the only ones the app can
-  /// honestly say she told us. Everything after them is the published content
-  /// for this phase or mode.
-  final List<CareSuggestion> herFirst;
+  /// Cards that came from her - preferences, what she logged recently. They
+  /// keep the solid card, because they are the only ones the app can honestly
+  /// say she told us. Where they sit is [herFirst]'s decision.
+  final List<CareSuggestion> herCards;
+
+  /// Whether her own cards lead.
+  ///
+  /// In a phase they do: she said she wants a hot water bag, and that is more
+  /// hers than a page about the luteal phase. In a *mode* they must not, and
+  /// this was the difference between the contraception row saying "the bleeding
+  /// is not a cycle" first and it saying "have the grey blanket, kept warm
+  /// ready" first - a preference she set months ago outranking the one thing
+  /// the screen exists to explain today.
+  final bool herFirst;
 
   @override
   State<ProtoWays> createState() => _ProtoWaysState();
@@ -236,10 +246,9 @@ class _ProtoWaysState extends State<ProtoWays> {
   /// dot count, the clamp on the index, the sheet - has to agree on how many
   /// cards there are. Passing two lists around and concatenating them in three
   /// places is how the dots and the cards drifted apart before.
-  List<CareSuggestion> get _items => [
-    ...widget.herFirst,
-    ...widget.suggestions,
-  ];
+  List<CareSuggestion> get _items => widget.herFirst
+      ? [...widget.herCards, ...widget.suggestions]
+      : [...widget.suggestions, ...widget.herCards];
 
   /// The card pitch this row was *built* with.
   ///

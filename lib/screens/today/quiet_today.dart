@@ -108,7 +108,11 @@ class QuietToday extends StatelessWidget {
                       // "rather not say" - not the one generic list every mode
                       // used to share. `waysKeyFor` is the single place that
                       // maps a mode and a pause reason onto one of the ten.
-                      herFirst: suggestions,
+                      // Her cards after the mode's own content: on
+                      // contraception, in a pregnancy or after a loss, the
+                      // written set is the point of the screen today.
+                      herCards: suggestions,
+                      herFirst: false,
                       suggestions: waysHelpSuggestions(
                         waysKeyFor(
                           mode: mode,

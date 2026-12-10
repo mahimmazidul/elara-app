@@ -360,7 +360,7 @@ class _TodayContentState extends State<_TodayContent> {
                     // list - preferences, what she logged, the weather - and
                     // `waysHelpSuggestions` supplies the written content that
                     // used to be generic in every mode but this one.
-                    herFirst: suggestions,
+                    herCards: suggestions,
                     suggestions: waysHelpSuggestions(phaseKey),
                     phaseKey: phaseKey,
                     general: general,
