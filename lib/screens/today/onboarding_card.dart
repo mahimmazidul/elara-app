@@ -5,7 +5,6 @@ import '../../data/date_keys.dart';
 import '../../providers/cycle_provider.dart';
 import '../care/partner_guide_screen.dart';
 import '../../theme/elara_theme.dart';
-import '../../widgets/date_sheet.dart';
 import '../../widgets/primitives.dart';
 import '../../widgets/icons.dart';
 
@@ -16,57 +15,83 @@ class OnboardingCard extends StatefulWidget {
 }
 
 class _OnboardingCardState extends State<OnboardingCard> {
-  /// Pre-filled with today, as the prototype's `DatePicker` is: this is the
-  /// same day most people are logging, and it means the primary action is
-  /// never dead on arrival. The card used to open with Confirm disabled
-  /// behind a date that had to be chosen first, and the picker's result was
-  /// not reaching the card, so Confirm stayed disabled forever.
+  /// The date that will be saved. Pre-filled with today so the primary
+  /// action is never dead on arrival.
   DateTime _selectedDate = dateOnly(DateTime.now());
+  /// The month the inline calendar is showing.
+  late DateTime _month;
+  final TextEditingController _dateController = TextEditingController();
+  String? _dateError;
   bool _saving = false;
 
-  /// The prototype does not open a system date dialog: `DatePicker` in
-  /// `log/forms.tsx` is three quick chips plus a chip that reveals an
-  /// `<input type="date">`. The Material `showDatePicker` we were using was
-  /// the thing that would not take a tap ("today is 8 December, touch 2
-  /// December" and nothing happened), and it also cannot honour this app's
-  /// type scale or palette. So the calendar is drawn here, in the redesign's
-  /// own idiom, and a tap on a day is a plain `setState`.
-  Future<void> _pickDate() async {
-    // `onPick` as well as the pop value: if the sheet is dismissed by a scrim
-    // miss or a drag, the pop value is null, and the tapped day would be lost
-    // (the sheet closes and the chip still reads Today).
-    var tapped = _selectedDate;
-    final picked = await showModalBottomSheet<DateTime>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (context) => ElaraDateSheet(
-        initial: _selectedDate,
-        // Nothing in the future can be a last period start, which is the
-        // prototype's `max` on the input.
-        latest: dateOnly(DateTime.now()),
-        onPick: (date) => tapped = dateOnly(date),
-      ),
-    );
-    final resolved = dateOnly(picked ?? tapped);
-    if (mounted && resolved != _selectedDate) {
-      setState(() => _selectedDate = resolved);
+  static const List<String> _months = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December',
+  ];
+
+  // Monday-first, matching the app's calendar grid.
+  static const List<String> _weekdays = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+
+  @override
+  void initState() {
+    super.initState();
+    _month = DateTime(_selectedDate.year, _selectedDate.month);
+    _dateController.text = _formatFull(_selectedDate);
+  }
+
+  @override
+  void dispose() {
+    _dateController.dispose();
+    super.dispose();
+  }
+
+  ElaraTokens get _light => ElaraTokens(
+    palette: ElaraPalette.light,
+    typography: context.type,
+    isDark: false,
+  );
+
+  void _shiftMonth(int delta) {
+    final latest = dateOnly(DateTime.now());
+    final next = DateTime(_month.year, _month.month + delta);
+    // Do not walk past the month holding the newest selectable day.
+    if (next.isAfter(DateTime(latest.year, latest.month))) return;
+    setState(() => _month = next);
+  }
+
+  /// Applies a typed date: parses it, validates it is not in the future,
+  /// and sets the selected date and the calendar month.
+  void _applyTypedDate(String raw) {
+    final parsed = parseFlexibleDate(raw);
+    final latest = dateOnly(DateTime.now());
+    if (parsed == null) {
+      _dateError = 'Could not read that date. Try 2 Dec 2026 or 02/12/2026';
+      setState(() {});
+      return;
     }
+    if (parsed.isAfter(latest)) {
+      _dateError = 'That date is in the future';
+      setState(() {});
+      return;
+    }
+    _dateError = null;
+    setState(() {
+      _selectedDate = parsed;
+      _month = DateTime(parsed.year, parsed.month);
+      _dateController.text = _formatFull(parsed);
+    });
   }
 
-  /// The prototype's `quick` list for a past date: `[["Today", 0],
-  /// ["Yesterday", -1], ["2 days ago", -2]]`.
-  List<(String, DateTime)> get _quickPicks {
-    final today = dateOnly(DateTime.now());
-    return [
-      ('Today', today),
-      ('Yesterday', today.subtract(const Duration(days: 1))),
-      ('2 days ago', today.subtract(const Duration(days: 2))),
-    ];
+  void _selectDay(int day) {
+    final latest = dateOnly(DateTime.now());
+    final date = DateTime(_month.year, _month.month, day);
+    if (date.isAfter(latest)) return;
+    setState(() {
+      _selectedDate = date;
+      _dateController.text = _formatFull(date);
+      _dateError = null;
+    });
   }
-
-  bool get _isQuickPick =>
-      _quickPicks.any((quick) => isSameDay(quick.$2, _selectedDate));
 
   Future<void> _confirm() async {
     final date = _selectedDate;
@@ -85,8 +110,6 @@ class _OnboardingCardState extends State<OnboardingCard> {
         SnackBar(content: Text(message)),
       );
     } else {
-      // The board rebuilds itself off `cycles`, but a confirmation costs
-      // nothing and removes all doubt that the date was taken.
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Saved ${_formatDate(date)} as a period start.')),
       );
@@ -98,6 +121,17 @@ class _OnboardingCardState extends State<OnboardingCard> {
     final tokens = context.elara;
     final type = context.type;
     final canConfirm = !_saving;
+
+    // The calendar is drawn on the card itself, in the app's own serif and
+    // numerals, on the same paper — no bottom sheet, no quick chips, no
+    // "Pick a date" escape hatch. A day is a tap; a date can also be typed
+    // into the field below. Both feed the same selected date.
+    final first = DateTime(_month.year, _month.month, 1);
+    final daysInMonth = DateTime(_month.year, _month.month + 1, 0).day;
+    final leading = first.weekday - 1;
+    final cellCount = ((leading + daysInMonth) / 7).ceil() * 7;
+    final today = dateOnly(DateTime.now());
+
     return SafeArea(
       child: Center(
         child: SingleChildScrollView(
@@ -133,42 +167,141 @@ class _OnboardingCardState extends State<OnboardingCard> {
                     style: type.body(tokens.textSecondaryStrong),
                   ),
                   const SizedBox(height: ElaraSpacing.lg),
-                  // The prototype's `DatePicker`: three quick chips and a
-                  // "Pick a date" escape hatch, not one row that opens a
-                  // dialog. The dialog is the part that was failing — it
-                  // opened, the header tracked the tapped day, and OK
-                  // returned nothing — so the common cases no longer depend
-                  // on it at all.
-                  Wrap(
-                    spacing: ElaraSpacing.sm,
-                    runSpacing: ElaraSpacing.sm,
+
+                  // The typed-date input.
+                  Row(
                     children: [
-                      for (final quick in _quickPicks)
-                        _DateChip(
-                          label: quick.$1,
-                          selected: isSameDay(_selectedDate, quick.$2),
-                          onTap: _saving
-                              ? null
-                              : () => setState(() => _selectedDate = quick.$2),
+                      Icon(
+                        ElaraIcons.editDate,
+                        size: 16,
+                        color: tokens.textSecondaryStrong,
+                      ),
+                      const SizedBox(width: ElaraSpacing.xs),
+                      Expanded(
+                        child: Text(
+                          'Type a date',
+                          style: type.overline(tokens.textSecondaryStrong),
                         ),
-                      // Escape hatch, and a readout: once a custom date is
-                      // chosen this chip carries it, so the card always shows
-                      // the date that will be saved.
-                      _DateChip(
-                        label: _isQuickPick
-                            ? 'Pick a date'
-                            : _formatDate(_selectedDate),
-                        selected: !_isQuickPick,
-                        icon: ElaraIcons.day,
-                        onTap: _saving ? null : _pickDate,
                       ),
                     ],
                   ),
+                  const SizedBox(height: ElaraSpacing.xs),
+                  TextField(
+                    controller: _dateController,
+                    textCapitalization: TextCapitalization.sentences,
+                    style: type.body(tokens.textPrimary, size: 15),
+                    decoration: InputDecoration(
+                      hintText: '2 Dec 2026  or  02/12/2026',
+                      hintStyle: type.body(
+                        tokens.textSecondaryStrong.withValues(alpha: 0.5),
+                        size: 14,
+                      ),
+                      filled: true,
+                      fillColor: tokens.bgCard,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(ElaraRadii.chip),
+                        borderSide: BorderSide(color: tokens.divider),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(ElaraRadii.chip),
+                        borderSide: BorderSide(color: tokens.divider),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(ElaraRadii.chip),
+                        borderSide: BorderSide(color: tokens.accentText),
+                      ),
+                      errorText: _dateError,
+                      errorStyle: type.body(
+                        tokens.dangerText.withValues(alpha: 0.9),
+                        size: 12,
+                      ),
+                    ),
+                    onSubmitted: _applyTypedDate,
+                  ),
+                  const SizedBox(height: ElaraSpacing.lg),
+
+                  // The inline calendar.
+                  Row(
+                    children: [
+                      // onTapDown, not onTap: a tap's micro-movement can let a
+                      // competing gesture win the race and onTap never fires.
+                      GestureDetector(
+                        onTapDown: (_) => _shiftMonth(-1),
+                        behavior: HitTestBehavior.opaque,
+                        child: Icon(
+                          ElaraIcons.previous,
+                          color: tokens.textPrimary,
+                        ),
+                      ),
+                      Expanded(
+                        child: Text(
+                          '${_months[_month.month - 1]} ${_month.year}',
+                          textAlign: TextAlign.center,
+                          style: type.display(tokens.textPrimary, size: 16),
+                        ),
+                      ),
+                      GestureDetector(
+                        onTapDown: (_month.year == today.year &&
+                                        _month.month == today.month)
+                            ? null
+                            : (_) => _shiftMonth(1),
+                        behavior: HitTestBehavior.opaque,
+                        child: Icon(
+                          ElaraIcons.next,
+                          color: (_month.year == today.year &&
+                                      _month.month == today.month)
+                              ? tokens.textSecondaryStrong.withValues(alpha: 0.4)
+                              : tokens.textPrimary,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: ElaraSpacing.sm),
+                  Row(
+                    children: [
+                      for (final label in _weekdays)
+                        Expanded(
+                          child: Center(
+                            child: Text(
+                              label,
+                              style: type
+                                  .overline(tokens.textSecondaryStrong)
+                                  .copyWith(fontSize: 11),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: ElaraSpacing.xs),
+                  for (var row = 0; row < cellCount ~/ 7; row++)
+                    Row(
+                      children: [
+                        for (var col = 0; col < 7; col++)
+                          Expanded(
+                            child: _buildCell(
+                              row * 7 + col - leading + 1,
+                              daysInMonth,
+                              tokens,
+                              type,
+                              today,
+                            ),
+                          ),
+                      ],
+                    ),
+                  const SizedBox(height: ElaraSpacing.lg),
+
+                  // The live readout, so the choice is never in doubt before
+                  // the card is confirmed.
+                  Text(
+                    'Selected: ${_formatDate(_selectedDate)}',
+                    style: type.body(
+                      tokens.accentText,
+                      size: 14,
+                    ).copyWith(fontWeight: FontWeight.w600),
+                  ),
                   const SizedBox(height: ElaraSpacing.xl),
                   ProtoButton(
-                    icon: _saving
-                        ? null
-                        : ElaraIcons.confirmed,
+                    icon: _saving ? null : ElaraIcons.confirmed,
                     onPressed: canConfirm ? _confirm : null,
                     full: true,
                     child: _saving
@@ -200,11 +333,6 @@ class _OnboardingCardState extends State<OnboardingCard> {
                     child: const Text('Read the phase guide'),
                   ),
                   const SizedBox(height: ElaraSpacing.sm),
-                  // Which build this is, on the first screen. Three rounds of
-                  // "the fix did not work" were spent on a phone that was
-                  // running a build older than the fix; the version was only
-                  // reachable from Settings > About, which nobody visits while
-                  // a first-run screen is misbehaving.
                   Center(
                     child: Text(
                       'Elara ${AppInfo.version}',
@@ -220,110 +348,67 @@ class _OnboardingCardState extends State<OnboardingCard> {
     );
   }
 
-  String _formatDate(DateTime date) {
-    const months = [
-      'January',
-      'February',
-      'March',
-      'April',
-      'May',
-      'June',
-      'July',
-      'August',
-      'September',
-      'October',
-      'November',
-      'December',
-    ];
-    return '${date.day} ${months[date.month - 1]} ${date.year}';
-  }
-}
-
-/// One of the prototype's quick date chips.
-///
-/// Stateful only for the press feel: a chip whose selected styling flips with
-/// no motion under the finger reads as an unresponsive control even when the
-/// tap did register. The scale is transform-only and 160 ms — the same rule
-/// the janala app follows, and the cheapest thing to animate on a modest
-/// phone. All state that matters still lives in the parent card.
-class _DateChip extends StatefulWidget {
-  const _DateChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-    this.icon,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback? onTap;
-  final IconData? icon;
-
-  @override
-  State<_DateChip> createState() => _DateChipState();
-}
-
-class _DateChipState extends State<_DateChip> {
-  bool _down = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.elara;
-    final type = context.type;
-    final selected = widget.selected;
-    final icon = widget.icon;
-    // The prototype's chip: `bg-ink text-on-ink` when chosen, otherwise
-    // `bg-card ring-1 ring-line-strong`.
-    return GestureDetector(
-      onTap: widget.onTap,
-      onTapDown: widget.onTap == null
-          ? null
-          : (_) => setState(() => _down = true),
-      onTapUp: (_) => setState(() => _down = false),
-      onTapCancel: () => setState(() => _down = false),
-      child: AnimatedScale(
-        scale: _down ? 0.96 : 1,
-        duration: const Duration(milliseconds: 160),
-        curve: Curves.easeOut,
-        child: Container(
-          height: 44,
-          padding: const EdgeInsets.symmetric(horizontal: ElaraSpacing.lg),
-          decoration: BoxDecoration(
-            color: selected ? tokens.textPrimary : tokens.bgCard,
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(
-              color: selected ? tokens.textPrimary : tokens.divider,
-            ),
-          ),
-          // Flexible around the label: a chip wider than the row (a custom
-          // date on a narrow screen) overflowed by a pixel or two, which is a
-          // hard error in a widget test and a clipped label on a phone.
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (icon != null) ...[
-                Icon(
-                  icon,
-                  size: 16,
-                  color: selected ? tokens.onHero : tokens.textSecondaryStrong,
-                ),
-                const SizedBox(width: ElaraSpacing.sm),
-              ],
-              Flexible(
-                child: Text(
-                  widget.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: type.bodyStrong(
-                    selected ? tokens.onHero : tokens.textPrimary,
-                    size: 15,
-                  ),
+  Widget _buildCell(
+    int day,
+    int daysInMonth,
+    ElaraTokens tokens,
+    ElaraTypography type,
+    DateTime today,
+  ) {
+    if (day < 1 || day > daysInMonth) {
+      return const SizedBox(height: 40);
+    }
+    final date = DateTime(_month.year, _month.month, day);
+    final isPicked = date == _selectedDate;
+    final isFuture = date.isAfter(today);
+    final isToday = date == today;
+      return GestureDetector(
+        // onTapDown, not onTap: on this phone the finger's micro-movement on a
+        // tap can let a competing gesture win the race and onTap never fires,
+        // so the day looks dead. Reporting on pointer-down captures the tap
+        // before anything can swallow it.
+        onTapDown: isFuture ? null : (_) => _selectDay(day),
+        behavior: HitTestBehavior.opaque,
+        child: SizedBox(
+          height: 40,
+          child: Center(
+            child: Container(
+              // 32px circle: small enough to fit the narrowest cell at
+              // 320dp (~38px per day after card padding) and readable at
+              // every width, so the calendar never overflows its row.
+              width: 32,
+              height: 32,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: isPicked ? tokens.textPrimary : Colors.transparent,
+                shape: BoxShape.circle,
+                border: isToday && !isPicked
+                    ? Border.all(color: tokens.accentText, width: 1.5)
+                    : null,
+              ),
+              child: Text(
+                '$day',
+                style: type.number(
+                  isPicked
+                      ? _light.onInk
+                      : isFuture
+                          ? tokens.textSecondaryStrong.withValues(alpha: 0.4)
+                          : tokens.textPrimary,
+                  size: 14,
+                  weight: isPicked ? FontWeight.w700 : FontWeight.w500,
                 ),
               ),
-            ],
+            ),
           ),
         ),
-      ),
-    );
+      );
+  }
+
+  String _formatFull(DateTime date) {
+    return '${date.day} ${_months[date.month - 1]} ${date.year}';
+  }
+
+  String _formatDate(DateTime date) {
+    return '${date.day} ${_months[date.month - 1].substring(0, 3)} ${date.year}';
   }
 }

@@ -78,20 +78,21 @@ void main() {
     );
     // The date-picker prompt and the confirm button.
     expect(find.text("When did your wife's last period start?"), findsOneWidget);
-    // The card opens on today, as the prototype does, so the primary action
-    // is live straight away; the picker is the third chip rather than the
-    // only way in.
-    expect(find.text('Pick a date'), findsOneWidget);
-    expect(find.text('Today'), findsOneWidget);
+    // The typed-date field and the inline calendar: no quick chips, no
+    // "Pick a date" chip. The card opens on today, so the primary action is
+    // live straight away.
+    expect(find.text('Type a date'), findsOneWidget);
     expect(find.text('Confirm'), findsOneWidget);
+    // The live readout of the selected date.
+    expect(find.textContaining('Selected:'), findsOneWidget);
     // The phase-guide action.
     expect(find.text('Read the phase guide'), findsOneWidget);
   });
 
   // The reported bug: "today is 8 December, you touch 2 December and it does
   // not select". This drives exactly that, and then books the date, so a
-  // picker that ignores its own taps fails here instead of on her phone.
-  testWidgets('the date sheet takes a tap and the card uses it', (
+  // calendar that ignores its own taps fails here instead of on her phone.
+  testWidgets('the inline calendar takes a tap and the card uses it', (
     tester,
   ) async {
     await pump(tester);
@@ -106,11 +107,7 @@ void main() {
       }
     }
 
-    // Open the sheet from the "Pick a date" chip.
-    await tester.tap(find.text('Pick a date'));
-    await frames();
-
-    // The sheet is open and shows the month we opened on.
+    // The calendar is inline on the card and shows the current month.
     final now = DateTime.now();
     const months = [
       'January', 'February', 'March', 'April', 'May', 'June',
@@ -132,18 +129,31 @@ void main() {
       await frames();
     }
 
-    // The sheet closed, and the card's chip now carries the chosen date
-    // instead of saying "Pick a date".
-    expect(find.text('Pick a date'), findsNothing);
+    // The card's readout now carries the chosen date.
     expect(
-      find.text('$day ${months[now.month - 1]} ${now.year}'),
+      find.text('Selected: $day ${months[now.month - 1].substring(0, 3)} ${now.year}'),
       findsOneWidget,
     );
 
-    // And it is the date that gets saved.
+    // And it is the date that gets saved. Confirm awaits an async DB write;
+    // addCycle updates the in-memory list directly on success, so read
+    // cycles.cycles rather than calling load(), which would re-fetch from
+    // the DB and race the write (clearing the list back to empty if the
+    // write has not committed yet).
+    // The inline calendar makes the card taller, so Confirm sits below the
+    // fold in the 800px test surface: scroll it into view before tapping,
+    // or the tap misses and nothing is saved.
+    await tester.ensureVisible(find.text('Confirm'));
+    await tester.pump();
     await tester.tap(find.text('Confirm'));
-    await frames();
-    await tester.runAsync(() => cycles.load());
+    // Let the async write land: alternate pumps with real-time waits so the
+    // sqflite ffi write (which runs off the widget thread) can complete.
+    for (var i = 0; i < 8; i++) {
+      await tester.runAsync(
+        () => Future.delayed(const Duration(milliseconds: 150)),
+      );
+      await tester.pump();
+    }
     expect(cycles.cycles, isNotEmpty);
     final saved = cycles.cycles.last.startDate;
     expect(saved.day, day);
