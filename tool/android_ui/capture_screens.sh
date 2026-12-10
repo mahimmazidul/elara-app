@@ -794,10 +794,24 @@ echo "::group::Phase guide"
 # wants" strings no longer exist in the app.
 found=0
 if goto_tab "Today" 0; then
-  dump_ui || true
-  if shows "Ways to help"; then
-    found=1
-  fi
+  # Both of Today's section headers count, and the page is read from the top
+  # down: at 320x640 the hero alone is most of the screen, so the first dump is
+  # expected to be above the first section header. Scroll, dump, look - up to
+  # eight times. `shows` reads the last dump, so each step re-dumps first.
+  for _ in 1 2 3 4 5 6 7 8; do
+    dump_ui || true
+    if [ -n "${UI_DUMP:-}" ] && [ ! -f "$CAPTURES/today-tree.xml" ]; then
+      # Kept in the evidence artifact: when this step misses, the tree is the
+      # only way to see what the app actually published, and guessing at it has
+      # cost three runs already.
+      cp "$UI_DUMP" "$CAPTURES/today-tree.xml" 2>/dev/null || true
+    fi
+    if shows "Ways to help" || shows "From the kitchen"; then
+      found=1
+      break
+    fi
+    scroll_down || break
+  done
 fi
 if [ "$found" = 1 ]; then
   shoot "17-phase-guide"
