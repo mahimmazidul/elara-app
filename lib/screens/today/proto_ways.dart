@@ -236,7 +236,7 @@ class _ProtoWaysState extends State<ProtoWays> {
   /// dot count, the clamp on the index, the sheet - has to agree on how many
   /// cards there are. Passing two lists around and concatenating them in three
   /// places is how the dots and the cards drifted apart before.
-  List<CareSuggestion> get _items => [...widget.herFirst, ..._items];
+  List<CareSuggestion> get _items => [...widget.herFirst, ...widget.suggestions];
 
   /// The card pitch this row was *built* with.
   ///
