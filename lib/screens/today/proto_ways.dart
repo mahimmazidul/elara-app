@@ -246,27 +246,27 @@ double _wayCardHeight(
   final type = context.type;
   final tokens = context.elara;
   final scaler = MediaQuery.textScalerOf(context);
+
   const pad = 22.0;
+  const iconRow = 40.0; // the fixed 40x40 icon container
+  const gapLg = 16.0;
+  const gapXs = 4.0;
+  const gapSm = 8.0;
+  const footerIcon = 15.0;
+
   final textWidth = cardWidth - pad * 2;
+  // The detail sits in a Flexible beside the icon, so it wraps in a column 48
+  // narrower than the card's text width. Measuring it at the full width
+  // under-counted its lines and is why the row overflowed.
+  final detailWidth = textWidth - iconRow - gapSm;
+  final footerTextWidth = textWidth - footerIcon - gapXs;
 
-  // Furniture that is not text: icon row, gaps, footer, and the icon row's
-  // own height when a card has a detail line beside its icon.
-  // The card's vertical non-text parts, read off the widget rather than
-  // guessed: top+bottom padding, the 40 icon row, the lg gap under it, the xs
-  // gap under the title, and the lg margin above the footer.
-  //
-  // The previous estimate was 12 short for the footer margin and the whole row
-  // overflowed by 1.00px, which is what a one-pixel error in a fixed height
-  // looks like. It is written as a sum of named parts so the next person can
-  // check it against _WayCard's Column instead of re-deriving it.
-  const furniture = pad * 2 + 40 + 16 + 4 + 20 + 16 + 6;
-
-  double measure(TextStyle style, String text) {
+  double measure(TextStyle style, String text, double width) {
     final painter = TextPainter(
       text: TextSpan(text: text, style: style),
       textDirection: TextDirection.ltr,
       textScaler: scaler,
-    )..layout(maxWidth: textWidth);
+    )..layout(maxWidth: width < 40 ? 40 : width);
     final height = painter.height;
     painter.dispose();
     return height;
@@ -275,28 +275,39 @@ double _wayCardHeight(
   final titleStyle = type.displayHeading(tokens.textPrimary, size: 22);
   final bodyStyle = type.caption(tokens.textSecondaryStrong, size: 13.5);
   final detailStyle = type.caption(tokens.textSecondaryStrong, size: 12);
+  final footerStyle = type.caption(tokens.textSecondaryStrong, size: 12);
 
   var tallest = 0.0;
   for (final suggestion in suggestions) {
-    var height = furniture;
-    height += measure(titleStyle, suggestion.title);
-    height += measure(bodyStyle, suggestion.body);
-    if (suggestion.detail != null) {
-      // The detail sits beside the icon, so it wraps into a narrower column
-      // and its height is added rather than maxed with the icon's 40.
-      height += measure(
-        detailStyle,
-        suggestion.detail!,
-      ).clamp(0, double.infinity);
-    }
+    // Mirrors _WayCard's Column exactly, in order. Written as a running sum so
+    // a change to the widget's spacing is easy to mirror here.
+    var height = pad;
+    final detail = suggestion.detail;
+    height += detail == null
+        ? iconRow
+        : (measure(detailStyle, detail, detailWidth) > iconRow
+              ? measure(detailStyle, detail, detailWidth)
+              : iconRow);
+    height += gapLg;
+    height += measure(titleStyle, suggestion.title, textWidth);
+    height += gapXs;
+    height += measure(bodyStyle, suggestion.body, textWidth);
+    height += gapLg; // the footer's top margin
+    final footer = measure(
+      footerStyle,
+      suggestion.basis.label,
+      footerTextWidth,
+    );
+    height += footer > footerIcon ? footer : footerIcon;
+    height += pad;
     if (height > tallest) tallest = height;
   }
-  // A small allowance on top. Two reasons: the footer's own text and icon
-  // baseline, and the fact that a widget test renders with a fallback font
-  // whose line heights differ from Newsreader's - an exact fit measured here
-  // overflowed by 1.00px in CI. Anything this allowance leaves over lands in
-  // the Spacer above the footer, so it costs nothing visually.
-  return tallest + 6;
+
+  // A small allowance on top. Widget tests render with a fallback font whose
+  // line heights differ from Newsreader's, so an exact fit measured here can
+  // still overflow there; anything left over lands in the Spacer above the
+  // footer, so it costs nothing visually.
+  return tallest + 8;
 }
 
 class _WayCard extends StatelessWidget {
