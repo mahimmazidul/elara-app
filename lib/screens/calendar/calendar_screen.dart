@@ -813,6 +813,12 @@ class _DayPanel extends StatelessWidget {
 
     return ElaraCard(
       padding: const EdgeInsets.all(24),
+      // Same tone as the page it sits on, separated by its edge, so the detail
+      // reads as this calendar's panel rather than a sheet laid over it -
+      // "not transparent". A card whiter than its page is the one surface the
+      // rest of the app does not use.
+      color: tokens.bgPrimary,
+      borderColor: tokens.divider,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

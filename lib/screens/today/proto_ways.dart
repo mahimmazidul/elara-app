@@ -1129,17 +1129,11 @@ class ProtoFoods extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(food.why, style: type.caption(tokens.textSecondaryStrong)),
-                if (food != phase.foods.last)
-                  // Zero margin on the rule itself, with the gap coming from
-                  // the SizedBox alone.
-                  //
-                  // `Hairline` carries an `xl` (32dp) vertical margin of its
-                  // own, and this list wrapped it in another 12dp, so three
-                  // foods had 48dp of air either side of every 1px rule. The
-                  // card was mostly gap, which is why the rules read as
-                  // pointless rather than as dividers. Now the only space is
-                  // the 16dp below.
-                  const Hairline(margin: 0),
+                // No rules between the foods: "No need for these lines".
+                //
+                // They were hairlines, then spaced hairlines, and the note
+                // either way was that the card read as a table. The gap alone
+                // groups the rows, which is what the rest of the app does.
                 if (food != phase.foods.last)
                   const SizedBox(height: ElaraSpacing.lg),
               ],
