@@ -29,6 +29,7 @@ import 'package:elara_app/providers/reminders_provider.dart';
 import 'package:elara_app/providers/update_provider.dart';
 import 'package:elara_app/providers/symptoms_provider.dart';
 import 'package:elara_app/screens/root_scaffold.dart';
+import 'package:elara_app/screens/today/proto_ways.dart';
 import 'package:elara_app/utils/phase_timeline.dart';
 import 'package:elara_app/services/backup_service.dart';
 import 'package:elara_app/services/climate_service.dart';
