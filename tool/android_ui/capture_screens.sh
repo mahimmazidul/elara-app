@@ -800,6 +800,19 @@ if goto_tab "Today" 0; then
 fi
 if [ "$found" = 1 ]; then
   dump_ui || true
+  # The kitchen list is below the fold on a phone - the hero, the ways row and
+  # the "More for you" card come first - so this scrolls until the header is in
+  # the tree rather than hoping the first screen holds everything. It used to sit
+  # at the top of a page short enough to contain it; the page grew and the
+  # capture quietly stopped happening, which is why the whole set has been
+  # reported incomplete.
+  if ! shows "From the kitchen"; then
+    for _ in 1 2 3 4 5 6; do
+      scroll_down || break
+      dump_ui || true
+      shows "From the kitchen" && break
+    done
+  fi
   if shows "From the kitchen"; then
     shoot "17-phase-guide"
     check_app_health "the phase guide"
