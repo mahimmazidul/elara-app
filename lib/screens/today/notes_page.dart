@@ -61,7 +61,10 @@ class NotesPage extends StatelessWidget {
                         children: [
                           Text(
                             'Symptom history',
-                            style: type.bodyStrong(tokens.textPrimary, size: 15),
+                            style: type.bodyStrong(
+                              tokens.textPrimary,
+                              size: 15,
+                            ),
                           ),
                           const SizedBox(height: 2),
                           Text(
@@ -104,7 +107,10 @@ class NotesPage extends StatelessWidget {
                         children: [
                           Text(
                             'Care reminders',
-                            style: type.bodyStrong(tokens.textPrimary, size: 15),
+                            style: type.bodyStrong(
+                              tokens.textPrimary,
+                              size: 15,
+                            ),
                           ),
                           const SizedBox(height: 2),
                           Text(

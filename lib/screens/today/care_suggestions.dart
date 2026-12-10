@@ -215,11 +215,15 @@ class _CareCardContent extends StatelessWidget {
           style: type.subtitle(tokens.textPrimary, size: 16),
         ),
         const SizedBox(height: ElaraSpacing.xs),
+        // No clamp.
+        //
+        // This list needed one when the column was three suggestions deep on a
+        // phone; the row scrolls sideways now, and a card that is its own
+        // screenful can afford the whole sentence. Every screenshot of a
+        // paused or contraception-mode Today was ending its bodies in "…".
         Text(
           suggestion.body,
           style: type.caption(tokens.textSecondaryStrong, size: 13.5),
-          maxLines: 3,
-          overflow: TextOverflow.ellipsis,
         ),
         const SizedBox(height: ElaraSpacing.sm),
         BasisLine(basis: suggestion.basis, phaseKey: phaseKey),

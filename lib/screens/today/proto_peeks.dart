@@ -62,7 +62,8 @@ class ProtoPeeks extends StatelessWidget {
                     ),
                   ],
                 ),
-                onTap: () => Navigator.of(context).push(NotesPage.route(context)),
+                onTap: () =>
+                    Navigator.of(context).push(NotesPage.route(context)),
               ),
             ),
             const SizedBox(width: ElaraSpacing.sm),
@@ -78,24 +79,24 @@ class ProtoPeeks extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.baseline,
                         textBaseline: TextBaseline.alphabetic,
                         children: [
-                        Text(
-                          env.heatIndex.toStringAsFixed(0),
-                          style: context.type.displayNumber(
-                            tokens.textPrimary,
-                            size: 44,
+                          Text(
+                            env.heatIndex.toStringAsFixed(0),
+                            style: context.type.displayNumber(
+                              tokens.textPrimary,
+                              size: 44,
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 2),
-                        Text(
-                          '°',
-                          style: context.type.displayNumber(
-                            tokens.textPrimary,
-                            size: 26,
+                          const SizedBox(width: 2),
+                          Text(
+                            '°',
+                            style: context.type.displayNumber(
+                              tokens.textPrimary,
+                              size: 26,
+                            ),
                           ),
-                        ),
-                      ],
-                        ),
+                        ],
                       ),
+                    ),
                     const SizedBox(height: ElaraSpacing.xs),
                     Text(
                       '${env.isFallback ? 'Seasonal heat index' : 'Heat index'} '
@@ -104,7 +105,8 @@ class ProtoPeeks extends StatelessWidget {
                     ),
                   ],
                 ),
-                onTap: () => Navigator.of(context).push(WeatherPage.route(context)),
+                onTap: () =>
+                    Navigator.of(context).push(WeatherPage.route(context)),
               ),
             ),
             const SizedBox(width: ElaraSpacing.sm),

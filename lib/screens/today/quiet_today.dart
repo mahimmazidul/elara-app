@@ -11,10 +11,10 @@ import '../../theme/elara_theme.dart';
 import '../../widgets/icons.dart';
 import '../../widgets/primitives.dart';
 import '../care/partner_guide_screen.dart';
-import 'care_suggestions.dart';
 import 'climate_strip.dart';
 import 'day_notes.dart';
 import 'lunar_strip.dart';
+import 'proto_ways.dart';
 
 class QuietToday extends StatelessWidget {
   const QuietToday({super.key});
@@ -86,27 +86,28 @@ class QuietToday extends StatelessWidget {
                   reason: settings.pauseReason,
                   since: settings.pauseSince,
                 ),
-                const SizedBox(height: ElaraSpacing.section),
+                const SizedBox(height: 28),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    ElaraSection(
-                      // The prototype's section header is "Ways to help"; only
-                      // the expanded sheet says "Ways to help today".
-                      title: 'Ways to help',
-                      children: [
-                        CareSuggestions(
-                          suggestions: suggestions,
-                          phaseKey: 'unknown',
-                        ),
-                        const SizedBox(height: ElaraSpacing.lg),
-                        Text(
-                          'These come from what she\u2019s told you, what she\u2019s reported, '
-                          'and the weather. Where a phase would normally decide what to '
-                          'say, the app skips that part here.',
-                          style: type.caption(tokens.textSecondaryStrong),
-                        ),
-                      ],
+                    // The same card row as the normal page, not the old list.
+                    //
+                    // This branch - a paused, pregnant or contraception mode,
+                    // which is what the app is in most of the time - was still
+                    // drawing the stacked `CareSuggestions` list: one card per
+                    // suggestion, full width, with `maxLines: 3` and an
+                    // ellipsis on every body. The screenshots of a quiet Today
+                    // are full of "…" because of it. Every note about the row
+                    // (one swipe, one card, nothing truncated) applies here
+                    // exactly as much; the phase-specific blocks are the only
+                    // thing this page should be without.
+                    ProtoWays(
+                      suggestions: suggestions,
+                      phaseKey: 'unknown',
+                      general: const [],
+                      onOpenPhaseGuide: () => Navigator.of(
+                        context,
+                      ).push(PartnerGuideScreen.route(context)),
                     ),
                     const SizedBox(height: ElaraSpacing.xs),
                     TextButton.icon(

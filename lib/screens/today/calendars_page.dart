@@ -103,15 +103,9 @@ class _Entry extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                label,
-                style: type.bodyStrong(tokens.textPrimary, size: 14),
-              ),
+              Text(label, style: type.bodyStrong(tokens.textPrimary, size: 14)),
               const SizedBox(height: 2),
-              Text(
-                body,
-                style: type.caption(tokens.textSecondaryStrong),
-              ),
+              Text(body, style: type.caption(tokens.textSecondaryStrong)),
             ],
           ),
         ),

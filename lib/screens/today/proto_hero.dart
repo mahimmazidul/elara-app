@@ -66,249 +66,248 @@ class ProtoHero extends StatelessWidget {
       child: ClipRRect(
         borderRadius: radius,
         child: Stack(
-        children: [
-          // The prototype's HERO_BG: a lit radial highlight at the top fading
-          // into a deep linear gradient, painted as one lacquered surface.
-          Positioned.fill(
-            child: CustomPaint(
-              painter: HeroBackgroundPainter(base: tokens.heroFill(phaseKey)),
-            ),
-          ),
-          // The dyed-paper grain overlay.
-          Positioned.fill(
-            child: IgnorePointer(
-              child: ElaraGrain(
-                color: tokens.onHero,
-                opacity: 0.5,
-              ),
-            ),
-          ),
-          // The oversized pair of rings: the moon's orbit, cropped.
-          Positioned(
-            right: -80,
-            top: -110,
-            child: IgnorePointer(
+          children: [
+            // The prototype's HERO_BG: a lit radial highlight at the top fading
+            // into a deep linear gradient, painted as one lacquered surface.
+            Positioned.fill(
               child: CustomPaint(
-                size: const Size(280, 280),
-                painter: _OrbitRings(
-                  color: tokens.onHero.withValues(alpha: 0.1),
+                painter: HeroBackgroundPainter(base: tokens.heroFill(phaseKey)),
+              ),
+            ),
+            // The dyed-paper grain overlay.
+            Positioned.fill(
+              child: IgnorePointer(
+                child: ElaraGrain(color: tokens.onHero, opacity: 0.5),
+              ),
+            ),
+            // The oversized pair of rings: the moon's orbit, cropped.
+            Positioned(
+              right: -80,
+              top: -110,
+              child: IgnorePointer(
+                child: CustomPaint(
+                  size: const Size(280, 280),
+                  painter: _OrbitRings(
+                    color: tokens.onHero.withValues(alpha: 0.1),
+                  ),
                 ),
               ),
             ),
-          ),
-          // The prototype is a phone layout only: there is no wide-screen
-          // reference, and on a tablet the single centred column turned the
-          // hero into a tall phone card with the day count broken across two
-          // lines. Past the rail breakpoint the dial moves to the left and the
-          // text to the right, which is how the same information fits a wide
-          // panel instead of being stretched down it.
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final wide = constraints.maxWidth >= 640;
-              final dial = Center(
-                child: PhaseDial(
-                  label: phaseLabel,
-                  phaseKey: phaseKey,
-                  cycleDay: cycleDay,
-                  cycleLength: fc.cycleLength,
-                  fill: tokens.onHero,
-                  onHero: true,
-                ),
-              );
-
-              final header = Row(
-                children: [
-                  Flexible(
-                    child: ElaraOverline(
-                      'Estimated phase',
-                      color: tokens.onHero.withValues(alpha: 0.8),
-                    ),
+            // The prototype is a phone layout only: there is no wide-screen
+            // reference, and on a tablet the single centred column turned the
+            // hero into a tall phone card with the day count broken across two
+            // lines. Past the rail breakpoint the dial moves to the left and the
+            // text to the right, which is how the same information fits a wide
+            // panel instead of being stretched down it.
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final wide = constraints.maxWidth >= 640;
+                final dial = Center(
+                  child: PhaseDial(
+                    label: phaseLabel,
+                    phaseKey: phaseKey,
+                    cycleDay: cycleDay,
+                    cycleLength: fc.cycleLength,
+                    fill: tokens.onHero,
+                    onHero: true,
                   ),
-                  const Spacer(),
-                  if (onInfo != null) _HeroInfoButton(onTap: onInfo!),
-                ],
-              );
+                );
 
-              // Dial, phase name, day-of-cycle and the partner line.
-              final centre = Column(
-                crossAxisAlignment: wide
-                    ? CrossAxisAlignment.start
-                    : CrossAxisAlignment.center,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (!wide) const SizedBox(height: ElaraSpacing.xs),
-                  if (wide)
-                    Row(
-                      children: [
-                        dial,
-                        const SizedBox(width: ElaraSpacing.xl),
-                        Flexible(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              // No phase name here: `PhaseDial` already draws
-                              // the label and "Day 10 of 29" inside the dial,
-                              // so a second copy below it was the same two
-                              // lines twice — which is what "Ovulatory / Day
-                              // 10 of 29" appearing twice in every phase shot
-                              // was.
-                              if (pg != null) ...[
-                                const SizedBox(height: ElaraSpacing.sm),
-                                _partnerLine(type, tokens, pg.aka),
+                final header = Row(
+                  children: [
+                    Flexible(
+                      child: ElaraOverline(
+                        'Estimated phase',
+                        color: tokens.onHero.withValues(alpha: 0.8),
+                      ),
+                    ),
+                    const Spacer(),
+                    if (onInfo != null) _HeroInfoButton(onTap: onInfo!),
+                  ],
+                );
+
+                // Dial, phase name, day-of-cycle and the partner line.
+                final centre = Column(
+                  crossAxisAlignment: wide
+                      ? CrossAxisAlignment.start
+                      : CrossAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (!wide) const SizedBox(height: ElaraSpacing.xs),
+                    if (wide)
+                      Row(
+                        children: [
+                          dial,
+                          const SizedBox(width: ElaraSpacing.xl),
+                          Flexible(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                // No phase name here: `PhaseDial` already draws
+                                // the label and "Day 10 of 29" inside the dial,
+                                // so a second copy below it was the same two
+                                // lines twice — which is what "Ovulatory / Day
+                                // 10 of 29" appearing twice in every phase shot
+                                // was.
+                                if (pg != null) ...[
+                                  const SizedBox(height: ElaraSpacing.sm),
+                                  _partnerLine(type, tokens, pg.aka),
+                                ],
                               ],
-                            ],
+                            ),
+                          ),
+                        ],
+                      )
+                    else ...[
+                      dial,
+                      // The dial carries the phase name and day count; only the
+                      // partner line belongs underneath it.
+                      if (pg != null) ...[
+                        const SizedBox(height: ElaraSpacing.sm),
+                        Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 320),
+                            child: _partnerLine(type, tokens, pg.aka),
                           ),
                         ),
                       ],
-                    )
-                  else ...[
-                    dial,
-                    // The dial carries the phase name and day count; only the
-                    // partner line belongs underneath it.
-                    if (pg != null) ...[
-                      const SizedBox(height: ElaraSpacing.sm),
-                      Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 320),
-                          child: _partnerLine(type, tokens, pg.aka),
-                        ),
-                      ),
                     ],
                   ],
-                ],
-              );
+                );
 
-              final footer = Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: double.infinity,
-                    height: 1,
-                    color: tokens.onHero.withValues(alpha: 0.2),
-                  ),
-                  const SizedBox(height: ElaraSpacing.md),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            ElaraOverline(
-                              late ? 'Period is' : 'Next period in',
-                              color: tokens.onHero.withValues(alpha: 0.75),
-                            ),
-                            const SizedBox(height: 2),
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.baseline,
-                              textBaseline: TextBaseline.alphabetic,
-                              children: [
-                                Flexible(
-                                  flex: 3,
-                                  child: ElaraCountUp(
-                                    value: fc.daysUntilNextPeriod
-                                        .abs()
-                                        .toDouble(),
-                                    builder: (context, value) => Text(
-                                      value.round().toString(),
-                                      maxLines: 1,
-                                      softWrap: false,
-                                      style: type.displayNumber(
-                                        tokens.onHero,
-                                        size: 58,
+                final footer = Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: double.infinity,
+                      height: 1,
+                      color: tokens.onHero.withValues(alpha: 0.2),
+                    ),
+                    const SizedBox(height: ElaraSpacing.md),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              ElaraOverline(
+                                late ? 'Period is' : 'Next period in',
+                                color: tokens.onHero.withValues(alpha: 0.75),
+                              ),
+                              const SizedBox(height: 2),
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.baseline,
+                                textBaseline: TextBaseline.alphabetic,
+                                children: [
+                                  Flexible(
+                                    flex: 3,
+                                    child: ElaraCountUp(
+                                      value: fc.daysUntilNextPeriod
+                                          .abs()
+                                          .toDouble(),
+                                      builder: (context, value) => Text(
+                                        value.round().toString(),
+                                        maxLines: 1,
+                                        softWrap: false,
+                                        style: type.displayNumber(
+                                          tokens.onHero,
+                                          size: 58,
+                                        ),
                                       ),
                                     ),
                                   ),
-                                ),
-                                const SizedBox(width: ElaraSpacing.xs),
-                                Flexible(
-                                  flex: 2,
-                                  child: Text(
-                                    late
-                                        ? (fc.daysUntilNextPeriod.abs() == 1
-                                              ? 'day late'
-                                              : 'days late')
-                                        : (fc.daysUntilNextPeriod == 1
-                                              ? 'day'
-                                              : 'days'),
-                                    softWrap: true,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: type.label(
-                                      tokens.onHero.withValues(alpha: 0.9),
-                                      size: 17,
+                                  const SizedBox(width: ElaraSpacing.xs),
+                                  Flexible(
+                                    flex: 2,
+                                    child: Text(
+                                      late
+                                          ? (fc.daysUntilNextPeriod.abs() == 1
+                                                ? 'day late'
+                                                : 'days late')
+                                          : (fc.daysUntilNextPeriod == 1
+                                                ? 'day'
+                                                : 'days'),
+                                      softWrap: true,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: type.label(
+                                        tokens.onHero.withValues(alpha: 0.9),
+                                        size: 17,
+                                      ),
                                     ),
                                   ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.only(bottom: 2),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                'Estimated',
-                                style: type.caption(
-                                  tokens.onHero.withValues(alpha: 0.8),
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                '${formatDayMonthShort(fc.nextPeriodDate)} '
-                                '± ${fc.windowDays} '
-                                '${fc.windowDays == 1 ? 'day' : 'days'}',
-                                softWrap: false,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: type.number(
-                                  tokens.onHero,
-                                  size: 16,
-                                  weight: FontWeight.w600,
-                                ),
+                                ],
                               ),
                             ],
                           ),
                         ),
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.only(bottom: 2),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  'Estimated',
+                                  style: type.caption(
+                                    tokens.onHero.withValues(alpha: 0.8),
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  '${formatDayMonthShort(fc.nextPeriodDate)} '
+                                  '± ${fc.windowDays} '
+                                  '${fc.windowDays == 1 ? 'day' : 'days'}',
+                                  // Allowed to wrap: "30 Dec ± 2 days" is
+                                  // short, but at 2x text on a 320dp phone the
+                                  // one-line version was clipped rather than
+                                  // shrunk, and this is the estimate itself.
+                                  softWrap: true,
+                                  style: type.number(
+                                    tokens.onHero,
+                                    size: 16,
+                                    weight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (note != null) ...[
+                      const SizedBox(height: ElaraSpacing.md),
+                      Text(
+                        note,
+                        style: type.caption(
+                          tokens.onHero.withValues(alpha: 0.75),
+                        ),
                       ),
                     ],
-                  ),
-                  if (note != null) ...[
-                    const SizedBox(height: ElaraSpacing.md),
-                    Text(
-                      note,
-                      style: type.caption(
-                        tokens.onHero.withValues(alpha: 0.75),
-                      ),
-                    ),
                   ],
-                ],
-              );
+                );
 
-              return Padding(
-                padding: const EdgeInsets.fromLTRB(24, 20, 24, 28),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    header,
-                    if (wide) const SizedBox(height: ElaraSpacing.md),
-                    centre,
-                    const SizedBox(height: ElaraSpacing.lg),
-                    footer,
-                  ],
-                ),
-              );
-            },
-          ),
-        ],
+                return Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 20, 24, 28),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      header,
+                      if (wide) const SizedBox(height: ElaraSpacing.md),
+                      centre,
+                      const SizedBox(height: ElaraSpacing.lg),
+                      footer,
+                    ],
+                  ),
+                );
+              },
+            ),
+          ],
         ),
       ),
     );
@@ -318,8 +317,9 @@ class ProtoHero extends StatelessWidget {
     return Text(
       aka,
       textAlign: TextAlign.center,
-      maxLines: 2,
-      overflow: TextOverflow.ellipsis,
+      // No clamp. This is the one line on the hero that is about *her*, and it
+      // was cut mid-sentence with an ellipsis - "pain and pace vary from day to
+      // day, so let her set the rhy…" - on every phone render.
       style: type
           .display(tokens.onHero.withValues(alpha: 0.9), size: 17)
           .copyWith(fontStyle: FontStyle.italic, height: 1.3),

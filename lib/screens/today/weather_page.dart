@@ -136,7 +136,10 @@ class WeatherPage extends StatelessWidget {
                         children: [
                           Text(
                             'Location',
-                            style: type.bodyStrong(tokens.textPrimary, size: 15),
+                            style: type.bodyStrong(
+                              tokens.textPrimary,
+                              size: 15,
+                            ),
                           ),
                           const SizedBox(height: 2),
                           Text(

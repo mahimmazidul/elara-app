@@ -66,10 +66,7 @@ class _Pair extends StatelessWidget {
     final type = context.type;
     return Row(
       children: [
-        Text(
-          label,
-          style: type.caption(tokens.textSecondaryStrong, size: 12),
-        ),
+        Text(label, style: type.caption(tokens.textSecondaryStrong, size: 12)),
         const SizedBox(width: ElaraSpacing.xs),
         Expanded(
           child: Text(value, style: type.label(tokens.textPrimary, size: 12)),

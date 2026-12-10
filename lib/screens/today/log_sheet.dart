@@ -38,9 +38,7 @@ class _LogSheet extends StatelessWidget {
           // theme colours, so in dark mode the result was near-white text on
           // white paper - the "why is this like this in darkmode" report.
           color: tokens.bgCard,
-          borderRadius: BorderRadius.vertical(
-            top: Radius.circular(34),
-          ),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(34)),
         ),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(
@@ -53,10 +51,7 @@ class _LogSheet extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Log',
-                style: type.displayHeading(tokens.textPrimary),
-              ),
+              Text('Log', style: type.displayHeading(tokens.textPrimary)),
               const SizedBox(height: ElaraSpacing.xxs),
               Text(
                 'What would you like to write down?',
