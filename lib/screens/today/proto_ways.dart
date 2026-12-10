@@ -132,9 +132,20 @@ void snapCardsToNearest(ScrollController controller, ScrollMetrics metrics) {
 class CardSnapPhysics extends ScrollPhysics {
   const CardSnapPhysics({
     super.parent,
+    this.pitch = 0,
     this.ratio = kWaysCardRatio,
     this.gap = kWaysCardGap,
   });
+
+  /// The pitch the row was actually laid out with, handed in by the builder.
+  ///
+  /// Without it this class had to work the card out from
+  /// `position.viewportDimension`, which is not the width the cards were sized
+  /// from - the row sits in a container two bleeds wider than the reading
+  /// column. At 2x text scale the difference was enough that one fling moved a
+  /// third of a card. When it is 0 (a row that has not been built yet) the old
+  /// arithmetic is still the best available answer.
+  final double pitch;
 
   /// How much of the viewport one card takes.
   final double ratio;
@@ -143,8 +154,12 @@ class CardSnapPhysics extends ScrollPhysics {
   final double gap;
 
   @override
-  CardSnapPhysics applyTo(ScrollPhysics? ancestor) =>
-      CardSnapPhysics(parent: buildParent(ancestor), ratio: ratio, gap: gap);
+  CardSnapPhysics applyTo(ScrollPhysics? ancestor) => CardSnapPhysics(
+    parent: buildParent(ancestor),
+    pitch: pitch,
+    ratio: ratio,
+    gap: gap,
+  );
 
   /// Pixels per second that mean "she meant to move a card" rather than "she
   /// nudged it". Above this the row advances a whole card; below it, the row
@@ -165,10 +180,11 @@ class CardSnapPhysics extends ScrollPhysics {
     // It used to be `viewport * ratio + gap` here and `fullWidth * ratio` in the
     // builder, and the two disagreed by the shadow allowance - so every snap
     // landed 8dp short of the card edge it was aiming for.
-    final step =
-        waysCardPitch(position.viewportDimension) *
-            (ratio == kWaysCardRatio ? 1 : ratio / kWaysCardRatio) +
-        (gap - kWaysCardGap);
+    final step = pitch > 0
+        ? pitch
+        : waysCardPitch(position.viewportDimension) *
+                  (ratio == kWaysCardRatio ? 1 : ratio / kWaysCardRatio) +
+              (gap - kWaysCardGap);
     if (step <= 0) return super.createBallisticSimulation(position, velocity);
 
     final page = position.pixels / step;
@@ -232,34 +248,6 @@ class _ProtoWaysState extends State<ProtoWays> {
       widget.suggestions.length - 1,
     );
     if (next != _index) setState(() => _index = next);
-  }
-
-  /// Moves the row to the nearest card edge when the finger lets go.
-  ///
-  /// The pitch is `[_pitch]`, the card as it was actually laid out plus the
-  /// gap, recorded by the builder. The row therefore comes to rest on an exact
-  /// multiple of its own card, whichever card that is. [waysCardPitch] is only
-  /// the fallback, for a settle that somehow runs before the first build.
-  ///
-  /// A `PageView` would do this for free, which is why every carousel sample
-  /// uses one; it cannot be used here because it needs a fixed height and these
-  /// cards answer their own, and a fixed height left dead space on a one-line
-  /// body. This is the same behaviour in the one place the row can afford it.
-  void _settle() {
-    if (!_controller.hasClients) return;
-    final position = _controller.position;
-    final pitch = _pitch > 0
-        ? _pitch
-        : waysCardPitch(position.viewportDimension);
-    if (pitch <= 0) return;
-    final target = (((position.pixels / pitch).round() * pitch).toDouble())
-        .clamp(position.minScrollExtent, position.maxScrollExtent);
-    if ((position.pixels - target).abs() < 0.5) return;
-    _controller.animateTo(
-      target,
-      duration: kWaysSnapDuration,
-      curve: Curves.easeOutCubic,
-    );
   }
 
   @override
@@ -377,62 +365,46 @@ class _ProtoWaysState extends State<ProtoWays> {
                 // `ListView`, because `IntrinsicHeight` cannot wrap a
                 // `LayoutBuilder` and a viewport cannot report an intrinsic
                 // size; a Row can, and five cards is nothing to lay out.
-                // The row is an ordinary scroll view, and the snapping is done
-                // on scroll *end* by moving the controller to an exact multiple
-                // of the card pitch.
+                // The row is a plain scroll view with a snapping physics - see
+                // [CardSnapPhysics], which lands on an exact multiple of the
+                // card pitch. A `PageView` is the textbook answer and is what
+                // the framework's own carousels use, but it needs a fixed
+                // height and these cards answer their own; a fixed height is
+                // what left dead space on a one-line body.
                 //
-                // A `PageView` would be the textbook answer and is what every
-                // carousel sample uses - but it needs a fixed height, and these
-                // cards size themselves (`IntrinsicHeight`, because a computed
-                // height left dead space on a one-line body and drifted every
-                // time the card changed). So the standard pattern is used with
-                // the half that applies: one pitch, computed once, and a
-                // controller that can only come to rest on a multiple of it.
-                //
-                // Where the previous version went wrong is that the snap step
-                // and the *layout* step were two different numbers. The row
-                // moved a whole step, the cards were drawn on a pitch 8dp
-                // wider, and the error accumulated: the first swipe looked
-                // right, the second one landed with the next card half behind
-                // the edge. Both now come from [waysCardPitch].
+                // The bug behind "the second swipe blocks some of it" was that
+                // the snap step and the layout step were two different numbers,
+                // and the snap's was derived from the viewport rather than from
+                // the card. Both come from one `_pitch` now.
                 child: IntrinsicHeight(
-                  child: NotificationListener<ScrollEndNotification>(
-                    onNotification: (notification) {
-                      _settle();
-                      return false;
-                    },
-                    child: SingleChildScrollView(
-                      key: waysRowKey,
-                      controller: _controller,
-                      scrollDirection: Axis.horizontal,
-                      // No snapping physics: the settle is `_settle`, which
-                      // works in the same numbers the layout does. Two snapping
-                      // mechanisms on one row fight each other and produce
-                      // exactly the "stops between cards" report.
-                      physics: const ClampingScrollPhysics(),
-                      padding: EdgeInsets.only(
-                        left: bleed,
-                        right: bleed + kWaysCardGap,
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          for (final suggestion in widget.suggestions)
-                            Padding(
-                              padding: const EdgeInsets.only(
-                                right: kWaysCardGap,
-                              ),
-                              child: SizedBox(
-                                width: cardWidth,
-                                child: _WayCard(
-                                  suggestion: suggestion,
-                                  phaseKey: widget.phaseKey,
-                                  onTap: () => _openSheet(context),
-                                ),
+                  child: SingleChildScrollView(
+                    key: waysRowKey,
+                    controller: _controller,
+                    scrollDirection: Axis.horizontal,
+                    // The physics owns the settle - see [CardSnapPhysics]. It
+                    // is fed the pitch the builder laid the cards out with, so
+                    // "one swipe, one whole card" is exact rather than close.
+                    physics: CardSnapPhysics(pitch: _pitch),
+                    padding: EdgeInsets.only(
+                      left: bleed,
+                      right: bleed + kWaysCardGap,
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final suggestion in widget.suggestions)
+                          Padding(
+                            padding: const EdgeInsets.only(right: kWaysCardGap),
+                            child: SizedBox(
+                              width: cardWidth,
+                              child: _WayCard(
+                                suggestion: suggestion,
+                                phaseKey: widget.phaseKey,
+                                onTap: () => _openSheet(context),
                               ),
                             ),
-                        ],
-                      ),
+                          ),
+                      ],
                     ),
                   ),
                 ),
