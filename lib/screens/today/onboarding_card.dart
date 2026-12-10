@@ -56,12 +56,6 @@ class _OnboardingCardState extends State<OnboardingCard> {
     super.dispose();
   }
 
-  ElaraTokens get _light => ElaraTokens(
-    palette: ElaraPalette.light,
-    typography: context.type,
-    isDark: false,
-  );
-
   void _shiftMonth(int delta) {
     final latest = dateOnly(DateTime.now());
     final next = DateTime(_month.year, _month.month + delta);

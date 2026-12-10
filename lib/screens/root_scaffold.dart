@@ -396,7 +396,7 @@ class _ElaraNavBarState extends State<ElaraNavBar> {
               // skips the per-frame backdrop pass entirely.
               child: Container(
                 key: ElaraNavBar.cardKey,
-                constraints: const BoxConstraints(minHeight: barHeight),
+                constraints: BoxConstraints(minHeight: barHeight),
                 decoration: BoxDecoration(
                   color: tokens.bgCard.withValues(alpha: 0.9),
                   borderRadius: BorderRadius.circular(38),
