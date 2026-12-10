@@ -308,10 +308,14 @@ class _ElaraDateSheetState extends State<ElaraDateSheet> {
                         ],
                       ),
                     ),
-                    IconButton(
-                      icon: Icon(ElaraIcons.close),
-                      color: paper.textSecondaryStrong,
-                      onPressed: () => Navigator.of(context).pop(),
+                    GestureDetector(
+                      onTapDown: (_) => Navigator.of(context).pop(),
+                      onTap: () => Navigator.of(context).pop(),
+                      behavior: HitTestBehavior.opaque,
+                      child: Icon(
+                        ElaraIcons.close,
+                        color: paper.textSecondaryStrong,
+                      ),
                     ),
                   ],
                 ),
@@ -473,10 +477,24 @@ class _ElaraDateSheetState extends State<ElaraDateSheet> {
                   ElaraSpacing.lg,
                   ElaraSpacing.xl,
                 ),
-                child: ProtoButton(
-                  full: true,
-                  onPressed: () => Navigator.of(context).pop(_picked),
-                  child: Text('Use ${_formatShort(_picked)}'),
+                child: GestureDetector(
+                  // onTapDown, not onTap: the sheet sits inside a
+                  // DraggableScrollableSheet, and on a real phone the
+                  // finger's micro-movement on a tap can let the drag
+                  // gesture win the race — onTap never fires, the sheet
+                  // is dismissed by drag with null, and the chosen date
+                  // (including one typed into the input above) is lost.
+                  // Reporting on pointer-down captures the value before
+                  // the drag can dismiss the sheet, so `picked ?? tapped`
+                  // in the caller still resolves to the date the user
+                  // confirmed.
+                  onTapDown: (_) => widget.onPick?.call(_picked),
+                  onTap: () => Navigator.of(context).pop(_picked),
+                  behavior: HitTestBehavior.opaque,
+                  child: ProtoButton(
+                    full: true,
+                    child: Text('Use ${_formatShort(_picked)}'),
+                  ),
                 ),
               ),
             ],
