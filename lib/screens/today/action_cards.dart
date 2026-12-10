@@ -5,6 +5,7 @@ import '../../theme/elara_theme.dart';
 import '../../widgets/food_chip_row.dart';
 import '../../widgets/icons.dart';
 import '../../widgets/primitives.dart';
+import 'care_suggestions.dart';
 
 class ActionCards extends StatelessWidget {
   const ActionCards({
