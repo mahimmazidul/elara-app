@@ -786,16 +786,21 @@ echo "::group::Phase guide"
 # The phase guide is rendered inline on Today below the hero estimate, so
 # Today itself is the capture: the active phase card shows with nothing to
 # open and nothing to back out of.
+#
+# The hero's "How sure is this estimate?" and the "From the kitchen" section
+# header are the stable texts that confirm the phase guide rendered. The
+# earlier "ESTIMATED FOR TODAY" and "From the kitchen, if she wants" strings
+# no longer exist in the app.
 found=0
 if goto_tab "Today" 0; then
   dump_ui || true
-  if shows "ESTIMATED FOR TODAY"; then
+  if shows "How sure is this estimate?"; then
     found=1
   fi
 fi
 if [ "$found" = 1 ]; then
   dump_ui || true
-  if shows "From the kitchen, if she wants"; then
+  if shows "From the kitchen"; then
     shoot "17-phase-guide"
     check_app_health "the phase guide"
   else
