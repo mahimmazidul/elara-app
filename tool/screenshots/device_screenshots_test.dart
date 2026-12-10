@@ -739,6 +739,50 @@ void main() {
     await capture(tester, 'today-avoid-foods');
   });
 
+  /// "Ways to avoid", centred, with its second card peeking - the row the user
+  /// says is correct, shot the way they see it.
+  ///
+  /// The previous capture scrolled by eye and left the row half under the
+  /// floating bar, which is a bad portrait of a row that works. This one finds
+  /// the section by its heading and scrolls exactly far enough to put it in
+  /// the middle of the clear area above the bar, measured rather than guessed.
+  testWidgets('screenshots Ways to avoid, framed', (tester) async {
+    addTearDown(tester.view.reset);
+    setViewport(tester, _logicalSize);
+
+    await tester.runAsync(seed);
+    final graph = await buildGraph(tester);
+    await pumpApp(tester, graph);
+
+    final heading = find.text('Ways to avoid');
+    await tester.scrollUntilVisible(
+      heading,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await settle(tester);
+
+    // Put the heading a third of the way down the clear area. The nav bar and
+    // its gesture inset come off the bottom before the maths, so the bar can
+    // never end up over the row it is meant to show.
+    // The bar's own height plus the system inset under it, read from the tree
+    // so it matches whatever the layout actually reserved.
+    final navBar = tester.getRect(find.byType(ElaraNavBar));
+    final barInset = _logicalSize.height - navBar.top;
+    final clearHeight = _logicalSize.height - barInset;
+    final target = clearHeight / 3;
+    final current = tester.getRect(heading).top;
+    final delta = current - target;
+    await tester.dragFrom(
+      Offset(_logicalSize.width / 2, _logicalSize.height * 0.55),
+      Offset(0, delta),
+    );
+    await settle(tester);
+    await tester.pump(const Duration(seconds: 1));
+    await settle(tester);
+    await capture(tester, 'today-avoid-framed');
+  });
+
   testWidgets('screenshots the card rows after a swipe', (tester) async {
     addTearDown(tester.view.reset);
     setViewport(tester, _logicalSize);
