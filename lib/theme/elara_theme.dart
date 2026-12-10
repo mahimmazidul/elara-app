@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
+import 'elara_layout.dart';
 import 'package:flutter/services.dart';
 
 class ElaraPalette {
@@ -245,9 +246,8 @@ class ElaraPalette {
   // rounding error: it puts every mix out of gamut, and the clamp then
   // collapses tints to black or blows them out.
   // See test/theme/oklab_test.dart for the round-trip and direction asserts.
-  static double _srgbToLinear(double c) => c <= 0.04045
-      ? c / 12.92
-      : math.pow((c + 0.055) / 1.055, 2.4).toDouble();
+  static double _srgbToLinear(double c) =>
+      c <= 0.04045 ? c / 12.92 : math.pow((c + 0.055) / 1.055, 2.4).toDouble();
 
   static double _linearToSrgb(double c) {
     final v = c <= 0.0031308 ? c * 12.92 : 1.055 * math.pow(c, 1 / 2.4) - 0.055;
@@ -325,25 +325,24 @@ class ElaraSpacing {
     double bottom = xxl,
     bool underStatusBar = true,
   }) {
+    final layout = ElaraLayout.of(context);
     final media = MediaQuery.of(context);
 
     final statusBar = underStatusBar ? media.padding.top : 0.0;
 
-    final barHeight = media.size.width >= 720
-        ? 0.0
-        : navigationBarHeight + media.padding.bottom;
-    final available = media.size.width;
+    // No bar reserved beside the rail: on a wide window the navigation is a
+    // side rail, so there is nothing floating over the bottom of the page.
+    final barHeight = layout.isCompact
+        ? layout.navBarHeight + media.padding.bottom
+        : 0.0;
 
-    // The prototype's page padding is `px-6` on a 390pt-wide phone, which is
-    // 6.15% of the width. A flat 24 is the same on a 390 phone but a smaller
-    // fraction of a 412 one, so text ran edge to edge on the wider screens
-    // and the layout read as too tight and too large at once. Scaling the
-    // gutter keeps the proportion the redesign was drawn at, capped so a
-    // tablet beside the rail does not end up with a fat margin.
-    final proportional = (available * 0.0615).clamp(20.0, 28.0);
-    final gutter = available > readableWidth
-        ? (available - readableWidth) / 2
-        : proportional.toDouble();
+    // The gutter, and the centring of the reading column, both come from
+    // [ElaraLayout] now. This used to recompute a proportion here with its own
+    // clamp and its own 560, so the row bleeds and the page padding could - and
+    // did - disagree about where the page edge was.
+    final gutter = media.size.width > ElaraLayout.readableWidth
+        ? (media.size.width - ElaraLayout.readableWidth) / 2
+        : layout.gutter;
     return EdgeInsets.fromLTRB(
       gutter,
       statusBar + top,
@@ -351,7 +350,6 @@ class ElaraSpacing {
       bottom + barHeight,
     );
   }
-
 }
 
 class ElaraRadii {

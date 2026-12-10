@@ -15,6 +15,8 @@ import '../../providers/settings_provider.dart';
 import '../../providers/symptoms_provider.dart';
 import '../../services/care_recommender.dart';
 import '../care/partner_guide_screen.dart';
+import '../care/partner_topics_screen.dart';
+import '../../data/partner_topics.dart';
 import '../../theme/elara_motion.dart';
 import '../../theme/elara_theme.dart';
 import '../../utils/date_format.dart';
@@ -22,6 +24,7 @@ import '../../utils/history_quality.dart';
 import '../../utils/phase_timeline.dart';
 import '../../widgets/icons.dart';
 import '../../widgets/primitives.dart';
+import '../../widgets/elara_screen.dart';
 import 'onboarding_card.dart';
 import 'proto_hero.dart';
 import 'proto_peeks.dart';
@@ -207,11 +210,36 @@ class _NeedsMoreHistory extends StatelessWidget {
   }
 }
 
-class _TodayContent extends StatelessWidget {
+class _TodayContent extends StatefulWidget {
   const _TodayContent({required this.result});
   final ElaraResult result;
+
+  @override
+  State<_TodayContent> createState() => _TodayContentState();
+}
+
+class _TodayContentState extends State<_TodayContent> {
+  /// The same 34 -> 78 ramp [ElaraScreen] uses, so "Today" behaves exactly like
+  /// "Settings" and the other tabs: the large title scrolls away and the small
+  /// one fades in over the strip that the status scrim already fades out over.
+  /// One ramp, one bar, no second convention.
+  final _controller = ScrollController();
+
+  double _barOpacity(double offset) {
+    if (offset <= 34) return 0;
+    if (offset >= 78) return 1;
+    return (offset - 34) / (78 - 34);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final result = widget.result;
     final tokens = context.elara;
     final type = context.type;
     final now = DateTime.now();
@@ -249,7 +277,7 @@ class _TodayContent extends StatelessWidget {
     );
 
     final general = recommender.generalFor(phaseKey);
-    return RefreshIndicator(
+    final page = RefreshIndicator(
       color: tokens.accent,
       backgroundColor: tokens.bgCard,
       onRefresh: () async {
@@ -259,6 +287,7 @@ class _TodayContent extends StatelessWidget {
         }
       },
       child: CustomScrollView(
+        controller: _controller,
         physics: ElaraMotion.scroll,
         slivers: [
           SliverAppBar(
@@ -472,6 +501,16 @@ class _TodayContent extends StatelessWidget {
                     const SizedBox(height: 28),
                     ProtoFoods(phaseKey: phaseKey),
                   ],
+                  // The questions a phase card cannot answer: contraception,
+                  // bathing while bleeding, a loss, the first weeks after a
+                  // birth. The phase guide is "this week"; this is the shelf
+                  // beside it.
+                  const SizedBox(height: 28),
+                  _MoreForYouCard(
+                    onOpen: (key) => Navigator.of(
+                      context,
+                    ).push(PartnerTopicsScreen.route(context, initialKey: key)),
+                  ),
                   const SizedBox(height: 28),
                   ProtoPeeks(result: result),
                   // 44 between top-level sections, ported 1:1 from the web's
@@ -493,6 +532,32 @@ class _TodayContent extends StatelessWidget {
           ),
         ],
       ),
+    );
+
+    // The bar lives in a Stack above the scroll view rather than in the sliver
+    // list, so it cannot be pushed around by the content and cannot reserve
+    // space it does not need. `Positioned` + a fade is the pattern the other
+    // tabs already use; the difference is that this band's opaque span is
+    // measured from the title's own line box, so the word is on solid paper
+    // for its whole height instead of half of it.
+    return Stack(
+      children: [
+        Positioned.fill(child: page),
+        AnimatedBuilder(
+          animation: _controller,
+          builder: (context, _) => Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            child: ElaraCompactBar(
+              title: 'Today',
+              opacity: _controller.hasClients
+                  ? _barOpacity(_controller.offset.toDouble())
+                  : 0,
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -686,6 +751,66 @@ class _TodayContent extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// The entry point to the topics that are not one phase of the cycle.
+///
+/// A row of small tiles rather than a single "see all" arrow: the four topics
+/// answer four different questions, and a partner looking for the contraception
+/// one should not have to open a list and scan for it.
+class _MoreForYouCard extends StatelessWidget {
+  const _MoreForYouCard({required this.onOpen});
+  final void Function(String key) onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.elara;
+    final type = context.type;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ProtoSectionHeader(
+          title: 'More for you',
+          action: 'See all',
+          onAction: () => onOpen(partnerTopics.first.key),
+        ),
+        const SizedBox(height: ElaraSpacing.xs),
+        Text(
+          'Not about one week of the month: contraception, baths while she is '
+          'bleeding, a loss, and the first weeks after a birth.',
+          style: type.caption(tokens.textSecondaryStrong),
+        ),
+        const SizedBox(height: ElaraSpacing.md),
+        Wrap(
+          spacing: ElaraSpacing.sm,
+          runSpacing: ElaraSpacing.sm,
+          children: [
+            for (final topic in partnerTopics)
+              GestureDetector(
+                onTap: () => onOpen(topic.key),
+                child: Container(
+                  // Comfortably tappable: 44dp minimum, which these clear on
+                  // their own without padding the row out.
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: ElaraSpacing.md,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: tokens.bgCard,
+                    borderRadius: BorderRadius.circular(ElaraRadii.chip),
+                    border: Border.all(color: tokens.divider),
+                  ),
+                  child: Text(
+                    topic.tag,
+                    style: type.subtitle(tokens.textPrimary, size: 13),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }

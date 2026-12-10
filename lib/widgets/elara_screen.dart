@@ -3,6 +3,96 @@ import '../theme/elara_motion.dart';
 import '../theme/elara_theme.dart';
 import '../widgets/icons.dart';
 
+/// The compact bar's own measurements, kept together because they have to agree
+/// with each other: the band is `top + line + bottom` tall, and the opaque part
+/// of its gradient ends at `top + line`. They were three separate literals
+/// inside the widget before, and drifted - which is how the title ended up
+/// half on the ramp.
+const double _compactBarTitleTop = 6;
+const double _compactBarTitleBottom = 10;
+
+/// The compact title's line box. 18dp type at the theme's 1.25 leading.
+const double _titleLineHeight = 22.5;
+
+const double _compactBarContentHeight =
+    _compactBarTitleTop + _titleLineHeight + _compactBarTitleBottom;
+
+/// The compact title bar, on its own so the screens that do not use
+/// [ElaraScreen] can still have the same fixed title.
+///
+/// Today builds its own scroll view (it needs a refresh indicator and a pinned
+/// hero), and it used to fake the fixed title with an opaque band guessed at the
+/// block's height - which is how the date line came to be drawn across the hero
+/// card. Using this widget instead means there is one implementation of "the
+/// title stays at the top and can never be half cut": the band's height is
+/// `content` tall by construction and the opaque part of its gradient ends at
+/// the title's own last line.
+class ElaraCompactBar extends StatelessWidget {
+  const ElaraCompactBar({
+    super.key,
+    required this.title,
+    required this.opacity,
+  });
+
+  final String title;
+
+  /// 0 to 1. Multiply the fill and the ink by this, never wrap in `Opacity`:
+  /// this repaints on every scroll frame and a saveLayer per frame is exactly
+  /// what the scroll jank was.
+  final double opacity;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.elara;
+    final type = context.type;
+    final safeTop = MediaQuery.paddingOf(context).top;
+    final barHeight = safeTop + _compactBarContentHeight;
+    // The opaque part of the fill ends at the title's own last line, computed
+    // from the numbers that place it - not at a guessed fraction of the band.
+    // That is what "half bottom of Y of today / top gone" was: the glyphs were
+    // straddling the ramp, so their bottom or their top sat on a fading surface.
+    final opaqueTo =
+        (safeTop + _compactBarTitleTop + _titleLineHeight) / barHeight;
+    return IgnorePointer(
+      ignoring: opacity < 0.01,
+      child: Container(
+        height: barHeight,
+        padding: EdgeInsets.fromLTRB(
+          ElaraSpacing.lg,
+          safeTop + _compactBarTitleTop,
+          ElaraSpacing.lg,
+          _compactBarTitleBottom,
+        ),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              tokens.bgPrimary.withValues(alpha: opacity),
+              tokens.bgPrimary.withValues(alpha: opacity),
+              tokens.bgPrimary.withValues(alpha: 0),
+            ],
+            stops: [0, opaqueTo, 1],
+          ),
+        ),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: Text(
+            title,
+            maxLines: 1,
+            softWrap: false,
+            overflow: TextOverflow.ellipsis,
+            style: type.display(
+              tokens.textPrimary.withValues(alpha: opacity),
+              size: 18,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// The redesign's `Screen`: a scrolling screen with a large title that
 /// collapses into a compact bar. Used for the four tabs (no back button) and
 /// for every pushed page.
@@ -66,7 +156,17 @@ class _ElaraScreenState extends State<ElaraScreen> {
     final safeTop = media.padding.top;
     final safeBottom = media.padding.bottom;
 
-    final barHeight = 56 + safeTop;
+    // The bar is exactly as tall as the inset plus its own content.
+    //
+    // It was 56 + inset, and the padding below the glyphs was `ElaraSpacing.md`
+    // (12), so the title's line box - 18dp type at ~1.25 leading, ~22.5dp -
+    // started at `safeTop + 0` and ran to `safeTop + 22.5` inside a band that
+    // ended at `safeTop + 44`. That left the bottom of the band empty and the
+    // *top* flush with the inset edge, so with the status-bar scrim ramping out
+    // over exactly that seam the top of the glyphs had no surface under them:
+    // "16:13 written there, is not transparent" and "it's broken into half, top
+    // gone". The band now allocates its height deliberately: inset, then a small
+    // pad, then the line, then a slightly larger pad, with nothing left over.
     // The gap above the first line of the page.
     //
     // The redesign's Screen is `pt-[calc(env(safe-area-inset-top)+36px)]`, and
@@ -168,94 +268,13 @@ class _ElaraScreenState extends State<ElaraScreen> {
             children: [
               // The scrollable content — built once, reused every frame.
               child!,
-              // The compact bar: fades in once the large title has scrolled away.
-              // The fade is baked into the background colour's alpha instead of
-              // an `AnimatedOpacity`/`Opacity` wrapper — `Opacity` forces a
-              // saveLayer on every frame the scroll offset changes, and this
-              // bar repaints on every scroll frame. A colour alpha is a plain
-              // paint-phase composite with no offscreen buffer.
+              // The shared compact bar. Same widget Today uses, so the two
+              // cannot drift apart the way the hand-rolled bands did.
               Positioned(
                 left: 0,
                 right: 0,
                 top: 0,
-                child: IgnorePointer(
-                  ignoring: opacity < 0.01,
-                  child: Container(
-                    height: barHeight,
-                    padding: const EdgeInsets.fromLTRB(
-                      ElaraSpacing.lg,
-                      0,
-                      ElaraSpacing.lg,
-                      ElaraSpacing.md,
-                    ),
-                    // No surface and no rule: the title floats over the content
-                    // as it scrolls under it. The 94%-opaque fill was a bar in
-                    // all but name ("not a transparent bar, but a line running
-                    // the UI" was the report), and the bottom border drew a
-                    // hairline straight across the page once the title had
-                    // scrolled away. It is a shadow instead - it reads only where
-                    // there is something behind it to darken, and it leaves no
-                    // edge of its own.
-                    //
-                    // The fade has to finish *above* the text, not at it.
-                    //
-                    // A first attempt dropped the ramp to 0.72 at the bar's own
-                    // bottom edge. That keeps the ink on a surface only in
-                    // theory: a squashed two-stop gradient is not opaque even at
-                    // its top, so the row scrolling underneath showed through -
-                    // and in the light theme the bar's fill (#F5F2EC) sits over
-                    // white rows, so "showed through faintly" was legible as a
-                    // ghost of "Preferences" behind "Settings". The 1080x2400
-                    // render showed two words stacked on each other.
-                    //
-                    // So the fill is opaque for the first 70% of the bar - where
-                    // the glyphs are - and the last 30% is a short fade-out that
-                    // closes the bar into the page with no edge. The ink is on
-                    // solid paper for its whole height, and the bar still reads
-                    // as film rather than as a filled rectangle.
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          tokens.bgPrimary.withValues(alpha: opacity),
-                          tokens.bgPrimary.withValues(alpha: opacity),
-                          tokens.bgPrimary.withValues(alpha: 0),
-                        ],
-                        stops: const [0, 0.7, 1],
-                      ),
-                    ),
-                    // The text has to fade with the bar, not just the gradient
-                    // behind it. The gradient's alpha was the only thing
-                    // multiplied by `opacity`, so at scroll 0 the compact title
-                    // was painted at full strength over the page's large title -
-                    // two "Settings" side by side, with a second smaller one on
-                    // every screen that uses this scaffold.
-                    // Left-aligned, not centred. `Center` put the small title in
-                    // the middle of the display while the large title it replaces
-                    // is left-aligned in the page gutter, so the word jumped
-                    // sideways as the page scrolled - the "goes in the middle"
-                    // half of the report. It also wraps once it is on one line
-                    // and the bar is narrow; one line, no wrap, so the title can
-                    // never be cut in two.
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        widget.title,
-                        maxLines: 1,
-                        softWrap: false,
-                        overflow: TextOverflow.ellipsis,
-                        style: type.display(
-                          // Alpha on the ink rather than an Opacity wrapper:
-                          // this rebuilds on every scroll frame, and an
-                          // `Opacity` would force a saveLayer each time.
-                          tokens.textPrimary.withValues(alpha: opacity),
-                          size: 18,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
+                child: ElaraCompactBar(title: widget.title, opacity: opacity),
               ),
               // Back button on pushed pages.
               if (widget.back)

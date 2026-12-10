@@ -18,6 +18,7 @@ class _OnboardingCardState extends State<OnboardingCard> {
   /// The date that will be saved. Pre-filled with today so the primary
   /// action is never dead on arrival.
   DateTime _selectedDate = dateOnly(DateTime.now());
+
   /// The month the inline calendar is showing.
   late DateTime _month;
   final TextEditingController _dateController = TextEditingController();
@@ -25,8 +26,18 @@ class _OnboardingCardState extends State<OnboardingCard> {
   bool _saving = false;
 
   static const List<String> _months = [
-    'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December',
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
   ];
 
   // Monday-first, matching the app's calendar grid.
@@ -106,12 +117,14 @@ class _OnboardingCardState extends State<OnboardingCard> {
       // returned null, so the only feedback was that nothing happened — which
       // is indistinguishable from the tap not registering.
       final message = provider.lastError ?? 'Could not save that date.';
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(message)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(message)));
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Saved ${_formatDate(date)} as a period start.')),
+        SnackBar(
+          content: Text('Saved ${_formatDate(date)} as a period start.'),
+        ),
       );
     }
   }
@@ -241,16 +254,20 @@ class _OnboardingCardState extends State<OnboardingCard> {
                         ),
                       ),
                       GestureDetector(
-                        onTapDown: (_month.year == today.year &&
-                                        _month.month == today.month)
+                        onTapDown:
+                            (_month.year == today.year &&
+                                _month.month == today.month)
                             ? null
                             : (_) => _shiftMonth(1),
                         behavior: HitTestBehavior.opaque,
                         child: Icon(
                           ElaraIcons.next,
-                          color: (_month.year == today.year &&
-                                      _month.month == today.month)
-                              ? tokens.textSecondaryStrong.withValues(alpha: 0.4)
+                          color:
+                              (_month.year == today.year &&
+                                  _month.month == today.month)
+                              ? tokens.textSecondaryStrong.withValues(
+                                  alpha: 0.4,
+                                )
                               : tokens.textPrimary,
                         ),
                       ),
@@ -294,10 +311,9 @@ class _OnboardingCardState extends State<OnboardingCard> {
                   // the card is confirmed.
                   Text(
                     'Selected: ${_formatDate(_selectedDate)}',
-                    style: type.body(
-                      tokens.accentText,
-                      size: 14,
-                    ).copyWith(fontWeight: FontWeight.w600),
+                    style: type
+                        .body(tokens.accentText, size: 14)
+                        .copyWith(fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: ElaraSpacing.xl),
                   ProtoButton(
@@ -362,46 +378,52 @@ class _OnboardingCardState extends State<OnboardingCard> {
     final isPicked = date == _selectedDate;
     final isFuture = date.isAfter(today);
     final isToday = date == today;
-      return GestureDetector(
-        // onTapDown, not onTap: on this phone the finger's micro-movement on a
-        // tap can let a competing gesture win the race and onTap never fires,
-        // so the day looks dead. Reporting on pointer-down captures the tap
-        // before anything can swallow it.
-        onTapDown: isFuture ? null : (_) => _selectDay(day),
-        behavior: HitTestBehavior.opaque,
-        child: SizedBox(
-          height: 40,
-          child: Center(
-            child: Container(
-              // 32px circle: small enough to fit the narrowest cell at
-              // 320dp (~38px per day after card padding) and readable at
-              // every width, so the calendar never overflows its row.
-              width: 32,
-              height: 32,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: isPicked ? tokens.textPrimary : Colors.transparent,
-                shape: BoxShape.circle,
-                border: isToday && !isPicked
-                    ? Border.all(color: tokens.accentText, width: 1.5)
-                    : null,
-              ),
-              child: Text(
-                '$day',
-                style: type.number(
-                  isPicked
-                      ? _light.onInk
-                      : isFuture
-                          ? tokens.textSecondaryStrong.withValues(alpha: 0.4)
-                          : tokens.textPrimary,
-                  size: 14,
-                  weight: isPicked ? FontWeight.w700 : FontWeight.w500,
-                ),
+    return GestureDetector(
+      // onTapDown, not onTap: on this phone the finger's micro-movement on a
+      // tap can let a competing gesture win the race and onTap never fires,
+      // so the day looks dead. Reporting on pointer-down captures the tap
+      // before anything can swallow it.
+      onTapDown: isFuture ? null : (_) => _selectDay(day),
+      behavior: HitTestBehavior.opaque,
+      child: SizedBox(
+        height: 40,
+        child: Center(
+          child: Container(
+            // 32px circle: small enough to fit the narrowest cell at
+            // 320dp (~38px per day after card padding) and readable at
+            // every width, so the calendar never overflows its row.
+            width: 32,
+            height: 32,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: isPicked ? tokens.textPrimary : Colors.transparent,
+              shape: BoxShape.circle,
+              border: isToday && !isPicked
+                  ? Border.all(color: tokens.accentText, width: 1.5)
+                  : null,
+            ),
+            child: Text(
+              '$day',
+              style: type.number(
+                // The selected day sits on `textPrimary` - which is *not* the
+                // same colour in both themes. It is near-black in the light
+                // palette and near-white in the dark one, so `onInk` (a fixed
+                // pale cream) was the ink for a dark disc. On this phone, in
+                // dark mode, the chosen day was 2 in cream on cream: a ghost.
+                // The disc and its ink have to come from the same palette.
+                isPicked
+                    ? tokens.bgPrimary
+                    : isFuture
+                    ? tokens.textSecondaryStrong.withValues(alpha: 0.4)
+                    : tokens.textPrimary,
+                size: 14,
+                weight: isPicked ? FontWeight.w700 : FontWeight.w500,
               ),
             ),
           ),
         ),
-      );
+      ),
+    );
   }
 
   String _formatFull(DateTime date) {

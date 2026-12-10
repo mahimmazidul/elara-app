@@ -987,15 +987,26 @@ class _DayPanel extends StatelessWidget {
 
   Future<void> _moveStart(BuildContext context, DateTime date) async {
     final cycles = context.read<CycleProvider>();
-    final entry = cycles.entryOn(date);
-    if (entry == null) return;
+    // `entryCovering`, not `entryOn`: the actions are offered on every day of a
+    // recorded period, and `entryOn` only knows the start date. On any other day
+    // it returned null, this returned early with no message, and the button was
+    // simply dead.
+    final entry = cycles.entryCovering(date);
+    if (entry == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('There is no recorded period covering this day.'),
+        ),
+      );
+      return;
+    }
     final today = dateOnly(DateTime.now());
     // `showElaraDateSheet` wires `onPick` so a tap on a day is captured
     // before the sheet's drag-to-dismiss can swallow it, and the sheet
     // now has a type-in date field as well as the calendar grid.
     final picked = await showElaraDateSheet(
       context,
-      initial: date,
+      initial: entry.startDate,
       latest: today,
       earliest: DateTime(today.year - 3, today.month, 1),
     );
@@ -1015,7 +1026,7 @@ class _DayPanel extends StatelessWidget {
 
   Future<void> _removeStart(BuildContext context, DateTime date) async {
     final cycles = context.read<CycleProvider>();
-    final entry = cycles.entryOn(date);
+    final entry = cycles.entryCovering(date);
     if (entry == null) {
       // Same rule as the sheet: a tap that cannot act says why. Returning
       // silently here is indistinguishable from a dead button.
@@ -1032,11 +1043,17 @@ class _DayPanel extends StatelessWidget {
         backgroundColor: context.elara.bgCard,
         surfaceTintColor: context.elara.transparent,
         title: Text(
-          'Remove this start?',
+          'Remove this period?',
           style: context.type.title(context.elara.textPrimary, size: 18),
         ),
+        // Named by its *start*, not by the day that was tapped. Tapping day
+        // three of a five-day period and being asked to remove "the period
+        // recorded on the 6th" was describing a start date that was not the one
+        // under the finger.
         content: Text(
-          'The period recorded on ${formatDayMonth(date)} will be removed and the prediction recalculated from what remains.',
+          'The period that started on ${formatDayMonth(entry.startDate)} will '
+          'be removed, whole, and the prediction recalculated from what '
+          'remains.',
           style: context.type.body(context.elara.textSecondaryStrong),
         ),
         actions: [

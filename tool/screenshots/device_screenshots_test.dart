@@ -541,6 +541,46 @@ void main() {
     }
   }
 
+  /// Renders a page at a size that is not the phone, into its own folder.
+  ///
+  /// The app was tuned against one 393x873dp window. "How you made it responsive
+  /// for my screen, can you do it for all others" is checked here: three windows
+  /// that are not that one, each with the insets a real device of that shape
+  /// reports. A layout that only works at one width is not responsive, it is
+  /// fitted - and this is the only way to see the difference.
+  ///
+  /// Sizes are the logical size, and the PNG comes out at that size times the
+  /// DPR, which is what the display actually reports on those devices:
+  ///  * small phone  360x640 @3.0   -> 1080x1920  (older Android, Nokia, Moto G)
+  ///  * iPhone SE    320x568 @2.0   -> 640x1136   (the narrowest still in use)
+  ///  * tablet       800x1280 @2.0  -> 1600x2560  (iPad Mini, Tab A)
+  ///  * landscape    873x393 @2.75  -> 2401x1080  (this phone turned sideways)
+  Future<void> captureAt(
+    WidgetTester tester,
+    String name,
+    Size logical,
+    double dpr,
+  ) async {
+    final boundary = tester.firstRenderObject<RenderRepaintBoundary>(
+      find.byKey(_frameKey),
+    );
+    debugDisableShadows = false;
+    try {
+      await tester.runAsync(() async {
+        final image = await boundary.toImage(pixelRatio: dpr);
+        final data = await image.toByteData(format: ui.ImageByteFormat.png);
+        image.dispose();
+        final file = File('docs/screenshots-device/sizes/$name.png');
+        await file.parent.create(recursive: true);
+        await file.writeAsBytes(data!.buffer.asUint8List());
+        // ignore: avoid_print
+        print('wrote ${file.path} (${(await file.length()) ~/ 1024} KB)');
+      });
+    } finally {
+      debugDisableShadows = true;
+    }
+  }
+
   /// Rasterises the framed app and writes it to an arbitrary path.
   ///
   /// Used by the font comparison, whose images do not belong in
@@ -567,9 +607,32 @@ void main() {
   }
 
   /// Sizes the fake window that Flutter lays out into.
-  void setViewport(WidgetTester tester, Size size) {
+  /// Sets the window, and the system insets a device of that shape reports.
+  ///
+  /// [insets] defaults to the phone's, so every existing capture is unchanged.
+  /// Without this the harness reports a status bar of zero, and a page that
+  /// reserves `padding.top` lays its title out at y=0 - which is why the
+  /// earliest renders showed the Today title lying across the hero card, and
+  /// why "no insets" was a bug in the camera rather than in the app.
+  void setViewport(
+    WidgetTester tester,
+    Size size, {
+    EdgeInsets insets = const EdgeInsets.only(top: 30, bottom: 48),
+  }) {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
+    tester.view.padding = FakeViewPadding(
+      left: insets.left,
+      top: insets.top,
+      right: insets.right,
+      bottom: insets.bottom,
+    );
+    tester.view.viewPadding = FakeViewPadding(
+      left: insets.left,
+      top: insets.top,
+      right: insets.right,
+      bottom: insets.bottom,
+    );
   }
 
   testWidgets('screenshots phone light', (tester) async {
@@ -660,8 +723,53 @@ void main() {
     await settle(tester);
     await tester.tap(find.text('Period start'));
     await settle(tester);
+    // The sheet's heading is whatever the flow passes in - "Which day did it
+    // start?" for a period start - not the fixed "Pick a date" this used to
+    // look for. It had never matched, so this capture had been failing and
+    // taking the whole job red with it.
+    expect(find.text('Which day did it start?'), findsOneWidget);
     await capture(tester, 'date-sheet');
   });
+
+  /// The same page at four windows that are not this phone.
+  ///
+  /// Each is a plain Today, plus the two card rows, because the rows are where
+  /// a fixed fraction of the screen used to break: 84% of a 360dp phone and 84%
+  /// of an 800dp tablet are not the same design. The harness sets the insets
+  /// each shape actually reports, so the reserved space is honest too.
+  for (final (label, logical, dpr, top, bottom) in const [
+    ('small-phone', Size(360, 640), 3.0, 24.0, 48.0),
+    ('iphone-se', Size(320, 568), 2.0, 20.0, 0.0),
+    ('tablet', Size(800, 1280), 2.0, 24.0, 20.0),
+    ('landscape', Size(873, 393), 2.75, 24.0, 16.0),
+  ]) {
+    testWidgets('screenshots Today at $label', (tester) async {
+      addTearDown(tester.view.reset);
+      setViewport(tester, logical, insets: EdgeInsets.only(top: top, bottom: bottom));
+      await tester.runAsync(seed);
+      final graph = await buildGraph(tester);
+      await pumpApp(tester, graph);
+      await captureAt(tester, 'today-$label', logical, dpr);
+    });
+
+    testWidgets('screenshots the card rows at $label', (tester) async {
+      addTearDown(tester.view.reset);
+      setViewport(tester, logical, insets: EdgeInsets.only(top: top, bottom: bottom));
+      await tester.runAsync(seed);
+      final graph = await buildGraph(tester);
+      await pumpApp(tester, graph);
+      // Down to the rows, far enough that "Ways to help" is the first thing on
+      // screen and its cards are whole.
+      await tester.drag(
+        find.byType(CustomScrollView).first,
+        Offset(0, -logical.height * 0.62),
+      );
+      await settle(tester);
+      await tester.pump(const Duration(seconds: 1));
+      await settle(tester);
+      await captureAt(tester, 'rows-$label', logical, dpr);
+    });
+  }
 
   /// The two states this app did not have before: a partner told the app that
   /// she is on hormonal contraception, and a pregnancy or loss that has stopped

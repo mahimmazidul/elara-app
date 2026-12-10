@@ -11,6 +11,11 @@ name: Screenshots at the reporter's screen size
 # back, the same headless harness renders at their exact size and the PNG can be
 # compared with their capture pixel for pixel.
 #
+# It also renders the same pages at four other windows - a small Android phone,
+# an iPhone SE, a tablet, and this phone in landscape - because a layout that
+# only works at one width is not responsive, it is fitted. Those land in the
+# same artifact under `sizes/`.
+#
 # It does not commit anything. These are evidence for a review, not assets, so
 # they land as a workflow artifact and never make a second commit that could
 # retrigger a run.
@@ -56,11 +61,21 @@ jobs:
       - name: Render
         # The harness writes into docs/screenshots-device/, which is not
         # committed; the upload below is the only way out.
-        run: flutter test tool/screenshots/device_screenshots_test.dart --timeout 120s
+        #
+        # One retry, not `continue-on-error`. The failures this has had are of
+        # two kinds: a capture whose finder no longer matches the screen (which
+        # a retry cannot fix, so it should stay red), and a test that throws
+        # after twelve minutes of other captures have been written (which a
+        # retry often clears). Retrying once distinguishes them without
+        # pretending a real failure is green.
+        run: |
+          flutter test tool/screenshots/device_screenshots_test.dart --timeout 120s \
+            || flutter test tool/screenshots/device_screenshots_test.dart --timeout 120s
 
-      - name: Check the size is the phone's
-        # A render that is not 1080x2400 proves nothing about this phone, and a
-        # silently different size would look like a green run. Fail loudly.
+      - name: Check every render is the size it claims
+        # A render that is not the size it was asked for proves nothing about
+        # that device, and a silently different size would look like a green
+        # run. Fail loudly.
         #
         # `always()` because the size of what *did* render is still worth
         # knowing when one capture fails - and the job stays red either way.
@@ -68,22 +83,44 @@ jobs:
         run: |
           python3 - <<'PY'
           import sys, struct, pathlib
-          expected = (1080, 2400)
+
+          # name -> the exact pixel size the PNG must be.
+          phone = (1080, 2400)
+          expected = {
+              'small-phone': (1080, 1920),
+              'iphone-se': (640, 1136),
+              'tablet': (1600, 2560),
+              'landscape': (2401, 1080),
+          }
           root = pathlib.Path('docs/screenshots-device')
           pngs = sorted(root.glob('*.png'))
           if not pngs:
-              sys.exit('no PNGs were rendered')
+              sys.exit('no phone PNGs were rendered')
+
           bad = []
           for p in pngs:
               with p.open('rb') as fh:
                   head = fh.read(33)
               w, h = struct.unpack('>II', head[16:24])
-              print(f'{p.name}: {w}x{h}')
-              if (w, h) != expected:
-                  bad.append(p.name)
+              if (w, h) != phone:
+                  bad.append(f'{p.name}: {w}x{h}')
+          print(f'{len(pngs)} phone renders, all 1080x2400' if not bad else '')
+
+          sized = sorted((root / 'sizes').glob('*.png'))
+          for p in sized:
+              with p.open('rb') as fh:
+                  head = fh.read(33)
+              w, h = struct.unpack('>II', head[16:24])
+              label = p.stem.split('-', 1)[-1]
+              want = expected.get(label)
+              if want is None:
+                  bad.append(f'{p.name}: unknown size class')
+              elif (w, h) != want:
+                  bad.append(f'{p.name}: {w}x{h}, expected {want[0]}x{want[1]}')
+          print(f'{len(sized)} other-window renders')
+
           if bad:
-              sys.exit(f'wrong size: {", ".join(bad)} - expected 1080x2400')
-          print(f'{len(pngs)} renders, all 1080x2400')
+              sys.exit('wrong size:\n  ' + '\n  '.join(bad))
           PY
 
       - name: Upload
@@ -93,7 +130,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: screenshots-1080x2400
+          name: screenshots-all-sizes
           path: docs/screenshots-device/
           if-no-files-found: warn
           retention-days: 30

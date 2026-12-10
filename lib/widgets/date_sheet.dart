@@ -8,8 +8,18 @@ import '../widgets/primitives.dart';
 /// "2 December 2026" — the readout in the date sheet's header.
 String _formatFull(DateTime date) {
   const months = [
-    'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December',
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
   ];
   return '${date.day} ${months[date.month - 1]} ${date.year}';
 }
@@ -17,8 +27,18 @@ String _formatFull(DateTime date) {
 /// "2 Dec" — short enough for the sheet's confirm button.
 String _formatShort(DateTime date) {
   const months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
   ];
   return '${date.day} ${months[date.month - 1]}';
 }
@@ -93,8 +113,18 @@ class _ElaraDateSheetState extends State<ElaraDateSheet> {
   bool _hasPicked = false;
 
   static const List<String> _months = [
-    'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December',
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
   ];
 
   // Monday-first, matching the app's calendar grid.
@@ -105,6 +135,14 @@ class _ElaraDateSheetState extends State<ElaraDateSheet> {
     super.initState();
     _picked = dateOnly(widget.initial);
     _month = DateTime(_picked.year, _picked.month);
+    // The field starts filled, not empty.
+    //
+    // It opened blank while the card behind it already showed "2 Dec 2026",
+    // so the one box on screen that says what date is chosen showed nothing -
+    // the report was "can't see the number". A field that starts at the value
+    // in force also makes it obvious that tapping a day, or a chip, rewrites
+    // it rather than leaving the two out of step.
+    _dateController.text = _formatFull(_picked);
   }
 
   @override
@@ -310,10 +348,9 @@ class _ElaraDateSheetState extends State<ElaraDateSheet> {
                           // before the sheet is confirmed.
                           Text(
                             _formatFull(_picked),
-                            style: type.body(
-                              paper.accentText,
-                              size: 14,
-                            ).copyWith(fontWeight: FontWeight.w600),
+                            style: type
+                                .body(paper.accentText, size: 14)
+                                .copyWith(fontWeight: FontWeight.w600),
                           ),
                         ],
                       ),
@@ -368,21 +405,15 @@ class _ElaraDateSheetState extends State<ElaraDateSheet> {
                         filled: true,
                         fillColor: paper.bgCard,
                         border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(
-                            ElaraRadii.chip,
-                          ),
+                          borderRadius: BorderRadius.circular(ElaraRadii.chip),
                           borderSide: BorderSide(color: paper.divider),
                         ),
                         enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(
-                            ElaraRadii.chip,
-                          ),
+                          borderRadius: BorderRadius.circular(ElaraRadii.chip),
                           borderSide: BorderSide(color: paper.divider),
                         ),
                         focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(
-                            ElaraRadii.chip,
-                          ),
+                          borderRadius: BorderRadius.circular(ElaraRadii.chip),
                           borderSide: BorderSide(color: paper.accentText),
                         ),
                         errorText: _dateError,
@@ -426,18 +457,18 @@ class _ElaraDateSheetState extends State<ElaraDateSheet> {
                     // Disabled at the current month: there is nothing later
                     // a last period start could be.
                     GestureDetector(
-                      onTapDown: (_month.year == widget.latest.year &&
-                                    _month.month == widget.latest.month)
+                      onTapDown:
+                          (_month.year == widget.latest.year &&
+                              _month.month == widget.latest.month)
                           ? null
                           : (_) => _shiftMonth(1),
                       behavior: HitTestBehavior.opaque,
                       child: Icon(
                         ElaraIcons.next,
-                        color: (_month.year == widget.latest.year &&
+                        color:
+                            (_month.year == widget.latest.year &&
                                 _month.month == widget.latest.month)
-                            ? paper.textSecondaryStrong.withValues(
-                                alpha: 0.4,
-                              )
+                            ? paper.textSecondaryStrong.withValues(alpha: 0.4)
                             : paper.textPrimary,
                       ),
                     ),
@@ -489,10 +520,10 @@ class _ElaraDateSheetState extends State<ElaraDateSheet> {
                               ),
                           ],
                         ),
-                      ],
-                    ),
+                    ],
                   ),
                 ),
+              ),
               _quickRow(paper),
               Padding(
                 padding: const EdgeInsets.fromLTRB(
@@ -578,6 +609,10 @@ class _ElaraDateSheetState extends State<ElaraDateSheet> {
           setState(() {
             _picked = date;
             _hasPicked = true;
+            // Keep the typed field showing the date in force. Otherwise a tap
+            // on a day updated the grid and the header but left the field on
+            // whatever was typed before, and the two disagreed.
+            _dateController.text = _formatFull(date);
           });
           widget.onPick?.call(date);
         }
@@ -608,8 +643,8 @@ class _ElaraDateSheetState extends State<ElaraDateSheet> {
                 isPicked
                     ? _light.onInk
                     : isFuture
-                        ? paper.textSecondaryStrong.withValues(alpha: 0.4)
-                        : paper.textPrimary,
+                    ? paper.textSecondaryStrong.withValues(alpha: 0.4)
+                    : paper.textPrimary,
                 size: 15,
                 weight: isPicked ? FontWeight.w700 : FontWeight.w500,
               ),
@@ -644,6 +679,7 @@ class _ElaraDateSheetState extends State<ElaraDateSheet> {
                 setState(() {
                   _picked = date;
                   _hasPicked = true;
+                  _dateController.text = _formatFull(date);
                 });
                 widget.onPick?.call(date);
               },

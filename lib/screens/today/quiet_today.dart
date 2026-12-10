@@ -38,40 +38,34 @@ class QuietToday extends StatelessWidget {
     return CustomScrollView(
       physics: ElaraMotion.scroll,
       slivers: [
-        SliverAppBar(
-          pinned: true,
-          expandedHeight: 156,
-          automaticallyImplyLeading: false,
-          elevation: 0,
-          toolbarHeight: 64,
-          backgroundColor: tokens.bgPrimary,
-          surfaceTintColor: Colors.transparent,
-          flexibleSpace: FlexibleSpaceBar(
-            centerTitle: false,
-            collapseMode: CollapseMode.parallax,
-            expandedTitleScale: 1.0,
-            titlePadding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-            title: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Today',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: type.displayHeading(tokens.textPrimary, size: 40),
-                  ),
-                  const SizedBox(height: ElaraSpacing.xs),
-                  Text(
-                    _formatLongDate(now),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: type.caption(tokens.textSecondaryStrong),
-                  ),
-                ],
-              ),
+        // Same header as the populated Today: it goes up with the page. This
+        // was a pinned app bar with a background fill, which is the band the
+        // other two states were just freed from.
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              ElaraSpacing.lg,
+              MediaQuery.paddingOf(context).top + 12,
+              ElaraSpacing.lg,
+              8,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Today',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: type.displayHeading(tokens.textPrimary, size: 40),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  _formatLongDate(now),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: type.overline(tokens.textSecondaryStrong),
+                ),
+              ],
             ),
           ),
         ),
@@ -116,10 +110,9 @@ class QuietToday extends StatelessWidget {
                     ),
                     const SizedBox(height: ElaraSpacing.xs),
                     TextButton.icon(
-                      onPressed: () =>
-                          Navigator.of(context).push(
-                          PartnerGuideScreen.route(context),
-                        ),
+                      onPressed: () => Navigator.of(
+                        context,
+                      ).push(PartnerGuideScreen.route(context)),
                       icon: const Icon(ElaraIcons.care),
                       label: const Text('Read the phase guide'),
                     ),
@@ -152,7 +145,6 @@ class QuietToday extends StatelessWidget {
       ],
     );
   }
-
 }
 
 class _ModePanel extends StatelessWidget {

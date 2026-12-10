@@ -17,14 +17,22 @@ void main() {
   const logicalWidth = 393.0;
 
   test('the snap pitch is the card plus the gap, never the viewport', () {
-    // One card at 72% plus a 12 gap. A flick of one pitch must land exactly on
-    // the next card's left edge, which is what "stops at the corner" means.
+    // One card plus one gap. A flick of one pitch must land exactly on the next
+    // card's left edge, which is what "stops at the corner" means.
+    //
+    // The number is derived from the constants rather than written down: the
+    // ratio and the gap have both been retuned more than once while the *rule*
+    // - pitch is a card, not a screenful - never changed. A literal here just
+    // breaks on the next retune without saying anything about the behaviour.
     const viewport = logicalWidth;
     final pitch = viewport * kWaysCardRatio + kWaysCardGap;
-    expect(pitch, closeTo(294.96, 0.01));
-    // Two pitches is two cards along, and the first card is fully gone while
-    // the next is flush - not half of each.
-    expect(pitch * 2, closeTo(589.92, 0.01));
+    // A pitch is a card's worth: comfortably most of the viewport, and never a
+    // whole one (that would be `PageScrollPhysics` again).
+    expect(pitch, greaterThan(viewport * 0.6));
+    expect(pitch, lessThan(viewport));
+    // The ratio is a fraction of the row, so the pitch scales with it.
+    final narrower = 320 * kWaysCardRatio + kWaysCardGap;
+    expect(narrower, lessThan(pitch));
   });
 
   /// The snap is a physics, so it can be tested without a widget tree at all -

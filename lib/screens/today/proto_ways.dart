@@ -2,9 +2,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/partner_phases.dart';
 import '../../services/care_recommender.dart';
 import '../../theme/elara_theme.dart';
+import '../../theme/elara_layout.dart';
 import '../../utils/phase_timeline.dart';
 import '../../widgets/icons.dart';
 import '../../widgets/primitives.dart';
+import '../care/partner_topics_screen.dart';
 import 'care_suggestions.dart';
 
 /// The redesign's "Ways to help": a SectionHeader ("Ways to help" + a "See
@@ -42,13 +44,36 @@ class ProtoWays extends StatefulWidget {
 /// ~417dp: on a tablet or in landscape it silently becomes a 300px constant and
 /// the row no longer matches the design the user is comparing against.
 ///
-/// Measured off the redesign running at 393dp: card ~75% of the screen with the
-/// next card showing ~17%. The app uses slightly less so a second card is
-/// unmistakably there at every size.
-const double kWaysCardRatio = 0.72;
+/// 84%, as the prototype's `w-[84%]` says, and *centred* - so the card before
+/// and the card after both show a sliver at the edges.
+///
+/// It was 72% aligned to the left gutter, which put a whole quarter of the next
+/// card on screen, clipped hard by the display edge. On this phone that read as
+/// each card being chopped in half rather than as a row you can move - the
+/// report was "half broken of each item of ways to help". Centring the selected
+/// card and showing a narrow sliver of its neighbours is how a card row is drawn
+/// on a modern home screen: the cut edges are small enough to be obviously
+/// deliberate, and the card you are reading is whole.
+const double kWaysCardRatio = 0.84;
 
 /// The gap between cards, and the only other number the row arithmetic needs.
 const double kWaysCardGap = 12;
+
+/// The distance from one card's left edge to the next: a card plus a gap.
+///
+/// This is the *only* thing a swipe moves by, and it is derived from the row's
+/// own width rather than read from a constant, so a card that is 78% of a 393dp
+/// phone and a card that is 78% of an 800dp tablet both move by exactly one card.
+/// Everything that used to recompute this from [kWaysCardRatio] and hope it
+/// matched the widget - the physics, the dot index, the settle - now asks here.
+double waysCardPitch(double rowWidth) {
+  // The pitch must be the card that was *actually laid out*, or the snap drifts
+  // a few dp per card and the tenth flick parks between two. That is why this
+  // asks [rowCardWidth] rather than repeating its arithmetic: it carries a floor
+  // and a ceiling, so on a tablet - where the card stops growing - the pitch has
+  // to stop with it, or the row snaps to points that are not card edges.
+  return rowCardWidth(rowWidth, ratio: kWaysCardRatio) + kWaysCardGap;
+}
 
 /// How long a row takes to settle onto a card edge after a flick.
 const Duration kWaysSnapDuration = Duration(milliseconds: 260);
@@ -132,7 +157,14 @@ class CardSnapPhysics extends ScrollPhysics {
     if (position.outOfRange) {
       return super.createBallisticSimulation(position, velocity);
     }
-    final step = position.viewportDimension * ratio + gap;
+    // The pitch comes from the row's width, the same function the layout uses.
+    // It used to be `viewport * ratio + gap` here and `fullWidth * ratio` in the
+    // builder, and the two disagreed by the shadow allowance - so every snap
+    // landed 8dp short of the card edge it was aiming for.
+    final step =
+        waysCardPitch(position.viewportDimension) *
+            (ratio == kWaysCardRatio ? 1 : ratio / kWaysCardRatio) +
+        (gap - kWaysCardGap);
     if (step <= 0) return super.createBallisticSimulation(position, velocity);
 
     final page = position.pixels / step;
@@ -180,7 +212,7 @@ class _ProtoWaysState extends State<ProtoWays> {
     // The same constant the row lays the cards out with. These were two
     // separate copies of one number, which is how the dots and the cards came
     // to disagree.
-    final width = position.viewportDimension * kWaysCardRatio + kWaysCardGap;
+    final width = waysCardPitch(position.viewportDimension);
     final next = (offset / width).round().clamp(
       0,
       widget.suggestions.length - 1,
@@ -237,18 +269,55 @@ class _ProtoWaysState extends State<ProtoWays> {
         // page gutter the redesign uses. Taking it back with `-` margins (the
         // web's `-mx-6`) puts the cards edge to edge, and the inner `+`
         // restores the first card's alignment with the headings above it.
-        Builder(
-          builder: (context) {
+        LayoutBuilder(
+          builder: (context, constraints) {
             final bleed = ElaraSpacing.pageInsets(context).left;
-            final fullWidth = MediaQuery.sizeOf(context).width;
+            // The column's own width, not the window's.
+            //
+            // This was `MediaQuery.sizeOf(context).width`, which is the
+            // *screen* - so on a window wider than the readable column (a
+            // tablet, split screen, or any wide layout) the row drew itself
+            // wider than the space it lived in. Measured at 800dp the card came
+            // out at 54% of the row while the code asked for 84%, because the
+            // row had been sized against a screen it did not occupy. The row
+            // bleeds to the *column*'s edge, which is what it is allowed to do;
+            // the screen is not its business.
+            // The screen's width, which is what the row bleeds across.
+            // `constraints.maxWidth` is the padded column instead, and sizing
+            // the card off that made it narrower than the design's fraction of
+            // the screen.
+            // The row's own allowance, not the window's: a card row is capped
+            // tighter than the screen on a wide window, so this is where it
+            // bleeds to.
+            final fullWidth = ElaraLayout.of(context).rowMaxWidth;
             // The row is one card per page, snapped. A `PageView` gave exactly
-            // that and nothing more; the peek comes from the card being 72% of
-            // the width, so the next one is visible behind it.
-            final cardWidth = fullWidth * kWaysCardRatio;
+            // that and nothing more; the peek comes from the card being 84% of
+            // the width and centred, so a sliver of each neighbour shows.
+            // A few dp of tracking back, for the shadow the raised tone paints:
+            // a card's paint extends a little past its box, and the sliver left
+            // at the display edge has to stay a sliver rather than becoming a
+            // card chopped by the glass. Padding alone only moves the box; this
+            // narrows the thing that has width.
+            // Sized off the *screen*, so the card is the same fraction of the
+            // display at any width. The 8 is the shadow allowance, shared with
+            // [waysCardPitch] so the snap and the layout cannot disagree.
+            // A fraction of the row with a floor and a ceiling, so it is a card
+            // on a 320dp phone and still a card on a 1024dp tablet. 84% of a
+            // tablet would be one card filling the screen, which stops being a
+            // row at all.
+            final cardWidth = rowCardWidth(fullWidth, ratio: kWaysCardRatio);
+            // The visible box is the space this row was actually given, not the
+            // screen. On a phone those are the same number; inside a centred
+            // readable column (a tablet, split screen, or this row's own test
+            // harness) the screen is wider than the column, and sizing the box
+            // to the screen pushed the row off to the right - measured at
+            // 800dp the first card finished 70dp past the right edge. The
+            // screen is used above only for the card's fraction, which is what
+            // "84% of the width" means.
             return Transform.translate(
               offset: Offset(-bleed, 0),
               child: SizedBox(
-                width: fullWidth,
+                width: constraints.maxWidth + bleed * 2,
                 // The height is intrinsic: the tallest card decides.
                 //
                 // This replaces a fixed 284 (which left ~90dp of dead space
@@ -272,11 +341,28 @@ class _ProtoWaysState extends State<ProtoWays> {
                     controller: _controller,
                     scrollDirection: Axis.horizontal,
                     // Not `PageScrollPhysics`: it pages by the viewport, so it
-                    // overshoots a 72%-wide card on every flick. See
+                    // overshoots a card that is a fraction of the viewport on
+                    // every flick. See
                     // [CardSnapPhysics].
                     physics: const CardSnapPhysics(
                       parent: ClampingScrollPhysics(),
                     ),
+                    // The card rests against the page gutter and the next one
+                    // peeks in from the right edge - the same geometry as
+                    // "Ways to avoid", which the user says is right.
+                    //
+                    // It used to be *centred*, with equal slivers of both
+                    // neighbours showing. That put a clipped card on the left,
+                    // where the eye enters the row, so each card looked broken
+                    // in half ("half broken of each item of ways to help");
+                    // against the gutter, the only cut edge is the one you are
+                    // swiping towards, which is how a card row reads in a
+                    // modern app. The pitch is unchanged, so the snap still
+                    // moves exactly one card.
+                    // `bleed`: the whole row is translated left by the page
+                    // gutter above (that is what makes it full-bleed), so the
+                    // padding has to add that gutter back or the first card
+                    // sits one gutter too far left and is clipped by the edge.
                     padding: EdgeInsets.only(
                       left: bleed,
                       right: bleed + kWaysCardGap,
@@ -611,6 +697,21 @@ class _WaysSheet extends StatelessWidget {
                         child: Text('Open the $phaseLabel guide'),
                       ),
                     ],
+                    // The other half of the question. "Ways to help" is about
+                    // this week; contraception, bathing, a loss and the weeks
+                    // after a birth are not, and they were unreachable from
+                    // here.
+                    const SizedBox(height: ElaraSpacing.sm),
+                    ProtoButton(
+                      variant: ProtoButtonVariant.secondary,
+                      onPressed: () {
+                        Navigator.of(context).pop();
+                        Navigator.of(
+                          context,
+                        ).push(PartnerTopicsScreen.route(context));
+                      },
+                      child: const Text('More for you, by topic'),
+                    ),
                   ],
                 ),
               ),
@@ -755,7 +856,7 @@ class _ProtoAvoidState extends State<ProtoAvoid> {
   void _onScroll() {
     if (!_controller.hasClients) return;
     final position = _controller.position;
-    final width = position.viewportDimension * kWaysCardRatio + kWaysCardGap;
+    final width = waysCardPitch(position.viewportDimension);
     final items = partnerAvoidFor(widget.phaseKey);
     if (items.isEmpty) return;
     final next = (position.pixels / width).round().clamp(0, items.length - 1);
@@ -781,8 +882,11 @@ class _ProtoAvoidState extends State<ProtoAvoid> {
         Builder(
           builder: (context) {
             final bleed = ElaraSpacing.pageInsets(context).left;
-            final fullWidth = MediaQuery.sizeOf(context).width;
-            final cardWidth = fullWidth * kWaysCardRatio;
+            // Same row allowance and the same card arithmetic as the help row,
+            // so the two rows stay identical in geometry at every window size -
+            // which is what "ways to avoid is totally okay" was comparing.
+            final fullWidth = ElaraLayout.of(context).rowMaxWidth;
+            final cardWidth = rowCardWidth(fullWidth, ratio: kWaysCardRatio);
             return Transform.translate(
               offset: Offset(-bleed, 0),
               child: SizedBox(
@@ -977,6 +1081,17 @@ class ProtoFoods extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const ProtoSectionHeader(title: 'From the kitchen'),
+        // This card is the phase guide's *meal* list. The snack for today is a
+        // card in "Ways to help" above (the phase's food suggestion), and
+        // looking for it here is a reasonable thing to have done - hence the
+        // one line that says where it is. Nothing is duplicated: both read
+        // their own single source, and neither restates the other.
+        const SizedBox(height: ElaraSpacing.xs),
+        Text(
+          'Meals for this phase. Today\'s snack is the food card in Ways to '
+          'help.',
+          style: type.caption(tokens.textSecondaryStrong),
+        ),
         const SizedBox(height: ElaraSpacing.md),
         ProtoCard(
           padding: const EdgeInsets.all(20),
@@ -991,10 +1106,18 @@ class ProtoFoods extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(food.why, style: type.caption(tokens.textSecondaryStrong)),
                 if (food != phase.foods.last)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: ElaraSpacing.sm),
-                    child: Hairline(),
-                  ),
+                  // Zero margin on the rule itself, with the gap coming from
+                  // the SizedBox alone.
+                  //
+                  // `Hairline` carries an `xl` (32dp) vertical margin of its
+                  // own, and this list wrapped it in another 12dp, so three
+                  // foods had 48dp of air either side of every 1px rule. The
+                  // card was mostly gap, which is why the rules read as
+                  // pointless rather than as dividers. Now the only space is
+                  // the 16dp below.
+                  const Hairline(margin: 0),
+                if (food != phase.foods.last)
+                  const SizedBox(height: ElaraSpacing.lg),
               ],
             ],
           ),

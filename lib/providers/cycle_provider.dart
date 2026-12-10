@@ -6,6 +6,16 @@ import '../data/models/cycle_entry.dart';
 class CycleProvider extends ChangeNotifier {
   CycleProvider({DatabaseHelper? database})
     : _database = database ?? DatabaseHelper.instance;
+
+  /// A provider holding [cycles] and touching no database.
+  ///
+  /// For the lookups that are pure list arithmetic - which period covers a day,
+  /// what the latest start was - so those can be tested without spinning up
+  /// sqlite. It does not load, save or notify; anything that writes must use the
+  /// real constructor.
+  CycleProvider.forTesting({List<CycleEntry> cycles = const []})
+    : _database = DatabaseHelper.instance,
+      _cycles = List<CycleEntry>.from(cycles);
   final DatabaseHelper _database;
   List<CycleEntry> _cycles = const [];
   bool _isLoading = false;
@@ -234,6 +244,26 @@ class CycleProvider extends ChangeNotifier {
     }
   }
 
+  /// The recorded period that *covers* [date], including days that are not its
+  /// start.
+  ///
+  /// A period of five days puts five days on the calendar, and every one of
+  /// them shows the day sheet's record actions. [entryOn] only matches the start
+  /// date, so on day three of a period Move and Remove found nothing, returned
+  /// early, and read as dead buttons - "button doesn't work". This is the lookup
+  /// those actions should have used.
+  CycleEntry? entryCovering(DateTime date) {
+    final day = dateOnly(date);
+    for (final cycle in _cycles) {
+      final start = dateOnly(cycle.startDate);
+      // A start with no length recorded still owns its own day.
+      final span = (cycle.duration ?? 1) - 1;
+      final end = start.add(Duration(days: span));
+      if (!day.isBefore(start) && !day.isAfter(end)) return cycle;
+    }
+    return null;
+  }
+
   CycleEntry? entryOn(DateTime date) {
     final day = dateOnly(date);
     for (final cycle in _cycles) {
@@ -266,7 +296,9 @@ class CycleProvider extends ChangeNotifier {
     final day = dateOnly(startDate);
     try {
       await _database.deleteCycleByStartDate(day);
-      _cycles = _cycles.where((e) => e.startDate != day).toList(growable: false);
+      _cycles = _cycles
+          .where((e) => e.startDate != day)
+          .toList(growable: false);
       _revision++;
       _lastError = null;
       notifyListeners();

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../providers/settings_provider.dart';
 import '../providers/update_provider.dart';
+import '../theme/elara_layout.dart';
 import '../theme/elara_theme.dart';
 import '../theme/elara_motion.dart';
 import '../widgets/icons.dart';
@@ -91,11 +92,7 @@ class _RootScaffoldState extends State<RootScaffold> {
       selected: ElaraIcons.calendarMonth,
       label: 'Calendar',
     ),
-    (
-      icon: ElaraIcons.trend,
-      selected: ElaraIcons.trend,
-      label: 'Insights',
-    ),
+    (icon: ElaraIcons.trend, selected: ElaraIcons.trend, label: 'Insights'),
     (
       icon: Icons.settings_outlined,
       selected: Icons.settings,
@@ -196,7 +193,9 @@ class _RootScaffoldState extends State<RootScaffold> {
                   children: [
                     parallax,
                     // The left edge is reserved for the back gesture.
-                    _BackGesture(onBack: () => Navigator.of(context).maybePop()),
+                    _BackGesture(
+                      onBack: () => Navigator.of(context).maybePop(),
+                    ),
                   ],
                 ),
           const ElaraStatusBarScrim(),
@@ -272,8 +271,7 @@ class _BackGestureState extends State<_BackGesture> {
           },
           onHorizontalDragEnd: (d) {
             final travelled = _dx > width * 0.33;
-            final flicked =
-                d.velocity.pixelsPerSecond.dx > 550 && _dx > 40;
+            final flicked = d.velocity.pixelsPerSecond.dx > 550 && _dx > 40;
             if (travelled || flicked) {
               widget.onBack();
             }
@@ -304,7 +302,20 @@ class ElaraNavBar extends StatefulWidget {
   // The prototype's bar is `h-[76px]` *including* a 1px ring on each side.
   // Flutter's `Border.all` is painted inside the box, so an 76px bar with a
   // border was 76px of ink and read as a fatter capsule than the reference.
+  //
+  // On a short window - a phone in landscape, a split screen - 76 plus the
+  // system inset is a fifth of the display, and the page behind it loses the
+  // room to show a card. The bar drops to 60 there: the glyphs and labels are
+  // the same size, the air around them is what goes.
   static const double barHeight = 76;
+  static const double compactBarHeight = 60;
+
+  /// Read the height for the window we are in. Every place that positions
+  /// something against the bar - its own layout, the fade above it, and the
+  /// clearance a page reserves - has to use this, not the constant, or the
+  /// pieces come apart on the short window.
+  static double heightFor(BuildContext context) =>
+      ElaraLayout.of(context).isShort ? compactBarHeight : barHeight;
 
   static const double addButtonSize = 66;
   static const double addButtonRise = 18;
@@ -321,6 +332,11 @@ class _ElaraNavBarState extends State<ElaraNavBar> {
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final bottomInset = MediaQuery.paddingOf(context).bottom;
+    // One number for every part of this bar, read from the window. Before this
+    // the constant was used in three places and the height actually painted was
+    // a fourth number in between, so on a short window the fade would have
+    // stopped in mid-air above the capsule.
+    final barHeight = ElaraNavBar.heightFor(context);
     return Padding(
       padding: EdgeInsets.fromLTRB(
         ElaraSpacing.md,
@@ -337,7 +353,7 @@ class _ElaraNavBarState extends State<ElaraNavBar> {
             left: 0,
             right: 0,
             top: 0,
-            bottom: ElaraNavBar.barHeight + ElaraNavBar.addButtonRise,
+            bottom: barHeight + ElaraNavBar.addButtonRise,
             child: IgnorePointer(
               child: Container(
                 decoration: BoxDecoration(
@@ -380,9 +396,7 @@ class _ElaraNavBarState extends State<ElaraNavBar> {
               // skips the per-frame backdrop pass entirely.
               child: Container(
                 key: ElaraNavBar.cardKey,
-                constraints: const BoxConstraints(
-                  minHeight: ElaraNavBar.barHeight,
-                ),
+                constraints: const BoxConstraints(minHeight: barHeight),
                 decoration: BoxDecoration(
                   color: tokens.bgCard.withValues(alpha: 0.9),
                   borderRadius: BorderRadius.circular(38),
@@ -402,9 +416,10 @@ class _ElaraNavBarState extends State<ElaraNavBar> {
           ),
           // The "+" rises above the bar and rotates 135° when the log is open.
           Positioned(
-            top: -ElaraNavBar.addButtonRise -
+            top:
+                -ElaraNavBar.addButtonRise -
                 ElaraNavBar.addButtonSize / 2 +
-                ElaraNavBar.barHeight / 2,
+                barHeight / 2,
             left: 0,
             right: 0,
             child: Center(
@@ -513,48 +528,48 @@ class _NavSlot extends StatelessWidget {
           borderRadius: BorderRadius.circular(30),
 
           child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: ElaraSpacing.sm),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              // The selected tab gets the full accent-soft rounded-full pill
-              // behind its icon (the redesign's layoutId="tab-pill").
-              SizedBox(
-                height: 32,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    if (isSelected)
-                      Container(
-                        width: 60,
-                        height: 32,
-                        decoration: BoxDecoration(
-                          color: tokens.accentSoft,
-                          borderRadius: BorderRadius.circular(30),
+            padding: const EdgeInsets.symmetric(vertical: ElaraSpacing.sm),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                // The selected tab gets the full accent-soft rounded-full pill
+                // behind its icon (the redesign's layoutId="tab-pill").
+                SizedBox(
+                  height: 32,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      if (isSelected)
+                        Container(
+                          width: 60,
+                          height: 32,
+                          decoration: BoxDecoration(
+                            color: tokens.accentSoft,
+                            borderRadius: BorderRadius.circular(30),
+                          ),
                         ),
-                      ),
-                    _NavIcon(i: i, isSelected: isSelected, tokens: tokens),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 2),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(2, 0, 2, 6),
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: type.caption(
-                    isSelected
-                        ? tokens.textPrimary
-                        : tokens.textSecondaryStrong,
+                      _NavIcon(i: i, isSelected: isSelected, tokens: tokens),
+                    ],
                   ),
                 ),
-              ),
-            ],
+                const SizedBox(height: 2),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(2, 0, 2, 6),
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: type.caption(
+                      isSelected
+                          ? tokens.textPrimary
+                          : tokens.textSecondaryStrong,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
         ),
       ),
     );

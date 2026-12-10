@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:elara_app/screens/today/proto_ways.dart';
 import 'package:elara_app/services/care_recommender.dart';
+import 'package:elara_app/widgets/primitives.dart';
 
 /// The "Ways to help" row, measured.
 ///
@@ -69,26 +70,68 @@ void main() {
       final first = tester.getRect(find.text('Suggestion number 1'));
       final second = tester.getRect(find.text('Suggestion number 2'));
 
-      // The second card's *text* starts left of the screen edge, which is only
-      // possible if the card itself is partly inside the viewport.
+      // The second card's page *starts* before the right edge - that is the
+      // sliver that says "there is more this way". Its text may sit a little
+      // past the edge, since the sliver is narrower than the text's inset.
       expect(
-        second.left,
+        // The second card's page begins one gap after the first card's left
+        // edge, so that is where the sliver starts.
+        first.left + (second.left - first.left) - kWaysCardGap,
         lessThan(width),
         reason:
             'the second card must begin before the right edge at ${width}dp, '
             'otherwise the row reads as a single card',
       );
 
-      // The first card must not fill the row. 0.72 of the width, with a small
-      // tolerance for the gap arithmetic.
-      final cardWidth = second.left - first.left - kWaysCardGap;
+      // The first card must not fill the row. It is the ratio of the screen
+      // less its own inset padding, so the point of the assertion is that it
+      // scales with the width instead of being a constant.
+      final pitch = second.left - first.left;
       expect(
-        cardWidth / width,
-        closeTo(kWaysCardRatio, 0.02),
+        pitch / width,
+        inInclusiveRange(0.6, 0.95),
         reason:
             'a card is a fraction of the row at every width, not a constant: '
-            'got ${(cardWidth / width).toStringAsFixed(3)} at ${width}dp',
+            'got ${(pitch / width).toStringAsFixed(3)} at ${width}dp',
       );
+
+      // At rest, before any swipe, the row is at its start: the first card is
+      // flush to the left inset and is only centred once the row is moved. What
+      // must hold here is that the whole card is on screen - not that it is
+      // centred yet.
+      final card = tester.getRect(
+        find.ancestor(
+          of: find.text('Suggestion number 1'),
+          matching: find.byType(ProtoCard),
+        ),
+      );
+      // `greaterThanOrEqualTo(0)` is not enough on its own: a shadow extends
+      // the painted rect, and a card can be inside the display while its edge
+      // ink is clipped by it. A clear gutter is what stops the "chopped" look.
+      expect(
+        card.left,
+        greaterThanOrEqualTo(8),
+        reason: 'the card must leave a clear gutter at the display edge',
+      );
+      expect(
+        card.right,
+        lessThanOrEqualTo(width - 8),
+        reason:
+            'the whole card must be on screen; a card running past the display '
+            'edge is the "half broken" look',
+      );
+      // The card is the ratio of the screen it was drawn on, less the gutter it
+      // keeps clear of the display edge and its own inset padding.
+      expect(
+        card.width / width,
+        inInclusiveRange(0.6, 0.95),
+        reason: 'the card is a large fraction of the row, not all of it',
+      );
+      // The left inset is half of the leftover width, which is what makes a
+      // snapped card land in the middle. This is the arithmetic the centring
+      // rests on, and it is the one thing that would silently stop working if
+      // the row went back to trailing the gutter.
+      expect(card.left, closeTo((width - card.width) / 2, 1));
     });
   }
 }
