@@ -755,11 +755,16 @@ void main() {
     await pumpApp(tester, graph);
 
     final heading = find.text('Ways to avoid');
+    // Bring the *row* into the viewport, not the heading: the row is what has
+    // to be on screen, and `scrollUntilVisible` stops as soon as its target is
+    // visible at the very bottom edge - which then scrolls the heading off the
+    // top on the next nudge. `ensureVisible` centres it instead.
     await tester.scrollUntilVisible(
-      heading,
+      find.text('Avoid').first,
       200,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.ensureVisible(heading);
     await settle(tester);
 
     // Put the heading a third of the way down the clear area. The nav bar and
@@ -770,7 +775,9 @@ void main() {
     final navBar = tester.getRect(find.byType(ElaraNavBar));
     final barInset = _logicalSize.height - navBar.top;
     final clearHeight = _logicalSize.height - barInset;
-    final target = clearHeight / 3;
+    // 0.28 rather than a third: the card is ~330dp tall at this width, and the
+    // heading needs to sit high enough that the whole card clears the bar.
+    final target = clearHeight * 0.28;
     final current = tester.getRect(heading).top;
     final delta = current - target;
     await tester.dragFrom(
