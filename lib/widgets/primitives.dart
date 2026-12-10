@@ -607,8 +607,18 @@ class ProtoCard extends StatelessWidget {
         borderRadius: radius,
         border: Border.all(color: tokens.divider),
       ),
+      // `dashed` still has to be a *card*. It used to fill with `bgPrimary`,
+      // which is exactly the page colour behind it, so in dark mode the
+      // outline (divider, 8% white) and the fill were both invisible: the
+      // card's text sat directly on the page with nothing holding it, and
+      // "Just a general idea" cards read as loose text rather than as the same
+      // card as their neighbours. That is the "not readable properly" report -
+      // the words were legible, the surface was not there.
+      //
+      // The dashed ring still carries "this is an estimate, not something she
+      // told you"; only the fill changed, so the tone keeps its meaning.
       ProtoCardTone.dashed => BoxDecoration(
-        color: tokens.bgPrimary,
+        color: tokens.bgCard,
         borderRadius: radius,
       ),
       ProtoCardTone.sunken => BoxDecoration(

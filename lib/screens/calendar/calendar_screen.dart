@@ -62,7 +62,11 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
   /// Month navigation with a "Back to today" affordance. Pulled out of the
   /// build method so it can live inside the calendar card alongside the grid.
-  Widget _monthNav(BuildContext context, ElaraTokens tokens, ElaraTypography type) {
+  Widget _monthNav(
+    BuildContext context,
+    ElaraTokens tokens,
+    ElaraTypography type,
+  ) {
     return Row(
       children: [
         IconButton(
@@ -96,9 +100,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     _visibleMonth.month != DateTime.now().month)
                   Text(
                     'Back to today',
-                    style: type.caption(tokens.accentText).copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: type
+                        .caption(tokens.accentText)
+                        .copyWith(fontWeight: FontWeight.w600),
                   ),
               ],
             ),
@@ -137,8 +141,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
     final starts = {
       for (final entry in cycles.cycles) dateOnly(entry.startDate),
     };
-    final selectedDay =
-        cells.firstWhere((d) => d != null && dateOnly(d.date) == dateOnly(_selected), orElse: () => null);
+    final selectedDay = cells.firstWhere(
+      (d) => d != null && dateOnly(d.date) == dateOnly(_selected),
+      orElse: () => null,
+    );
 
     return ListView(
       physics: ElaraMotion.scroll,
@@ -275,7 +281,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
           // instantly, which read as a redraw rather than as the panel
           // updating.
           AnimatedSwitcher(
-            duration: ElaraMotion.duration(context, const Duration(milliseconds: 220)),
+            duration: ElaraMotion.duration(
+              context,
+              const Duration(milliseconds: 220),
+            ),
             switchInCurve: ElaraMotion.ease,
             switchOutCurve: Curves.easeInCubic,
             transitionBuilder: (child, animation) => FadeTransition(
@@ -425,9 +434,7 @@ class _MonthGridSlideState extends State<_MonthGridSlide>
             begin: Offset(_forward ? dx : -dx, 0),
             end: Offset.zero,
           ).animate(curved),
-          child: RepaintBoundary(
-            child: _gridFrom(_incoming!),
-          ),
+          child: RepaintBoundary(child: _gridFrom(_incoming!)),
         ),
       ],
     );
@@ -555,9 +562,7 @@ class _DayCell extends StatelessWidget {
     final semanticsLabel = [
       formatShortDate(day.date),
       hasPhase ? day.label : 'no phase',
-      day.isRecorded
-          ? 'recorded'
-          : 'projected, not a confirmed phase',
+      day.isRecorded ? 'recorded' : 'projected, not a confirmed phase',
       if (isToday) 'today',
       if (isSelected) 'selected',
     ].join(', ');
@@ -583,8 +588,8 @@ class _DayCell extends StatelessWidget {
                     color: isStart && hasPhase
                         ? tokens.heroFill(phaseKey)
                         : hasPhase
-                            ? tokens.phaseTint(phaseKey, pct: isProjected ? 6 : 22)
-                            : null,
+                        ? tokens.phaseTint(phaseKey, pct: isProjected ? 6 : 22)
+                        : null,
                     borderRadius: BorderRadius.circular(18),
                     // A projected day is outlined by a *dashed* hairline, so
                     // the grid reads as "certain, then estimated" at a glance.
@@ -643,10 +648,12 @@ class _DayCell extends StatelessWidget {
                     isSelected || isStart
                         ? tokens.onHero
                         : hasPhase
-                            ? tokens.phaseText(phaseKey)
-                            : tokens.textPrimary,
+                        ? tokens.phaseText(phaseKey)
+                        : tokens.textPrimary,
                     size: 17,
-                    weight: isSelected || isStart ? FontWeight.w600 : FontWeight.w500,
+                    weight: isSelected || isStart
+                        ? FontWeight.w600
+                        : FontWeight.w500,
                   ),
                 ),
               ),
@@ -660,10 +667,12 @@ class _DayCell extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        if (hasSymptom) _BottomDot(
+                        if (hasSymptom)
+                          _BottomDot(
                             color: (isSelected || isStart)
                                 ? tokens.onHero
-                                : tokens.textPrimary),
+                                : tokens.textPrimary,
+                          ),
                         if (hasReminder) ...[
                           const SizedBox(width: 3),
                           _BottomDot(
@@ -815,16 +824,15 @@ class _DayPanel extends StatelessWidget {
                   children: [
                     Text(
                       formatWeekday(day.date) +
-                          (dateOnly(day.date) == dateOnly(DateTime.now()) ? ' · Today' : ''),
+                          (dateOnly(day.date) == dateOnly(DateTime.now())
+                              ? ' · Today'
+                              : ''),
                       style: type.caption(tokens.textSecondaryStrong),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       formatDayMonth(day.date),
-                      style: type.displayNumber(
-                        tokens.textPrimary,
-                        size: 30,
-                      ),
+                      style: type.displayNumber(tokens.textPrimary, size: 30),
                     ),
                   ],
                 ),
@@ -907,12 +915,29 @@ class _DayPanel extends StatelessWidget {
             const SizedBox(height: ElaraSpacing.xs),
             _ReminderList(date: day.date, future: true),
           ] else ...[
+            // One "Reported that day" block, not two.
+            //
+            // This used to render the symptom list and then the reminder list,
+            // and each prints its own empty state. On a day with nothing
+            // recorded - every ordinary day - that was the same sentence
+            // twice, one under the other: the "double nothing is recorded"
+            // report. The fix is not to drop the reminder half (a day with a
+            // note still needs both), it is to print the empty state *once* for
+            // the section and let each half speak only when it has something to
+            // say.
             const SizedBox(height: ElaraSpacing.lg),
             ElaraOverline('Reported that day'),
             const SizedBox(height: ElaraSpacing.xs),
-            _SymptomList(date: day.date),
-            const SizedBox(height: ElaraSpacing.md),
-            _ReminderList(date: day.date, future: false),
+            if (!_hasAnythingOn(context, day.date))
+              Text(
+                'Nothing recorded.',
+                style: type.body(tokens.textSecondaryStrong),
+              )
+            else ...[
+              _SymptomList(date: day.date),
+              const SizedBox(height: ElaraSpacing.md),
+              _ReminderList(date: day.date, future: false),
+            ],
           ],
           const SizedBox(height: ElaraSpacing.lg),
           Wrap(
@@ -931,14 +956,13 @@ class _DayPanel extends StatelessWidget {
                   variant: ProtoButtonVariant.danger,
                   onTap: () => _removeStart(context, day.date),
                 ),
-              ] else
-                if (!isFuture)
-                  _ActionButton(
-                    icon: ElaraIcons.drop,
-                    label: 'Period started here',
-                    variant: ProtoButtonVariant.secondary,
-                    onTap: () => _logStartOnDay(context, day.date),
-                  ),
+              ] else if (!isFuture)
+                _ActionButton(
+                  icon: ElaraIcons.drop,
+                  label: 'Period started here',
+                  variant: ProtoButtonVariant.secondary,
+                  onTap: () => _logStartOnDay(context, day.date),
+                ),
               if (!isFuture)
                 _ActionButton(
                   icon: ElaraIcons.bandage,
@@ -979,7 +1003,13 @@ class _DayPanel extends StatelessWidget {
     final ok = await cycles.moveStartDate(entry.id!, dateOnly(picked));
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(ok ? 'Moved to ${formatShortDate(dateOnly(picked))}.' : (cycles.lastError ?? 'Could not move that date.'))),
+      SnackBar(
+        content: Text(
+          ok
+              ? 'Moved to ${formatShortDate(dateOnly(picked))}.'
+              : (cycles.lastError ?? 'Could not move that date.'),
+        ),
+      ),
     );
   }
 
@@ -1001,18 +1031,39 @@ class _DayPanel extends StatelessWidget {
       builder: (context) => AlertDialog(
         backgroundColor: context.elara.bgCard,
         surfaceTintColor: context.elara.transparent,
-        title: Text('Remove this start?', style: context.type.title(context.elara.textPrimary, size: 18)),
-        content: Text('The period recorded on ${formatDayMonth(date)} will be removed and the prediction recalculated from what remains.', style: context.type.body(context.elara.textSecondaryStrong)),
+        title: Text(
+          'Remove this start?',
+          style: context.type.title(context.elara.textPrimary, size: 18),
+        ),
+        content: Text(
+          'The period recorded on ${formatDayMonth(date)} will be removed and the prediction recalculated from what remains.',
+          style: context.type.body(context.elara.textSecondaryStrong),
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Keep it')),
-          TextButton(onPressed: () => Navigator.of(context).pop(true), child: Text('Remove', style: context.type.subtitle(context.elara.dangerText, size: 14))),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Keep it'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(
+              'Remove',
+              style: context.type.subtitle(context.elara.dangerText, size: 14),
+            ),
+          ),
         ],
       ),
     );
     if (confirmed != true || !context.mounted) return;
     final ok = await cycles.deleteCycle(entry.id!);
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ok ? 'Removed.' : (cycles.lastError ?? 'Could not remove it.'))));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          ok ? 'Removed.' : (cycles.lastError ?? 'Could not remove it.'),
+        ),
+      ),
+    );
   }
 
   Future<void> _logStartOnDay(BuildContext context, DateTime date) async {
@@ -1031,6 +1082,14 @@ class _DayPanel extends StatelessWidget {
   }
 }
 
+/// Whether the day carries anything in either half of "Reported that day".
+///
+/// The section prints its own empty state, so this answers the question once
+/// for both lists rather than letting each announce its own version of it.
+bool _hasAnythingOn(BuildContext context, DateTime date) =>
+    context.watch<SymptomsProvider>().on(date).isNotEmpty ||
+    context.watch<RemindersProvider>().on(date).isNotEmpty;
+
 class _SymptomList extends StatelessWidget {
   const _SymptomList({required this.date});
   final DateTime date;
@@ -1038,18 +1097,20 @@ class _SymptomList extends StatelessWidget {
   Widget build(BuildContext context) {
     final symptoms = context.watch<SymptomsProvider>();
     final onDay = symptoms.on(date);
-    final tokens = context.elara;
-    final type = context.type;
-    if (onDay.isEmpty) {
-      return Text('Nothing recorded.', style: type.body(tokens.textSecondaryStrong));
-    }
+    // Silent when empty: the "Reported that day" section above prints the
+    // empty state once for the day. Printing it here too is what made the
+    // sentence appear twice.
+    if (onDay.isEmpty) return const SizedBox.shrink();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         for (final symptom in onDay)
           ElaraListRow(
             title: symptom.kind.label,
-            subtitle: [symptom.severityLabel, if (symptom.note != null) symptom.note!].join(' · '),
+            subtitle: [
+              symptom.severityLabel,
+              if (symptom.note != null) symptom.note!,
+            ].join(' · '),
             icon: iconForSymptom(symptom.kind),
             onTap: () => SymptomEditor.show(context, existing: symptom),
           ),
@@ -1068,8 +1129,16 @@ class _ReminderList extends StatelessWidget {
     final onDay = reminders.on(date);
     final tokens = context.elara;
     final type = context.type;
+    // Same rule as the symptom half. `Planned` still owns its own empty state,
+    // because on a future day it is the only block on the card and the day is
+    // not "empty", it is simply ahead.
     if (onDay.isEmpty) {
-      return Text(future ? 'Nothing planned yet.' : 'Nothing recorded.', style: type.body(tokens.textSecondaryStrong));
+      return future
+          ? Text(
+              'Nothing planned yet.',
+              style: type.body(tokens.textSecondaryStrong),
+            )
+          : const SizedBox.shrink();
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1078,9 +1147,15 @@ class _ReminderList extends StatelessWidget {
           ElaraListRow(
             title: reminder.title,
             subtitle: reminder.note,
-            icon: reminder.done ? ElaraIcons.confirmed : ElaraIcons.notification,
+            icon: reminder.done
+                ? ElaraIcons.confirmed
+                : ElaraIcons.notification,
             trailingText: reminder.done ? 'Done' : null,
-            onTap: () => CareReminderEditor.show(context, initialDate: date, existing: reminder),
+            onTap: () => CareReminderEditor.show(
+              context,
+              initialDate: date,
+              existing: reminder,
+            ),
           ),
       ],
     );
@@ -1110,8 +1185,18 @@ class _ActionButton extends StatelessWidget {
 }
 
 const List<String> _monthNames = [
-  'January', 'February', 'March', 'April', 'May', 'June', 'July',
-  'August', 'September', 'October', 'November', 'December',
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
 ];
 String _formatMonthYear(DateTime month) =>
     '${_monthNames[month.month - 1]} ${month.year}';

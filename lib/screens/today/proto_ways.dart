@@ -50,6 +50,37 @@ const double kWaysCardRatio = 0.72;
 /// The gap between cards, and the only other number the row arithmetic needs.
 const double kWaysCardGap = 12;
 
+/// How long a row takes to settle onto a card edge after a flick.
+const Duration kWaysSnapDuration = Duration(milliseconds: 260);
+
+/// Settles a card row on a card edge.
+///
+/// The rows used `PageScrollPhysics`, which pages by *viewport* - it snaps to
+/// multiples of the visible width, not to the width of a card. Here a card is
+/// 72% of the viewport, so every flick carried the row past the card it was
+/// meant to show: the first card ended up almost entirely off the left edge and
+/// the next one was cut in half by the right edge, which is the "goes way too
+/// much to the left, not readable properly" report. The dots said card 2 while
+/// the screen showed a seam between cards 1 and 2.
+///
+/// This snaps to `card + gap` steps - the actual pitch of the row - so one
+/// swipe lands with a card flush to the gutter and the next one peeking, every
+/// time. It also clamps to the scroll extent, so the last card cannot park
+/// itself under the right edge.
+void snapCardsToNearest(ScrollController controller, ScrollMetrics metrics) {
+  if (!controller.hasClients) return;
+  final step = metrics.viewportDimension * kWaysCardRatio + kWaysCardGap;
+  if (step <= 0) return;
+  var target = (metrics.pixels / step).round() * step;
+  target = target.clamp(metrics.minScrollExtent, metrics.maxScrollExtent);
+  if ((metrics.pixels - target).abs() < 1) return;
+  controller.animateTo(
+    target,
+    duration: kWaysSnapDuration,
+    curve: Curves.easeOutCubic,
+  );
+}
+
 class _ProtoWaysState extends State<ProtoWays> {
   final _controller = ScrollController();
   int _index = 0;
@@ -149,32 +180,46 @@ class _ProtoWaysState extends State<ProtoWays> {
                 // `LayoutBuilder` and a viewport cannot report an intrinsic
                 // size; a Row can, and five cards is nothing to lay out.
                 child: IntrinsicHeight(
-                  child: SingleChildScrollView(
-                    controller: _controller,
-                    scrollDirection: Axis.horizontal,
-                    physics: const PageScrollPhysics(),
-                    padding: EdgeInsets.only(
-                      left: bleed,
-                      right: bleed + kWaysCardGap,
-                    ),
-                    child: Row(
-                      // Equal heights without a number: the Row's children
-                      // stretch to the intrinsic height it computed.
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        for (final suggestion in widget.suggestions)
-                          Padding(
-                            padding: const EdgeInsets.only(right: kWaysCardGap),
-                            child: SizedBox(
-                              width: cardWidth,
-                              child: _WayCard(
-                                suggestion: suggestion,
-                                phaseKey: widget.phaseKey,
-                                onTap: () => _openSheet(context),
+                  // Snap on *scroll end*, not on every pixel: a physics class
+                  // that snaps continuously fights the finger mid-drag. The
+                  // listener only acts once the drag has been released.
+                  child: NotificationListener<ScrollEndNotification>(
+                    onNotification: (notification) {
+                      snapCardsToNearest(_controller, notification.metrics);
+                      return false;
+                    },
+                    child: SingleChildScrollView(
+                      controller: _controller,
+                      scrollDirection: Axis.horizontal,
+                      // Not `PageScrollPhysics`: it pages by the viewport, so it
+                      // overshoots a 72%-wide card on every flick. See
+                      // [snapCardsToNearest].
+                      physics: const ClampingScrollPhysics(),
+                      padding: EdgeInsets.only(
+                        left: bleed,
+                        right: bleed + kWaysCardGap,
+                      ),
+                      child: Row(
+                        // Equal heights without a number: the Row's children
+                        // stretch to the intrinsic height it computed.
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final suggestion in widget.suggestions)
+                            Padding(
+                              padding: const EdgeInsets.only(
+                                right: kWaysCardGap,
+                              ),
+                              child: SizedBox(
+                                width: cardWidth,
+                                child: _WayCard(
+                                  suggestion: suggestion,
+                                  phaseKey: widget.phaseKey,
+                                  onTap: () => _openSheet(context),
+                                ),
                               ),
                             ),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -666,18 +711,20 @@ class _ProtoAvoidState extends State<ProtoAvoid> {
                 // Same intrinsic-height approach as ProtoWays: the tallest
                 // card decides, no arithmetic.
                 child: IntrinsicHeight(
-                  // The dots follow the scroll, same arithmetic as the help
-                  // row. `onNotification` is not a SingleChildScrollView
-                  // parameter, so the listener wraps it.
-                  child: NotificationListener<ScrollNotification>(
-                    onNotification: (_) {
+                  // The dots follow the scroll, and the row settles on a card
+                  // edge when the drag is released - the same snap the help
+                  // row gets, from the same helper, so one swipe always lands
+                  // with a whole card at the gutter and the next peeking.
+                  child: NotificationListener<ScrollEndNotification>(
+                    onNotification: (notification) {
                       _onScroll();
+                      snapCardsToNearest(_controller, notification.metrics);
                       return false;
                     },
                     child: SingleChildScrollView(
                       controller: _controller,
                       scrollDirection: Axis.horizontal,
-                      physics: const PageScrollPhysics(),
+                      physics: const ClampingScrollPhysics(),
                       padding: EdgeInsets.only(
                         left: bleed,
                         right: bleed + kWaysCardGap,
