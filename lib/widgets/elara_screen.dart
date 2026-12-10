@@ -101,51 +101,48 @@ class _ElaraScreenState extends State<ElaraScreen> {
               contentBottom,
             ),
             child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (widget.eyebrow != null) ...[
-                    Text(
-                      widget.eyebrow!,
-                      style: type.overline(tokens.textSecondaryStrong),
-                    ),
-                    const SizedBox(height: ElaraSpacing.sm),
-                  ],
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (widget.eyebrow != null) ...[
                   Text(
-                    widget.title,
-                    // The prototype's large title is `display` — the
-                    // Newsreader serif at 40px (32px for long titles),
-                    // `font-medium`, leading 1.06. `headline` is the
-                    // sans, which made every screen title look like a
-                    // different app next to the reference.
-                    style: type.displayHeading(
-                      tokens.textPrimary,
-                      size: widget.title.length > 24 ? 32 : 40,
-                    ),
+                    widget.eyebrow!,
+                    style: type.overline(tokens.textSecondaryStrong),
                   ),
-                  if (widget.subtitle != null) ...[
-                    const SizedBox(height: ElaraSpacing.sm),
-                    // No clamp: the prototype lets this wrap to as
-                    // many lines as it needs, and two lines cut
-                    // "…and Today says which it used." off the
-                    // Preferences subtitle with an ellipsis.
-                    Text(
-                      widget.subtitle!,
-                      style: type.subtitle(tokens.textSecondaryStrong),
-                    ),
-                  ],
-                  if (widget.action != null) ...[
-                    const SizedBox(height: ElaraSpacing.sm),
-                    Align(
-                      alignment: Alignment.topRight,
-                      child: widget.action!,
-                    ),
-                  ],
-                  const SizedBox(height: ElaraSpacing.xl),
-                  ...widget.children,
+                  const SizedBox(height: ElaraSpacing.sm),
                 ],
-              ),
+                Text(
+                  widget.title,
+                  // The prototype's large title is `display` — the
+                  // Newsreader serif at 40px (32px for long titles),
+                  // `font-medium`, leading 1.06. `headline` is the
+                  // sans, which made every screen title look like a
+                  // different app next to the reference.
+                  style: type.displayHeading(
+                    tokens.textPrimary,
+                    size: widget.title.length > 24 ? 32 : 40,
+                  ),
+                ),
+                if (widget.subtitle != null) ...[
+                  const SizedBox(height: ElaraSpacing.sm),
+                  // No clamp: the prototype lets this wrap to as
+                  // many lines as it needs, and two lines cut
+                  // "…and Today says which it used." off the
+                  // Preferences subtitle with an ellipsis.
+                  Text(
+                    widget.subtitle!,
+                    style: type.subtitle(tokens.textSecondaryStrong),
+                  ),
+                ],
+                if (widget.action != null) ...[
+                  const SizedBox(height: ElaraSpacing.sm),
+                  Align(alignment: Alignment.topRight, child: widget.action!),
+                ],
+                const SizedBox(height: ElaraSpacing.xl),
+                ...widget.children,
+              ],
             ),
           ),
+        ),
       ],
     );
 
@@ -168,97 +165,119 @@ class _ElaraScreenState extends State<ElaraScreen> {
         return Scaffold(
           backgroundColor: tokens.bgPrimary,
           body: Stack(
-          children: [
-            // The scrollable content — built once, reused every frame.
-            child!,
-            // The compact bar: fades in once the large title has scrolled away.
-            // The fade is baked into the background colour's alpha instead of
-            // an `AnimatedOpacity`/`Opacity` wrapper — `Opacity` forces a
-            // saveLayer on every frame the scroll offset changes, and this
-            // bar repaints on every scroll frame. A colour alpha is a plain
-            // paint-phase composite with no offscreen buffer.
-            Positioned(
-              left: 0,
-              right: 0,
-              top: 0,
-              child: IgnorePointer(
-                ignoring: opacity < 0.01,
-                child: Container(
-                  height: barHeight,
-                  padding: const EdgeInsets.fromLTRB(
-                    ElaraSpacing.lg,
-                    0,
-                    ElaraSpacing.lg,
-                    ElaraSpacing.md,
-                  ),
-                  // No surface and no rule: the title floats over the content
-                  // as it scrolls under it. The 94%-opaque fill was a bar in
-                  // all but name ("not a transparent bar, but a line running
-                  // the UI" was the report), and the bottom border drew a
-                  // hairline straight across the page once the title had
-                  // scrolled away. It is a shadow instead - it reads only where
-                  // there is something behind it to darken, and it leaves no
-                  // edge of its own.
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        tokens.bgPrimary.withValues(alpha: 0.92 * opacity),
-                        tokens.bgPrimary.withValues(alpha: 0.0),
-                      ],
-                    ),
-                  ),
-                  // The text has to fade with the bar, not just the gradient
-                  // behind it. The gradient's alpha was the only thing
-                  // multiplied by `opacity`, so at scroll 0 the compact title
-                  // was painted at full strength over the page's large title -
-                  // two "Settings" side by side, with a second smaller one on
-                  // every screen that uses this scaffold.
-                  child: Center(
-                    child: Text(
-                      widget.title,
-                      style: type.display(
-                        // Alpha on the ink rather than an Opacity wrapper:
-                        // this rebuilds on every scroll frame, and an
-                        // `Opacity` would force a saveLayer each time.
-                        tokens.textPrimary.withValues(alpha: opacity),
-                        size: 18,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            // Back button on pushed pages.
-            if (widget.back)
+            children: [
+              // The scrollable content — built once, reused every frame.
+              child!,
+              // The compact bar: fades in once the large title has scrolled away.
+              // The fade is baked into the background colour's alpha instead of
+              // an `AnimatedOpacity`/`Opacity` wrapper — `Opacity` forces a
+              // saveLayer on every frame the scroll offset changes, and this
+              // bar repaints on every scroll frame. A colour alpha is a plain
+              // paint-phase composite with no offscreen buffer.
               Positioned(
-                left: ElaraSpacing.md,
-                top: safeTop + 10,
+                left: 0,
+                right: 0,
+                top: 0,
                 child: IgnorePointer(
                   ignoring: opacity < 0.01,
-                  // Same fix as the title above: a hidden control must not
-                  // paint. IgnorePointer only stops taps, so the circle was
-                  // sitting on top of the large title at rest.
-                  child: Material(
-                    color: tokens.bgCard.withValues(alpha: 0.8 * opacity),
-                    shape: const CircleBorder(),
-                    child: InkWell(
-                      customBorder: const CircleBorder(),
-                      onTap: () => Navigator.of(context).maybePop(),
-                      child: SizedBox(
-                        width: 40,
-                        height: 40,
-                        child: Icon(
-                          ElaraIcons.previous,
-                          size: 22,
-                          color: tokens.textPrimary.withValues(alpha: opacity),
+                  child: Container(
+                    height: barHeight,
+                    padding: const EdgeInsets.fromLTRB(
+                      ElaraSpacing.lg,
+                      0,
+                      ElaraSpacing.lg,
+                      ElaraSpacing.md,
+                    ),
+                    // No surface and no rule: the title floats over the content
+                    // as it scrolls under it. The 94%-opaque fill was a bar in
+                    // all but name ("not a transparent bar, but a line running
+                    // the UI" was the report), and the bottom border drew a
+                    // hairline straight across the page once the title had
+                    // scrolled away. It is a shadow instead - it reads only where
+                    // there is something behind it to darken, and it leaves no
+                    // edge of its own.
+                    //
+                    // The gradient runs from 0.92 where the status bar is down to
+                    // 0.72 where the bar ends, instead of falling all the way to
+                    // 0. At the old ramp the ink was still `opacity`-strong at the
+                    // very bottom of the bar while the fill behind it had faded
+                    // out, so the last few dp of the word sat on whatever was
+                    // scrolling past: "Settings" scrolled down and its bottom half
+                    // washed out - the "broken in half" report. A floor on the
+                    // fill keeps the ink on its own surface for its whole height.
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          tokens.bgPrimary.withValues(alpha: 0.92 * opacity),
+                          tokens.bgPrimary.withValues(alpha: 0.72 * opacity),
+                        ],
+                      ),
+                    ),
+                    // The text has to fade with the bar, not just the gradient
+                    // behind it. The gradient's alpha was the only thing
+                    // multiplied by `opacity`, so at scroll 0 the compact title
+                    // was painted at full strength over the page's large title -
+                    // two "Settings" side by side, with a second smaller one on
+                    // every screen that uses this scaffold.
+                    // Left-aligned, not centred. `Center` put the small title in
+                    // the middle of the display while the large title it replaces
+                    // is left-aligned in the page gutter, so the word jumped
+                    // sideways as the page scrolled - the "goes in the middle"
+                    // half of the report. It also wraps once it is on one line
+                    // and the bar is narrow; one line, no wrap, so the title can
+                    // never be cut in two.
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        widget.title,
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.ellipsis,
+                        style: type.display(
+                          // Alpha on the ink rather than an Opacity wrapper:
+                          // this rebuilds on every scroll frame, and an
+                          // `Opacity` would force a saveLayer each time.
+                          tokens.textPrimary.withValues(alpha: opacity),
+                          size: 18,
                         ),
                       ),
                     ),
                   ),
                 ),
               ),
+              // Back button on pushed pages.
+              if (widget.back)
+                Positioned(
+                  left: ElaraSpacing.md,
+                  top: safeTop + 10,
+                  child: IgnorePointer(
+                    ignoring: opacity < 0.01,
+                    // Same fix as the title above: a hidden control must not
+                    // paint. IgnorePointer only stops taps, so the circle was
+                    // sitting on top of the large title at rest.
+                    child: Material(
+                      color: tokens.bgCard.withValues(alpha: 0.8 * opacity),
+                      shape: const CircleBorder(),
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: () => Navigator.of(context).maybePop(),
+                        child: SizedBox(
+                          width: 40,
+                          height: 40,
+                          child: Icon(
+                            ElaraIcons.previous,
+                            size: 22,
+                            color: tokens.textPrimary.withValues(
+                              alpha: opacity,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
             ],
           ),
         );

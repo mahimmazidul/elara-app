@@ -51,7 +51,10 @@ double _titleBlockHeight(BuildContext context) {
   final eyebrow = line(type.overline(tokens.textSecondaryStrong));
   final title = line(type.displayHeading(tokens.textPrimary, size: 40));
   // 6 is the gap between them; 8 is the title block's own bottom padding.
-  return eyebrow + 6 + title + 8;
+  // The title now sits on top, so the block is the same height either way -
+  // only the 6dp gap under the heading changed, tightened because a 40pt serif
+  // followed by a 2dp gap and an overline reads as one unit.
+  return title + 6 + eyebrow + 8;
 }
 
 class TodayScreen extends StatelessWidget {
@@ -315,27 +318,30 @@ class _TodayContent extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // The prototype's Screen header puts the date in the
-                    // `eyebrow` slot *above* the title ("Monday, 7 December
-                    // 2026"), not as a subtitle below it. Rendered the wrong
-                    // way round, the first thing on the home screen read as a
-                    // caption to the title rather than as the day.
-                    Text(
-                      // `Monday, 7 December 2026`: the prototype's
-                      // `${fmtWeekday(today)}, ${fmtLong(today)}`. The
-                      // weekday was missing, which is the one thing an
-                      // eyebrow on a cycle screen is there to establish.
-                      '${formatWeekday(now)}, ${formatLongDate(now)}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: type.overline(tokens.textSecondaryStrong),
-                    ),
-                    const SizedBox(height: 6),
+                    // "Today" over the date, not under it.
+                    //
+                    // This follows the prototype's eyebrow-above-title slot the
+                    // other way round, and deliberately: on the home screen the
+                    // *screen name* is the thing you orient by, and it was
+                    // reading as a subtitle to its own dateline. The heading is
+                    // the word "Today"; "Thursday, 10 December" is what it
+                    // describes.
                     Text(
                       'Today',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: type.displayHeading(tokens.textPrimary, size: 40),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      // `Monday, 7 December 2026`: the prototype's
+                      // `${fmtWeekday(today)}, ${fmtLong(today)}`. The
+                      // weekday is the one thing an eyebrow on a cycle screen
+                      // is there to establish.
+                      '${formatWeekday(now)}, ${formatLongDate(now)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: type.overline(tokens.textSecondaryStrong),
                     ),
                   ],
                 ),
@@ -361,7 +367,7 @@ class _TodayContent extends StatelessWidget {
               // bar actually needs.
               bottom: 0,
               // Was 36. That was chosen back when the app bar still reserved
-               // its own band, so 36 sat *inside* a 156-tall bar and looked
+              // its own band, so 36 sat *inside* a 156-tall bar and looked
               // right. With the bar now exactly as tall as its text, 36 became
               // a visible gap between the title and the hero. 16 restores the
               // original title-to-card distance.

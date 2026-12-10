@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../data/models/consent_record.dart';
@@ -18,6 +20,14 @@ class ConsentScreen extends StatefulWidget {
 class _ConsentScreenState extends State<ConsentScreen> {
   bool _busy = false;
   String? _error;
+
+  /// Drives the moon's phase as the invitation scrolls.
+  ///
+  /// The night panel scrolls with the page, so without this the moon is a
+  /// fixed drawing of one night. The user asked for it to cycle as you scroll -
+  /// full to new and round again - so the same 38% of the screen now carries a
+  /// lunar month: down the page is forward in time.
+  final _scroll = ScrollController();
   bool get _isUpgrade => widget.state == ConsentState.legacyAcknowledgementDue;
   bool get _isRevoked => widget.state == ConsentState.revoked;
   Future<void> _confirm() async {
@@ -58,6 +68,12 @@ class _ConsentScreenState extends State<ConsentScreen> {
   }
 
   @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final type = context.type;
@@ -81,104 +97,108 @@ class _ConsentScreenState extends State<ConsentScreen> {
         // does in the prototype.
         top: false,
         child: SingleChildScrollView(
+          controller: _scroll,
           padding: EdgeInsets.zero,
           child: Column(
             children: [
-              const _Night(),
+              _Night(scroll: _scroll),
               Padding(
                 padding: const EdgeInsets.fromLTRB(28, 28, 28, 28),
                 // Arrives with the rest of the app's entrance motion rather
                 // than appearing instantly.
                 child: ElaraRise(
                   child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    maxWidth: ElaraSpacing.readableWidth,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // The eyebrow keeps its own letter case. `ElaraOverline`
-                      // upper-cases, which is right for a group label but
-                      // wrong here: this line is prose ("Before you start"),
-                      // and the content tests assert the sentence as written.
-                      Text(
-                        _isUpgrade ? 'One thing first' : 'Before you start',
-                        style: type.label(tokens.textSecondaryStrong),
-                      ),
-                      const SizedBox(height: ElaraSpacing.sm),
-                      Text(
-                        _headline,
-                        style: type.display(tokens.textPrimary, size: 34),
-                      ),
-                      const SizedBox(height: ElaraSpacing.md),
-                      Text(_intro, style: type.body(tokens.textSecondaryStrong)),
-                      const SizedBox(height: ElaraSpacing.md),
-                      const _Point(
-                        icon: ElaraIcons.privacy,
-                        text:
-                            'Cycle dates stay in this app, on this phone, in '
-                            'storage only Elara can read.',
-                      ),
-                      const SizedBox(height: ElaraSpacing.sm),
-                      _Point(
-                        icon: ElaraIcons.shared,
-                        text: _isUpgrade
-                            ? 'Someone else entered these dates, so Elara '
-                                  'won\u2019t assume they were agreed to.'
-                            : 'This is a shared decision. Elara works best '
-                                  'when she knows it\u2019s there and '
-                                  'you\u2019re happy for her to use it.',
-                      ),
-                      const SizedBox(height: ElaraSpacing.sm),
-                      // The gate makes three promises and this is the third;
-                      // the rebuild dropped it, and claims_test exists to
-                      // notice exactly that.
-                      const _Point(
-                        icon: ElaraIcons.undo,
-                        text:
-                            'Take it back anytime from Settings. That also '
-                            'deletes what\u2019s stored.',
-                      ),
-                      const SizedBox(height: ElaraSpacing.xl),
-                      if (_error != null) ...[
-                        Text(_error!, style: type.caption(tokens.dangerText)),
-                        const SizedBox(height: ElaraSpacing.md),
-                      ],
-                      ProtoButton(
-                        // The prototype's `<Button variant="phase">`: the
-                        // one decisive action on the screen takes the phase
-                        // colour, not Material's grey.
-                        variant: ProtoButtonVariant.phase,
-                        full: true,
-                        onPressed: _busy ? null : _confirm,
-                        child: _busy
-                            ? SizedBox(
-                                height: 16,
-                                width: 16,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: tokens.onPhase,
-                                ),
-                              )
-                            : Text(_primaryLabel),
-                      ),
-                      if (_isUpgrade) ...[
+                    constraints: const BoxConstraints(
+                      maxWidth: ElaraSpacing.readableWidth,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // The eyebrow keeps its own letter case. `ElaraOverline`
+                        // upper-cases, which is right for a group label but
+                        // wrong here: this line is prose ("Before you start"),
+                        // and the content tests assert the sentence as written.
+                        Text(
+                          _isUpgrade ? 'One thing first' : 'Before you start',
+                          style: type.label(tokens.textSecondaryStrong),
+                        ),
                         const SizedBox(height: ElaraSpacing.sm),
+                        Text(
+                          _headline,
+                          style: type.display(tokens.textPrimary, size: 34),
+                        ),
+                        const SizedBox(height: ElaraSpacing.md),
+                        Text(
+                          _intro,
+                          style: type.body(tokens.textSecondaryStrong),
+                        ),
+                        const SizedBox(height: ElaraSpacing.md),
+                        const _Point(
+                          icon: ElaraIcons.privacy,
+                          text:
+                              'Cycle dates stay in this app, on this phone, in '
+                              'storage only Elara can read.',
+                        ),
+                        const SizedBox(height: ElaraSpacing.sm),
+                        _Point(
+                          icon: ElaraIcons.shared,
+                          text: _isUpgrade
+                              ? 'Someone else entered these dates, so Elara '
+                                    'won\u2019t assume they were agreed to.'
+                              : 'This is a shared decision. Elara works best '
+                                    'when she knows it\u2019s there and '
+                                    'you\u2019re happy for her to use it.',
+                        ),
+                        const SizedBox(height: ElaraSpacing.sm),
+                        // The gate makes three promises and this is the third;
+                        // the rebuild dropped it, and claims_test exists to
+                        // notice exactly that.
+                        const _Point(
+                          icon: ElaraIcons.undo,
+                          text:
+                              'Take it back anytime from Settings. That also '
+                              'deletes what\u2019s stored.',
+                        ),
+                        const SizedBox(height: ElaraSpacing.xl),
+                        if (_error != null) ...[
+                          Text(_error!, style: type.caption(tokens.dangerText)),
+                          const SizedBox(height: ElaraSpacing.md),
+                        ],
                         ProtoButton(
-                          variant: ProtoButtonVariant.ghost,
+                          // The prototype's `<Button variant="phase">`: the
+                          // one decisive action on the screen takes the phase
+                          // colour, not Material's grey.
+                          variant: ProtoButtonVariant.phase,
                           full: true,
-                          onPressed: _busy ? null : _deleteInstead,
-                          child: const Text('Delete the records instead'),
+                          onPressed: _busy ? null : _confirm,
+                          child: _busy
+                              ? SizedBox(
+                                  height: 16,
+                                  width: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: tokens.onPhase,
+                                  ),
+                                )
+                              : Text(_primaryLabel),
+                        ),
+                        if (_isUpgrade) ...[
+                          const SizedBox(height: ElaraSpacing.sm),
+                          ProtoButton(
+                            variant: ProtoButtonVariant.ghost,
+                            full: true,
+                            onPressed: _busy ? null : _deleteInstead,
+                            child: const Text('Delete the records instead'),
+                          ),
+                        ],
+                        const SizedBox(height: ElaraSpacing.md),
+                        Text(
+                          _footnote,
+                          style: type.caption(tokens.textSecondaryStrong),
                         ),
                       ],
-                      const SizedBox(height: ElaraSpacing.md),
-                      Text(
-                        _footnote,
-                        style: type.caption(tokens.textSecondaryStrong),
-                      ),
-                    ],
-                  ),
+                    ),
                   ),
                 ),
               ),
@@ -298,13 +318,32 @@ class _ConfirmDeleteDialog extends StatelessWidget {
 /// the first screen feel like an invitation rather than a gate, and the port
 /// had dropped it entirely.
 class _Night extends StatelessWidget {
-  const _Night();
+  const _Night({required this.scroll});
+
+  /// The page's scroll position. One full lunar month is spread across
+  /// [_moonScrollSpan]; past that the moon keeps cycling rather than pinning at
+  /// new, so a long page never ends up staring at a fixed phase.
+  final ScrollController scroll;
+
+  /// Pixels of scroll per lunar month. An animation period rather than a
+  /// distance on purpose: "how far do I scroll to see the moon fill" should not
+  /// change with the height of the display.
+  static const double _moonScrollSpan = 520;
 
   /// The prototype's `STARS` list, as (x%, y%, radius) in a 100×100 viewBox.
   static const List<(double, double, double)> _stars = [
-    (12, 18, 1.2), (28, 62, 0.9), (44, 12, 1.4), (70, 34, 1),
-    (88, 14, 1.3), (94, 70, 0.9), (8, 80, 1), (58, 86, 1.1),
-    (80, 90, 0.8), (20, 40, 0.8), (66, 8, 0.8), (36, 76, 0.7),
+    (12, 18, 1.2),
+    (28, 62, 0.9),
+    (44, 12, 1.4),
+    (70, 34, 1),
+    (88, 14, 1.3),
+    (94, 70, 0.9),
+    (8, 80, 1),
+    (58, 86, 1.1),
+    (80, 90, 0.8),
+    (20, 40, 0.8),
+    (66, 8, 0.8),
+    (36, 76, 0.7),
   ];
 
   @override
@@ -322,13 +361,34 @@ class _Night extends StatelessWidget {
           const ColoredBox(color: night),
           CustomPaint(painter: _StarPainter(_stars, moonlight)),
           Center(
-            child: MoonGlyph(
-              phaseFraction: 0.2,
-              size: 116,
-              lit: moonlight,
-              // The glyph's own glow colour; the prototype's halo is
-              // `drop-shadow-[0_0_30px_rgb(246_239_230/0.3)]`.
-              shadow: const Color(0x4DF6EFE6),
+            // Rebuilt per scroll frame, but only this one glyph: the night,
+            // the stars and the rest of the page are passed in as children and
+            // are not rebuilt by the listener.
+            child: AnimatedBuilder(
+              animation: scroll,
+              builder: (context, _) {
+                // 0.0 is a full moon and 0.5 is new, matching
+                // `MoonGlyph.phaseFraction`, so the last frame of one month
+                // and the first of the next meet at the same phase with no
+                // jump.
+                final offset = scroll.hasClients ? scroll.offset : 0.0;
+                final turn = (offset / _moonScrollSpan) % 1.0;
+                // The glyph's own glow colour; the prototype's halo is
+                // `drop-shadow-[0_0_30px_rgb(246_239_230/0.3)]`.
+                return Transform.rotate(
+                  // A whole turn across the month, so the lit edge travels the
+                  // same direction the moon actually does - waxing on the
+                  // right, waning on the left - rather than snapping from a
+                  // full disc to a new one and back.
+                  angle: turn * 2 * math.pi,
+                  child: MoonGlyph(
+                    phaseFraction: 0.2 + turn * 0.5,
+                    size: 116,
+                    lit: moonlight,
+                    shadow: const Color(0x4DF6EFE6),
+                  ),
+                );
+              },
             ),
           ),
         ],

@@ -1,0 +1,118 @@
+name: Screenshot drift
+
+# Fail when the README or the landing page points at a screenshot that is not
+# there, or when a screenshot stops being referenced by either.
+#
+# Why this exists: the README and the site are fed by docs/screenshots/, which
+# screenshots.yml regenerates on every change to lib/ - so the *images* stay
+# current. What was not checked is the other half: whether the files the copy
+# names still exist. When a screen is renamed, split, or its capture removed
+# from the harness, the PNG goes and the `<img>` stays, and the page renders a
+# broken tile. Nothing went red, because nothing compared the two.
+#
+# It deliberately does not render or copy anything. Rendering is screenshots.yml,
+# and the copy into the web app is pages.yml; duplicating either here would mean
+# three places that can disagree about where a screenshot comes from.
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'README.md'
+      - 'docs/screenshots/**'
+      - 'web/src/assets.ts'
+      - '.github/workflows/screenshot-drift.yml'
+  pull_request:
+    paths:
+      - 'README.md'
+      - 'docs/screenshots/**'
+      - 'web/src/assets.ts'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: 3.47.9
+
+jobs:
+  check:
+    name: Every referenced screenshot exists
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Check the README
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, sys, urllib.parse
+
+          readme = pathlib.Path('README.md').read_text(encoding='utf-8')
+          # Only local images: a badge or a remote logo is not ours to check.
+          refs = re.findall(r'!\[[^\]]*\]\(([^)]+)\)|<img[^>]+src="([^"]+)"', readme)
+          paths = [a or b for a, b in refs]
+          missing = []
+          checked = 0
+          for raw in paths:
+              if raw.startswith(('http://', 'https://', 'data:')):
+                  continue
+              target = urllib.parse.unquote(raw.split('#')[0].split('?')[0])
+              p = pathlib.Path(target)
+              checked += 1
+              if not p.exists():
+                  missing.append(target)
+          if missing:
+              for m in missing:
+                  print(f'::error file=README.md::README names a screenshot that does not exist: {m}')
+              sys.exit(f'{len(missing)} missing screenshot(s)')
+          print(f'README: {checked} local screenshot reference(s), all present')
+          PY
+
+      - name: Check the landing page
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, sys
+
+          assets = pathlib.Path('web/src/assets.ts')
+          if not assets.exists():
+              print('no web/src/assets.ts; nothing to check')
+              sys.exit(0)
+          text = assets.read_text(encoding='utf-8')
+          names = re.findall(r'from "\.\/assets\/shots\/([^"]+)"', text)
+          # The shots are copied in at build time from docs/screenshots, so the
+          # source of truth is there, not in the (gitignored) assets folder.
+          missing = [
+              n for n in names
+              if not pathlib.Path('docs/screenshots', n).exists()
+          ]
+          if missing:
+              for m in missing:
+                  print(f'::error file=web/src/assets.ts::the site imports a screenshot that does not exist: docs/screenshots/{m}')
+              sys.exit(f'{len(missing)} missing screenshot(s)')
+          print(f'site: {len(names)} imported screenshot(s), all present')
+          PY
+
+      - name: Check nothing is orphaned
+        # A PNG the harness renders but neither the README nor the site uses is
+        # not an error - the contact sheet is generated from the same folder. It
+        # is reported so a dead capture can be seen and deleted, not enforced.
+        run: |
+          python3 - <<'PY'
+          import pathlib, re
+
+          have = {p.name for p in pathlib.Path('docs/screenshots').glob('*.png')}
+          readme = pathlib.Path('README.md').read_text(encoding='utf-8')
+          used = set(re.findall(r'docs/screenshots/([^")\s]+\.png)', readme))
+          assets = pathlib.Path('web/src/assets.ts')
+          if assets.exists():
+              used |= set(re.findall(r'assets/shots/([^"]+\.png)', assets.read_text(encoding='utf-8')))
+          orphaned = sorted(have - used - {'contact-sheet.png'})
+          if orphaned:
+              print('Rendered but not referenced (reported, not failed):')
+              for o in orphaned:
+                  print(f'  - {o}')
+          print(f'{len(have)} rendered, {len(used)} referenced')
+          PY
