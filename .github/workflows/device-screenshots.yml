@@ -21,6 +21,21 @@ name: Device screenshots
 #                              it does. Includes the system bars.
 #
 # Nothing here is edited. Whatever the emulator produced is what is committed.
+#
+# Structure: two jobs, the same split that android-ci.yml uses and that is
+# known to work on GitHub's runners.
+#
+#   apk     - builds the debug APK and uploads it as an artifact.
+#   capture - downloads the APK and drives the emulator.
+#
+# The earlier version of this file built the APK and ran the emulator in the
+# same job. That structure failed every run: the APK build itself succeeds,
+# but the emulator that follows it could not connect to adb (port 5037
+# unreachable) and could not load libX11.so, so no capture was ever produced.
+# android-ci.yml has always used the two-job split and always passed, so this
+# workflow now uses the same shape. `tool/android_ui/find_apk.sh` already
+# checks `artifact/app-debug.apk` before the built location, so the capture
+# script picks up the downloaded artifact with no change to it.
 
 on:
   push:
@@ -57,10 +72,14 @@ env:
   JAVA_VERSION: '21'
 
 jobs:
-  capture:
-    name: Capture from the installed APK
+  # ---------------------------------------------------------------------------
+  # Build the debug APK. Nothing emulates here: this job only produces the
+  # artifact that the capture job installs.
+  # ---------------------------------------------------------------------------
+  apk:
+    name: Build debug APK
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 40
 
     steps:
       - name: Check out
@@ -114,6 +133,34 @@ jobs:
             fi
             sleep $((attempt * 20))
           done
+
+      - name: Upload the APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: elara-debug-apk
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          retention-days: 14
+          if-no-files-found: error
+
+  # ---------------------------------------------------------------------------
+  # Drive the app on the emulator and capture it. Nothing is built here: the
+  # APK downloaded from the job above is installed as-is.
+  # ---------------------------------------------------------------------------
+  capture:
+    name: Capture from the installed APK
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Download the APK built above
+        uses: actions/download-artifact@v4
+        with:
+          name: elara-debug-apk
+          path: artifact
 
       - name: Enable the KVM device the emulator needs
         run: |
