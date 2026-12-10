@@ -625,12 +625,16 @@ void main() {
     addTearDown(tester.view.reset);
     setViewport(tester, _logicalSize);
 
-    // No `seed()` call: an empty history is the only state that shows the
-    // onboarding card, and the card owns the date sheet.
+    // Seed history and open the Calendar tab: the date sheet is reached from
+    // the Calendar header's "Period start" button, not from the onboarding
+    // card (which no longer carries a "Pick a date" chip).
+    await tester.runAsync(seed);
     final graph = await buildGraph(tester);
     await pumpApp(tester, graph);
 
-    await tester.tap(find.text('Pick a date'));
+    await tester.tap(find.text('Calendar'));
+    await settle(tester);
+    await tester.tap(find.text('Period start'));
     await settle(tester);
     await capture(tester, 'date-sheet');
   });
