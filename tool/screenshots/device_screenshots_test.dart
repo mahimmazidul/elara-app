@@ -779,7 +779,11 @@ void main() {
     // heading needs to sit high enough that the whole card clears the bar.
     final target = clearHeight * 0.28;
     final current = tester.getRect(heading).top;
-    final delta = current - target;
+    // Negative: dragging *up* scrolls the page forward, which moves the
+    // heading towards the top of the screen. The first version used the raw
+    // difference and scrolled the heading further up and off, so the row was
+    // still cut off and the heading was hidden under the app bar.
+    final delta = target - current;
     await tester.dragFrom(
       Offset(_logicalSize.width / 2, _logicalSize.height * 0.55),
       Offset(0, delta),
