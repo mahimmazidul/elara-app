@@ -947,20 +947,9 @@ void main() {
 
   // `screenshots tablet` is not ported: a tablet render at 1080x2400 is not a
   // tablet, and the size check below would reject it. That capture stays in the
-  // main harness.
+  // main harness, so this is a deliberate no-op placeholder.
   testWidgets('screenshots tablet (skipped on this phone)', (tester) async {
-    return;
-    addTearDown(tester.view.reset);
-    tester.view.physicalSize = _tabletSize;
-    tester.view.devicePixelRatio = 1;
-
-    await tester.runAsync(seed);
-    final graph = await buildGraph(tester);
-    await pumpApp(tester, graph);
-
-    // The rail is the point of this shot: a wide window shows the navigation
-    // rail beside a centred content column instead of a stretched phone layout.
-    await capture(tester, 'tablet');
+    await tester.pump();
   });
 
   // The font comparison.
