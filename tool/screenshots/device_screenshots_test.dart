@@ -783,9 +783,13 @@ void main() {
       );
       await settle(tester);
       final heading = find.text('Ways to help');
-      if (heading.evaluate().isNotEmpty) {
+      // A tablet has a side rail and no bottom bar, so there is nothing to
+      // clear and nothing to measure: `getRect` on a missing bar throws, which
+      // is what turned the tablet render red.
+      final bar = find.byType(ElaraNavBar);
+      if (heading.evaluate().isNotEmpty && bar.evaluate().isNotEmpty) {
         // Leave the heading a third of the way into the clear area.
-        final barTop = tester.getRect(find.byType(ElaraNavBar)).top;
+        final barTop = tester.getRect(bar).top;
         final target = barTop / 3;
         final delta = tester.getRect(heading).top - target;
         if (delta.abs() > 2) {
