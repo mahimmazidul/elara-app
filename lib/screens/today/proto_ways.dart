@@ -64,7 +64,10 @@ class _ProtoWaysState extends State<ProtoWays> {
     // separate copies of one number, which is how the dots and the cards came
     // to disagree.
     final width = position.viewportDimension * kWaysCardRatio + kWaysCardGap;
-    final next = (offset / width).round().clamp(0, widget.suggestions.length - 1);
+    final next = (offset / width).round().clamp(
+      0,
+      widget.suggestions.length - 1,
+    );
     if (next != _index) setState(() => _index = next);
   }
 
@@ -120,31 +123,37 @@ class _ProtoWaysState extends State<ProtoWays> {
         Builder(
           builder: (context) {
             final bleed = ElaraSpacing.pageInsets(context).left;
+            final fullWidth = MediaQuery.sizeOf(context).width;
+            // The row is full-bleed, so the card width is derived from the
+            // screen width, and the height from the tallest card at that width.
+            final rowHeight = _wayCardHeight(
+              context,
+              suggestions: widget.suggestions,
+              cardWidth: fullWidth * kWaysCardRatio,
+            );
             return Transform.translate(
               offset: Offset(-bleed, 0),
               child: SizedBox(
                 // The row is wider than its column by the gutter on each
                 // side, so the card widths are computed from that width.
-                width: MediaQuery.sizeOf(context).width,
-                // Intrinsic height, not a number.
+                width: fullWidth,
+                height: rowHeight,
+                // The height comes from _wayCardHeight, measured from the
+                // text. The fixed 284 it replaces was half of the dead space:
+                // once the body stopped stretching, a one-line body left the
+                // card 284 tall with ~90dp of nothing in it.
                 //
-                // The fixed 284 (scaled with text) was the other half of the
-                // hole: once the body stopped stretching, a one-line body left
-                // the card 284 tall with 90dp of empty space in it. Letting the
-                // tallest card size the row means the height is whatever the
-                // longest suggestion needs at this text scale, and the shorter
-                // ones stretch to match via CrossAxisAlignment.stretch below.
-                //
-                // `IntrinsicHeight` is affordable here because a row holds at
-                // most five cards and they are all in the tree anyway; the
-                // alternatives (a fixed number, or measuring text twice) were
-                // what got this wrong in the first place.
-                child: IntrinsicHeight(
-                  child: LayoutBuilder(
+                // `IntrinsicHeight` is NOT an option here: it cannot wrap the
+                // LayoutBuilder below (the framework throws "LayoutBuilder does
+                // not support returning intrinsic dimensions"), and trying it
+                // took the whole screen down in three test shards.
+                child: LayoutBuilder(
                   builder: (context, constraints) {
                     // A pure ratio. See kWaysCardRatio for why this must not
                     // carry an upper cap.
                     final cardWidth = constraints.maxWidth * kWaysCardRatio;
+                    // The tallest card, measured. This replaces the fixed 284
+                    // and the IntrinsicHeight that could not work here.
                     return ListView.builder(
                       controller: _controller,
                       scrollDirection: Axis.horizontal,
@@ -157,9 +166,7 @@ class _ProtoWaysState extends State<ProtoWays> {
                       itemBuilder: (context, index) {
                         final suggestion = widget.suggestions[index];
                         return Padding(
-                          padding: const EdgeInsets.only(
-                            right: kWaysCardGap,
-                          ),
+                          padding: const EdgeInsets.only(right: kWaysCardGap),
                           child: SizedBox(
                             width: cardWidth,
                             child: _WayCard(
@@ -172,7 +179,6 @@ class _ProtoWaysState extends State<ProtoWays> {
                       },
                     );
                   },
-                  ),
                 ),
               ),
             );
@@ -218,6 +224,66 @@ class _ProtoWaysState extends State<ProtoWays> {
       ),
     );
   }
+}
+
+/// The height the Ways row needs, measured from its own content.
+///
+/// This replaces a fixed `284 * textScale` and a later `IntrinsicHeight`. The
+/// fixed number was too tall for a one-line body (leaving ~90dp of dead space
+/// above the footer) and the IntrinsicHeight could not wrap the LayoutBuilder
+/// that computes the card width, which threw during layout and took the screen
+/// down.
+///
+/// So the text is measured the same way the widget will lay it out: the card's
+/// own horizontal padding, at the width the tallest card gets, with the incoming
+/// text scaler. The tallest result plus the non-text furniture is the row
+/// height, and every card stretches to it.
+double _wayCardHeight(
+  BuildContext context, {
+  required List<CareSuggestion> suggestions,
+  required double cardWidth,
+}) {
+  final type = context.type;
+  final tokens = context.elara;
+  final scaler = MediaQuery.textScalerOf(context);
+  const pad = 22.0;
+  final textWidth = cardWidth - pad * 2;
+
+  // Furniture that is not text: icon row, gaps, footer, and the icon row's
+  // own height when a card has a detail line beside its icon.
+  const furniture = 40 + 16 + 4 + 20 + 12 + pad * 2;
+
+  double measure(TextStyle style, String text) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: TextDirection.ltr,
+      textScaler: scaler,
+    )..layout(maxWidth: textWidth);
+    final height = painter.height;
+    painter.dispose();
+    return height;
+  }
+
+  final titleStyle = type.displayHeading(tokens.textPrimary, size: 22);
+  final bodyStyle = type.caption(tokens.textSecondaryStrong, size: 13.5);
+  final detailStyle = type.caption(tokens.textSecondaryStrong, size: 12);
+
+  var tallest = 0.0;
+  for (final suggestion in suggestions) {
+    var height = furniture;
+    height += measure(titleStyle, suggestion.title);
+    height += measure(bodyStyle, suggestion.body);
+    if (suggestion.detail != null) {
+      // The detail sits beside the icon, so it wraps into a narrower column
+      // and its height is added rather than maxed with the icon's 40.
+      height += measure(
+        detailStyle,
+        suggestion.detail!,
+      ).clamp(0, double.infinity);
+    }
+    if (height > tallest) tallest = height;
+  }
+  return tallest;
 }
 
 class _WayCard extends StatelessWidget {
@@ -314,7 +380,9 @@ class _WayCard extends StatelessWidget {
                 Icon(
                   known ? ElaraIcons.confirmed : ElaraIcons.observation,
                   size: 15,
-                  color: isPhase ? tokens.phaseText(phaseKey) : tokens.textSecondaryStrong,
+                  color: isPhase
+                      ? tokens.phaseText(phaseKey)
+                      : tokens.textSecondaryStrong,
                 ),
                 const SizedBox(width: ElaraSpacing.xs),
                 Expanded(
@@ -387,106 +455,106 @@ class _WaysSheet extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-          const SizedBox(height: ElaraSpacing.sm),
-          Container(
-            width: 40,
-            height: 4,
-            decoration: BoxDecoration(
-              color: tokens.textSecondaryStrong.withValues(alpha: 0.2),
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
-          const SizedBox(height: ElaraSpacing.md),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: ElaraSpacing.xl),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Ways to help today',
-                    // `displayHeading` defaults to 22 at w600, which is this
-                    // page's biggest type after the hero and reads as a
-                    // shout for a sheet title. 20/w500 is the prototype's
-                    // sheet scale.
-                    style: type.displayHeading(tokens.textPrimary, size: 20),
-                  ),
-                ),
-                // The prototype's close is a small muted glyph, not a
-                // full-size IconButton: at 48dp it dominated the header and
-                // pushed the title onto two lines.
-                IconButton(
-                  iconSize: 20,
-                  visualDensity: VisualDensity.compact,
-                  tooltip: 'Close',
-                  color: tokens.textSecondaryStrong,
-                  icon: const Icon(ElaraIcons.close),
-                  onPressed: () => Navigator.of(context).pop(),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: ElaraSpacing.xs),
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: ElaraSpacing.xl,
-              vertical: ElaraSpacing.sm,
-            ),
-            child: Text(
-              'Solid cards are things she told you or reported. Dashed ones '
-              'are estimates.',
-              style: type.caption(tokens.textSecondaryStrong),
-            ),
-          ),
-          const SizedBox(height: ElaraSpacing.md),
-          // Flexible, not just the ConstrainedBox above: inside a min-size
-          // Column a plain child is given unbounded height, so this scroll
-          // view sized to its content and could never scroll — the list was
-          // cut off and the rest of the sheet was unreachable. Flexible
-          // bounds it to what the header leaves.
-          Flexible(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(
-                ElaraSpacing.xl,
-                0,
-                ElaraSpacing.xl,
-                ElaraSpacing.xl,
+            const SizedBox(height: ElaraSpacing.sm),
+            Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: tokens.textSecondaryStrong.withValues(alpha: 0.2),
+                borderRadius: BorderRadius.circular(2),
               ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final s in [...known, ...rest]) ...[
-                  _SheetItem(suggestion: s, phaseKey: phaseKey),
-                  const SizedBox(height: ElaraSpacing.md),
-                ],
-                if (general.isNotEmpty) ...[
-                  const SizedBox(height: ElaraSpacing.sm),
-                  ElaraOverline('General guidance, with sources'),
-                  const SizedBox(height: ElaraSpacing.md),
-                  for (final g in general) ...[
-                    _GeneralItem(suggestion: g, phaseKey: phaseKey),
-                    const SizedBox(height: ElaraSpacing.lg),
-                  ],
-                ],
-                Text(
-                  'A suggestion, not a forecast. What she says matters more '
-                  'than what the calendar says.',
-                  style: type.caption(tokens.textSecondaryStrong),
-                  textAlign: TextAlign.center,
-                ),
-                if (isCycle && onOpenPhaseGuide != null) ...[
-                  const SizedBox(height: ElaraSpacing.lg),
-                  ProtoButton(
-                    variant: ProtoButtonVariant.phase,
-                    onPressed: onOpenPhaseGuide!,
-                    child: Text('Open the $phaseLabel guide'),
+            ),
+            const SizedBox(height: ElaraSpacing.md),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: ElaraSpacing.xl),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Ways to help today',
+                      // `displayHeading` defaults to 22 at w600, which is this
+                      // page's biggest type after the hero and reads as a
+                      // shout for a sheet title. 20/w500 is the prototype's
+                      // sheet scale.
+                      style: type.displayHeading(tokens.textPrimary, size: 20),
+                    ),
+                  ),
+                  // The prototype's close is a small muted glyph, not a
+                  // full-size IconButton: at 48dp it dominated the header and
+                  // pushed the title onto two lines.
+                  IconButton(
+                    iconSize: 20,
+                    visualDensity: VisualDensity.compact,
+                    tooltip: 'Close',
+                    color: tokens.textSecondaryStrong,
+                    icon: const Icon(ElaraIcons.close),
+                    onPressed: () => Navigator.of(context).pop(),
                   ),
                 ],
-              ],
+              ),
             ),
+            const SizedBox(height: ElaraSpacing.xs),
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: ElaraSpacing.xl,
+                vertical: ElaraSpacing.sm,
+              ),
+              child: Text(
+                'Solid cards are things she told you or reported. Dashed ones '
+                'are estimates.',
+                style: type.caption(tokens.textSecondaryStrong),
+              ),
             ),
-          ),
-        ],
-      ),
+            const SizedBox(height: ElaraSpacing.md),
+            // Flexible, not just the ConstrainedBox above: inside a min-size
+            // Column a plain child is given unbounded height, so this scroll
+            // view sized to its content and could never scroll — the list was
+            // cut off and the rest of the sheet was unreachable. Flexible
+            // bounds it to what the header leaves.
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(
+                  ElaraSpacing.xl,
+                  0,
+                  ElaraSpacing.xl,
+                  ElaraSpacing.xl,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final s in [...known, ...rest]) ...[
+                      _SheetItem(suggestion: s, phaseKey: phaseKey),
+                      const SizedBox(height: ElaraSpacing.md),
+                    ],
+                    if (general.isNotEmpty) ...[
+                      const SizedBox(height: ElaraSpacing.sm),
+                      ElaraOverline('General guidance, with sources'),
+                      const SizedBox(height: ElaraSpacing.md),
+                      for (final g in general) ...[
+                        _GeneralItem(suggestion: g, phaseKey: phaseKey),
+                        const SizedBox(height: ElaraSpacing.lg),
+                      ],
+                    ],
+                    Text(
+                      'A suggestion, not a forecast. What she says matters more '
+                      'than what the calendar says.',
+                      style: type.caption(tokens.textSecondaryStrong),
+                      textAlign: TextAlign.center,
+                    ),
+                    if (isCycle && onOpenPhaseGuide != null) ...[
+                      const SizedBox(height: ElaraSpacing.lg),
+                      ProtoButton(
+                        variant: ProtoButtonVariant.phase,
+                        onPressed: onOpenPhaseGuide!,
+                        child: Text('Open the $phaseLabel guide'),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -506,14 +574,14 @@ class _SheetItem extends StatelessWidget {
     final type = context.type;
     final known = suggestion.basis.isKnown;
     final isPhase = suggestion.basis == CareBasis.phase;
-    final accent = isPhase ? tokens.phaseText(phaseKey) : tokens.textSecondaryStrong;
+    final accent = isPhase
+        ? tokens.phaseText(phaseKey)
+        : tokens.textSecondaryStrong;
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: known ? tokens.bgCard : null,
-        border: known
-            ? null
-            : Border.all(color: tokens.divider),
+        border: known ? null : Border.all(color: tokens.divider),
         borderRadius: BorderRadius.circular(ElaraRadii.card),
       ),
       child: Column(
