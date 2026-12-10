@@ -54,9 +54,9 @@ void main() {
       for (final card in help) {
         expect(card.title.trim(), isNotEmpty);
         expect(card.body.trim(), isNotEmpty);
-        // The footer is the citation. A card with no source falls back to
-        // "From the phase estimate", which in a mode would be a lie.
-        expect(card.detail, isNotNull, reason: '${card.title} has no source');
+        // The footer is the citation, separate from the chip at the top.
+        expect(card.source, isNotNull, reason: '${card.title} has no source');
+        expect(card.detail, isNotNull, reason: '${card.title} has no chip');
       }
     }
   });

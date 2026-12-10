@@ -658,10 +658,29 @@ List<CareSuggestion> waysHelpSuggestions(String key) => [
       body: item.body,
       basis: CareBasis.phase,
       kind: CareKind.comfort,
-      detail: item.note ?? waysCopyFor(key).source,
-      source: item.note,
+      // Two different lines, doing two different jobs.
+      //
+      // `detail` is the chip at the top of the card: where this card *came
+      // from* in a sentence - written for this phase, or for this mode. It used
+      // to be the citation as well, which printed "Tommy's · Supporting someone
+      // after loss" at both the top and the bottom of the same card.
+      detail: _isPhaseKey(key)
+          ? 'Written for this phase'
+          : 'Written for this mode',
+      // `source` is the citation in the footer, the item's own source where it
+      // has one and the set's otherwise.
+      source: item.note ?? waysCopyFor(key).source,
     ),
 ];
+
+const Set<String> _phaseKeys = {
+  'menstrual',
+  'follicular',
+  'ovulation',
+  'luteal',
+};
+
+bool _isPhaseKey(String key) => _phaseKeys.contains(key);
 
 /// The avoid row's own type, built from the same list.
 List<PartnerAvoid> waysAvoidItems(String key) => [
