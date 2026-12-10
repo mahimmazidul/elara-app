@@ -793,30 +793,25 @@ echo "::group::Phase guide"
 # strings no longer exist in the app.
 found=0
 if goto_tab "Today" 0; then
-  # "From the kitchen" is the phase guide's meal-list section, further down
-  # the Today page. On the 320x640 emulator it is below the fold, so scroll
-  # down before dumping the UI - uiautomator only captures what is visible.
-  scroll_down
-  dump_ui || true
-  if shows "From the kitchen"; then
-    found=1
-  fi
+  # "From the kitchen" is the phase guide's meal list, well below the fold on a
+  # phone: the hero, the ways row, "More for you" and the peeks all come first,
+  # and that page got longer every release. One `scroll_down` then a single dump
+  # was enough when this was written and has not been enough for a while - which
+  # is why the capture set has been reported incomplete on every run.
+  #
+  # So: scroll down until the header turns up, up to eight swipes. `shows` reads
+  # the last dump, so each step re-dumps before asking. This is the only place
+  # the loop exists; the block below just reports what it found.
+  for _ in 1 2 3 4 5 6 7 8; do
+    dump_ui || true
+    if shows "From the kitchen"; then
+      found=1
+      break
+    fi
+    scroll_down || break
+  done
 fi
 if [ "$found" = 1 ]; then
-  dump_ui || true
-  # The kitchen list is below the fold on a phone - the hero, the ways row and
-  # the "More for you" card come first - so this scrolls until the header is in
-  # the tree rather than hoping the first screen holds everything. It used to sit
-  # at the top of a page short enough to contain it; the page grew and the
-  # capture quietly stopped happening, which is why the whole set has been
-  # reported incomplete.
-  if ! shows "From the kitchen"; then
-    for _ in 1 2 3 4 5 6; do
-      scroll_down || break
-      dump_ui || true
-      shows "From the kitchen" && break
-    done
-  fi
   if shows "From the kitchen"; then
     shoot "17-phase-guide"
     check_app_health "the phase guide"
