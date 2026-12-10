@@ -403,7 +403,13 @@ class _TodayContent extends StatelessWidget {
                     onInfo: () =>
                         _showHowSure(context, result, phaseKey, phaseLabel),
                   ),
-                  const SizedBox(height: ElaraSpacing.section),
+                  // 44 between top-level sections, ported 1:1 from the web's
+                  // space-y-11. On a 2400px phone that is a lot of air - the
+                  // hero, "Ways to help" and the peeks each carried nearly a
+                  // fifth of a screen of gap - so the Today page uses a
+                  // shorter run between its three blocks. 28 still separates
+                  // them; it just stops the page reading as mostly empty.
+                  const SizedBox(height: 28),
                   ProtoWays(
                     suggestions: suggestions,
                     phaseKey: phaseKey,
@@ -417,9 +423,21 @@ class _TodayContent extends StatelessWidget {
                           )
                         : null,
                   ),
-                  const SizedBox(height: ElaraSpacing.section),
+                  // 44 between top-level sections, ported 1:1 from the web's
+                  // space-y-11. On a 2400px phone that is a lot of air - the
+                  // hero, "Ways to help" and the peeks each carried nearly a
+                  // fifth of a screen of gap - so the Today page uses a
+                  // shorter run between its three blocks. 28 still separates
+                  // them; it just stops the page reading as mostly empty.
+                  const SizedBox(height: 28),
                   ProtoPeeks(result: result),
-                  const SizedBox(height: ElaraSpacing.section),
+                  // 44 between top-level sections, ported 1:1 from the web's
+                  // space-y-11. On a 2400px phone that is a lot of air - the
+                  // hero, "Ways to help" and the peeks each carried nearly a
+                  // fifth of a screen of gap - so the Today page uses a
+                  // shorter run between its three blocks. 28 still separates
+                  // them; it just stops the page reading as mostly empty.
+                  const SizedBox(height: 28),
                   Text(
                     'Elara estimates from recorded history, not a '
                     'medical measurement. For contraception, talk to a clinician.',
