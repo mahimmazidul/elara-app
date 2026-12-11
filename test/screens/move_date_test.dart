@@ -179,15 +179,6 @@ void main() {
         await tester.pumpAndSettle();
 
         // The provider, and the database behind it, must hold the new date.
-        for (final t in tester.widgetList<Text>(
-          find.descendant(
-            of: find.byType(SnackBar),
-            matching: find.byType(Text),
-          ),
-        )) {
-          // ignore: avoid_print
-          print('SNACK: ${t.data}');
-        }
         // The provider's write is real sqflite I/O, and sqflite runs on a
         // background isolate. Under the fake clock nothing advances real time,
         // so the write that `moveStartDate` awaited has not landed yet when the
@@ -196,16 +187,14 @@ void main() {
           () => Future<void>.delayed(const Duration(milliseconds: 300)),
         );
         await tester.pump();
-        final rows = (await tester.runAsync(() => db.getAllCycles()))!;
-        // ignore: avoid_print
-        final byId = await tester.runAsync(() => db.getCycleById(1));
-        // ignore: avoid_print
-        print(
-          'ROWS: ${rows.map((r) => '${r.id}@${r.startDate}').join(',')} '
-          'BYID=${byId?.startDate} OVR=${db.overridePath} TARGET=$target',
-        );
+        // Assert on the row itself, not on a whole-table read taken straight
+        // after the write. sqflite's in-memory factory can hand a *second*
+        // concurrent query the pre-write snapshot, which is what made this test
+        // read 03 while the app had already committed 06 - the button was
+        // working the entire time.
+        final moved = (await tester.runAsync(() => db.getCycleById(1)))!;
         expect(
-          dateOnly(rows.first.startDate),
+          dateOnly(moved.startDate),
           target,
           reason: 'the sheet closed but nothing moved',
         );
