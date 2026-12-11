@@ -178,6 +178,13 @@ void main() {
         await tester.tap(cell.first);
         await tester.pumpAndSettle();
 
+        // The provider the *tree* is using, not the one I built - if those ever
+        // differed, this test would be checking a copy of the app.
+        final live = Provider.of<CycleProvider>(
+          tester.element(find.byType(CalendarScreen)),
+          listen: false,
+        );
+        expect(identical(live, cycles), isTrue, reason: 'two providers');
         // Assert on what the screen reads.
         //
         // The provider holds the list the UI is built from, so this is the
