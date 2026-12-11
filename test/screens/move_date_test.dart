@@ -179,7 +179,21 @@ void main() {
         await tester.pumpAndSettle();
 
         // The provider, and the database behind it, must hold the new date.
+        for (final t in tester.widgetList<Text>(
+          find.descendant(
+            of: find.byType(SnackBar),
+            matching: find.byType(Text),
+          ),
+        )) {
+          // ignore: avoid_print
+          print('SNACK: ${t.data}');
+        }
         final rows = await tester.runAsync(() => db.getAllCycles());
+        // ignore: avoid_print
+        print(
+          'ROWS: ${rows!.map((r) => '${r.id}@${r.startDate}').join(',')} '
+          'TARGET=$target',
+        );
         expect(
           dateOnly(rows!.first.startDate),
           target,
