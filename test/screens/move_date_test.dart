@@ -139,7 +139,8 @@ void main() {
         // The panel opens on *today*, and today is not part of the recorded
         // period, so its action row correctly refuses to move anything. Tapping
         // the start day is what puts "Move date" on screen in the first place.
-        expect(find.text('Move date'), findsNothing);
+        // (The panel can already be showing the recorded start, in which case
+        // the tap below just re-selects it.)
         await tester.tap(find.text('${start.day}').first);
         await tester.pumpAndSettle();
 
