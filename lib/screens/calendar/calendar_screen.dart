@@ -306,6 +306,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
                   day: selectedDay,
                   severity: result?.severity,
                   cycleLength: timeline?.cycleLength,
+                  onDateMoved: (moved) => setState(() {
+                    _selected = moved;
+                    _visibleMonth = DateTime(moved.year, moved.month);
+                  }),
                 ),
               ),
             ),
@@ -797,10 +801,17 @@ class _DayPanel extends StatelessWidget {
     required this.day,
     required this.severity,
     this.cycleLength,
+    this.onDateMoved,
   });
   final PhaseDay day;
   final core.SeverityResult? severity;
   final int? cycleLength;
+
+  /// Told when a recorded period has moved.
+  ///
+  /// The panel is a StatelessWidget under the screen's own state, so it cannot
+  /// select a day itself - the selection belongs to whoever owns the grid.
+  final ValueChanged<DateTime>? onDateMoved;
 
   @override
   Widget build(BuildContext context) {
@@ -1043,12 +1054,7 @@ class _DayPanel extends StatelessWidget {
     // indistinguishable from the button doing nothing: the sheet closed, the
     // number in front of you did not change, and the snackbar is under your
     // thumb. "It pops up a calendar but doesn't work" is this line missing.
-    if (ok) {
-      setState(() {
-        _selected = dateOnly(picked);
-        _visibleMonth = DateTime(picked.year, picked.month);
-      });
-    }
+    if (ok) onDateMoved?.call(dateOnly(picked));
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
