@@ -13,7 +13,7 @@ about the person living it.**
 [![Latest release](https://img.shields.io/github/v/release/mahimmazidul/elara-app?label=release&color=D4956A)](https://github.com/mahimmazidul/elara-app/releases/latest)
 [![CI](https://github.com/mahimmazidul/elara-app/actions/workflows/ci.yml/badge.svg)](https://github.com/mahimmazidul/elara-app/actions/workflows/ci.yml)
 
-**Download** · [Website](https://mahimmazidul.github.io/elara-app/) · [Docs](docs/) · [Privacy](docs/PRIVACY_MODEL.md) · [How prediction works](docs/PREDICTION.md)
+**Download** · [Website](https://mahimmazidul.github.io/elara-app/) · [Docs](docs/) · [Screens](#screens) · [Privacy](docs/PRIVACY_MODEL.md) · [How prediction works](docs/PREDICTION.md)
 
 </div>
 
@@ -29,6 +29,47 @@ countdown. It is the one under a suggestion that says *"she told you this"*,
 because that is the difference between care and guessing.
 
 Everything stays on one phone, in the app's own storage.
+
+## Contents
+
+- [Ten states, ten answers](#ten-states-ten-answers)
+- [Screens](#screens)
+- [What it does](#what-it-does)
+- [Privacy](#privacy)
+- [Install](#install)
+- [Develop](#develop)
+- [Tests](#tests)
+- [Layout](#layout)
+- [Where the content comes from](#where-the-content-comes-from)
+- [Limits](#limits)
+- [The name](#the-name)
+- [Questions](#questions)
+- [Credits](#credits)
+
+## Ten states, ten answers
+
+Elara is not one screen with one set of advice. It recognises **four cycle
+phases** and **six modes** — ten states in total — and "Ways to help" and "Ways
+to avoid" are written separately for every one of them. "Rather not say" is a
+real state here, not a failure: it is the set written for a woman who has told
+the app nothing about her body, and it still has to be useful.
+
+| | State | When the app is in it | The Help row leads with |
+| --- | --- | --- | --- |
+| ● | **Menstrual** | Bleeding, estimated from recorded starts | Warmth brought to her; the evening taken off her hands |
+| ● | **Follicular** | After bleeding, before ovulation | Use the steady week; book the boring things |
+| ● | **Ovulation** | The estimated fertile window | The window is a guess, not a fertility test |
+| ● | **Luteal** | Before the next period | Expect the dip; sleep is the lever that moves |
+| ◐ | **Hormonal contraception** | Pill, implant, injection, hormonal IUD | The bleed is not a cycle — and the typical-use numbers |
+| ◐ | **Pregnancy** | Forecasting switched off, reason stated | The first trimester is the tired one; the food rules |
+| ◐ | **After a loss** | Forecasting switched off, reason stated | "I'm so sorry" and then stop — never "at least" |
+| ◐ | **After a birth** | Forecasting switched off, reason stated | One night feed; food and water where she feeds |
+| ◐ | **Paused** | A deliberate stop, history kept | Everything that does not need a forecast |
+| ○ | **Rather not say** | No phase, no mode chosen | One specific question; warmth; one thing off her list |
+
+In a phase, her own answers lead the row, because she said them. In a mode, the
+written set leads and her saved preferences follow — the screen's job that day is
+to explain the state, not to re-offer a preference she set months ago.
 
 ## Screens
 
@@ -155,11 +196,21 @@ the manifest level, so the history stays where it was written. Export is a
 passphrase-encrypted file containing the dates, and one control withdraws consent
 and deletes everything. Detail: [`docs/PRIVACY_MODEL.md`](docs/PRIVACY_MODEL.md).
 
+Elara makes two kinds of network request, and no others: a weather forecast for
+the district you pick, and an update check you switch on yourself. There is no
+account, no analytics and no crash reporting.
+
 ## Install
 
 Android 7.0 or newer. Take the APK from
 [releases](https://github.com/mahimmazidul/elara-app/releases/latest) and open it;
 Play Protect may ask once about installing from outside the store.
+
+| File | Use |
+| --- | --- |
+| `elara-<version>-universal.apk` | The one to choose if you are unsure |
+| `elara-<version>-arm64-v8a.apk` | 64-bit phones, including your current one |
+| `elara-<version>-armeabi-v7a.apk` | Older 32-bit phones |
 
 ## Develop
 
@@ -176,6 +227,22 @@ the screenshot suite. Prediction methodology and its calibration:
 [`docs/PREDICTION.md`](docs/PREDICTION.md),
 [`docs/PREDICTION_CALIBRATION.md`](docs/PREDICTION_CALIBRATION.md).
 
+## Tests
+
+CI runs the whole suite on every push, in four shards, plus three emulators
+(API 29, 33, 35) that install the debug APK and drive it on a real Android
+system. A few suites are worth knowing about by name, because each one exists
+after a specific thing broke:
+
+| Suite | What it pins |
+| --- | --- |
+| `test/screens/move_date_test.dart` | Move date, end to end — it opens the sheet, taps a day, and asserts the **database row** moved, in light and dark |
+| `test/widgets/ways_to_avoid_test.dart` | All ten states have help and avoid copy, and the contraception and loss sets say the things they exist for |
+| `test/content/claims_test.dart` | No screen promises what the engine cannot deliver, and no screen boasts about absences it never had |
+| `test/data/consent_schema_test.dart` | The consent log survives a schema upgrade without duplicating a cycle |
+
+Policy for what belongs in the suite: [`docs/TESTING_POLICY.md`](docs/TESTING_POLICY.md).
+
 ## Layout
 
 | Path | What lives there |
@@ -183,9 +250,31 @@ the screenshot suite. Prediction methodology and its calibration:
 | `lib/screens/` | One folder per tab, plus the sub-pages behind them |
 | `lib/widgets/` | `ElaraGlass`, `ElaraSubPage`, `PhaseDial`, `ElaraListRow`, primitives |
 | `lib/theme/` | Palettes, type scale, spacing, motion |
-| `lib/data/` | Schema, models, the health content shelf |
+| `lib/data/` | Schema, models, the health content shelf, `ways_copy.dart` |
 | `lib/services/` | Prediction bridge, backup, notifications, care recommender |
 | `elara-core/` | The prediction and action engine, a separate Dart package |
+| `test/` | The suites above, plus the renderers and the text-scale sweeps |
+| `tool/` | Screenshot renderer, device capture scripts, manifest checks |
+
+## Where the content comes from
+
+The health copy is not improvised. Every card that makes a claim carries the
+leaf it came from, and the row shows that leaf in the footer rather than a mood
+label. The sources used across `lib/data/`:
+
+| Source | Used for |
+| --- | --- |
+| **NHS** | Period pain and warmth, PMS and PMDD, iron and anaemia, pregnancy food rules, sickness, hyperemesis, bleeding after birth, postnatal depression, vulval care (plain water, no douching) |
+| **ACOG** | The fertile window and trying to conceive, mittelschmerz, what to say after a loss |
+| **WHO** | Contraceptive effectiveness, the HIV point about condoms, emergency contraception, and that modern methods do not cause infertility |
+| **CDC** | The 24-hour missed-pill clock and the backup rule |
+| **Tommy's** | Supporting someone after a loss — never open with "at least" |
+| **NICE** | Cramps and premenstrual symptoms |
+| **BIRDEM** | What a Bangladeshi plate contains |
+| **The 200-women thread** | The attributed first-person source for the "ask, then follow her answer" cards |
+
+Where the app does not have a sourced answer it says so, and where the question
+is contraception or a diagnosis it points to a clinician.
 
 ## Limits
 
