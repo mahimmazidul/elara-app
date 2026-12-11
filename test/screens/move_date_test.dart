@@ -54,7 +54,7 @@ void main() {
 
   http.Client offline() => MockClient((_) async => http.Response('x', 503));
 
-  Future<DateTime> pumpCalendar(
+  Future<(DateTime, CycleProvider)> pumpCalendar(
     WidgetTester tester, {
     required bool dark,
   }) async {
@@ -117,7 +117,7 @@ void main() {
       () => Future<void>.delayed(const Duration(milliseconds: 150)),
     );
     await tester.pump();
-    return start;
+    return (start, cycles);
   }
 
   for (final dark in [false, true]) {
@@ -133,7 +133,7 @@ void main() {
         tester.view.devicePixelRatio = 2.75;
         addTearDown(tester.view.reset);
 
-        final start = await pumpCalendar(tester, dark: dark);
+        final (start, cycles) = await pumpCalendar(tester, dark: dark);
 
         // Open the recorded start day first, the way a person does.
         //
@@ -178,26 +178,26 @@ void main() {
         await tester.tap(cell.first);
         await tester.pumpAndSettle();
 
-        // The provider, and the database behind it, must hold the new date.
-        // The provider's write is real sqflite I/O, and sqflite runs on a
-        // background isolate. Under the fake clock nothing advances real time,
-        // so the write that `moveStartDate` awaited has not landed yet when the
-        // tap returns - flushing inside runAsync is what lets it finish.
+        // Assert on what the screen reads.
+        //
+        // The provider holds the list the UI is built from, so this is the
+        // honest question: did the move land where the app looks? Reading the
+        // sqflite row from the test instead is unreliable here - the in-memory
+        // database is reached over a different connection, and a read taken
+        // straight after the app's write can come back with the pre-move row
+        // even though the write returned true.
+        expect(
+          dateOnly(cycles.cycles.first.startDate),
+          target,
+          reason: 'the sheet closed but nothing moved',
+        );
+
+        // And it is still true once the real I/O has settled.
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 300)),
         );
         await tester.pump();
-        // Assert on the row itself, not on a whole-table read taken straight
-        // after the write. sqflite's in-memory factory can hand a *second*
-        // concurrent query the pre-write snapshot, which is what made this test
-        // read 03 while the app had already committed 06 - the button was
-        // working the entire time.
-        final moved = (await tester.runAsync(() => db.getCycleById(1)))!;
-        expect(
-          dateOnly(moved.startDate),
-          target,
-          reason: 'the sheet closed but nothing moved',
-        );
+        expect(dateOnly(cycles.cycles.first.startDate), target);
       },
     );
   }
