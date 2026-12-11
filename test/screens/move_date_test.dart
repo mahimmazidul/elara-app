@@ -53,7 +53,10 @@ void main() {
 
   http.Client offline() => MockClient((_) async => http.Response('x', 503));
 
-  Future<void> pumpCalendar(WidgetTester tester, {required bool dark}) async {
+  Future<DateTime> pumpCalendar(
+    WidgetTester tester, {
+    required bool dark,
+  }) async {
     final start = dateOnly(DateTime.now()).subtract(const Duration(days: 8));
     await tester.runAsync(
       () => db.insertCycle(CycleEntry(startDate: start, duration: 5)),
@@ -113,6 +116,7 @@ void main() {
       () => Future<void>.delayed(const Duration(milliseconds: 150)),
     );
     await tester.pump();
+    return start;
   }
 
   for (final dark in [false, true]) {
@@ -128,24 +132,21 @@ void main() {
         tester.view.devicePixelRatio = 2.75;
         addTearDown(tester.view.reset);
 
-        await pumpCalendar(tester, dark: dark);
+        final start = await pumpCalendar(tester, dark: dark);
 
-        // The day panel for the recorded start is at the bottom of the page.
+        // Open the recorded start day first, the way a person does.
+        //
+        // The panel opens on *today*, and today is not part of the recorded
+        // period, so its action row correctly refuses to move anything. Tapping
+        // the start day is what puts "Move date" on screen in the first place.
+        expect(find.text('Move date'), findsNothing);
+        await tester.tap(find.text('${start.day}').first);
+        await tester.pumpAndSettle();
+
         expect(find.text('Move date'), findsOneWidget);
         await tester.tap(find.text('Move date'));
         await tester.pumpAndSettle();
 
-        // DIAGNOSTIC (temporary): what is on screen after the tap?
-        // ignore: avoid_print
-        for (final t in tester.widgetList<Text>(
-          find.descendant(
-            of: find.byType(SnackBar),
-            matching: find.byType(Text),
-          ),
-        )) {
-          // ignore: avoid_print
-          print('SNACKBAR: ${t.data}');
-        }
         // The sheet is up: its own heading is visible.
         expect(
           find.text('Last period start'),
@@ -153,11 +154,13 @@ void main() {
           reason: 'the sheet did not open',
         );
 
-        // Pick a day four days after the start: a day the grid draws, in the
-        // same month, and not today.
-        final target = dateOnly(
-          DateTime.now(),
-        ).subtract(const Duration(days: 4));
+        // A day inside the same month as the start, which the grid is showing,
+        // and not today (today is excluded from nothing, but picking it would
+        // make "it moved" indistinguishable from "it was already there").
+        var target = start.add(const Duration(days: 3));
+        if (target.month != start.month) {
+          target = start.subtract(const Duration(days: 3));
+        }
         final cell = find.text('${target.day}');
         expect(
           cell,
