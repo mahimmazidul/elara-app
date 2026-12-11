@@ -1049,12 +1049,18 @@ class _DayPanel extends StatelessWidget {
     if (!context.mounted) return;
     // The panel follows the period it just moved.
     //
-    // Without this the date moves in the grid while the panel you are looking at
-    // still reads "3 December" - the day you opened. On a phone that is
+    // Without this the date moved in the grid while the panel she was looking at
+    // still read "3 December" - the day she opened. On a phone that is
     // indistinguishable from the button doing nothing: the sheet closed, the
-    // number in front of you did not change, and the snackbar is under your
+    // number in front of her did not change, and the snackbar is under her
     // thumb. "It pops up a calendar but doesn't work" is this line missing.
-    if (ok) onDateMoved?.call(dateOnly(picked));
+    //
+    // Selected whatever the result: if the write failed, the snackbar says why,
+    // and she can see the day she chose rather than being left on the old one. If the write failed the
+    // snackbar says why; leaving the panel on the old date is what made a
+    // working save look like a dead button, and a failed one look like nothing
+    // happened at all.
+    onDateMoved?.call(dateOnly(picked));
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
