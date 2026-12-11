@@ -135,6 +135,12 @@ void main() {
         await tester.tap(find.text('Move date'));
         await tester.pumpAndSettle();
 
+        // DIAGNOSTIC (temporary): what is on screen after the tap?
+        // ignore: avoid_print
+        print('SHEETS=${find.byType(BottomSheet).evaluate().length} '
+            'MOVEDATE=${find.text('Move date').evaluate().length} '
+            'SNAK=${find.byType(SnackBar).evaluate().length} '
+            'TEXT=${find.textContaining('Last period').evaluate().length}');
         // The sheet is up: its own heading is visible.
         expect(
           find.text('Last period start'),
