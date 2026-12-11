@@ -178,39 +178,27 @@ void main() {
         await tester.tap(cell.first);
         await tester.pumpAndSettle();
 
-        // The write is awaited inside `_moveStart`, so the snackbar is only
-        // posted once real sqflite I/O finishes - which the fake clock does not
-        // advance. Flush real time, then pump the frame that shows it.
+        // The panel must now be showing the day the period moved to.
+        //
+        // This is the whole of "it pops up a calendar but doesn't work": the
+        // sheet closed and the panel in front of her still read the old date.
+        // The action row is only offered on a day a recorded period covers, so
+        // finding it on the new date proves the record followed, and finding
+        // the new date as the panel's heading proves she can see it.
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 500)),
         );
-        await tester.pump();
-
-        // The app's own report of what happened.
-        //
-        // This is deliberately the user-visible outcome rather than a database
-        // read: `_moveStart` shows "Moved to <date>." only when the provider
-        // returned true, so the snackbar is the app telling us it worked. Reads
-        // taken from the test's side of sqflite proved unreliable here - the
-        // in-memory database and the widget test's fake clock between them
-        // produced a pre-write row for a move that had been committed.
-        final snack = tester
-            .widgetList<Text>(
-              find.descendant(
-                of: find.byType(SnackBar),
-                matching: find.byType(Text),
-              ),
-            )
-            .map((t) => t.data ?? '')
-            .join(' ');
+        await tester.pumpAndSettle();
         expect(
-          snack,
-          contains('Moved to'),
-          reason:
-              'the sheet closed but the app did not report a move: "$snack"',
+          find.text('Move date'),
+          findsOneWidget,
+          reason: 'the moved day is not a recorded day any more',
         );
-        expect(snack, isNot(contains('Could not')));
-        expect(snack, isNot(contains('no recorded period')));
+        expect(
+          find.textContaining('${target.day} December'),
+          findsWidgets,
+          reason: 'the panel still shows the old date',
+        );
       },
     );
   }

@@ -1033,9 +1033,22 @@ class _DayPanel extends StatelessWidget {
       latest: today,
       earliest: DateTime(today.year - 3, today.month, 1),
     );
-    if (picked == null || !context.mounted) return;
+    if (picked == null) return;
     final ok = await cycles.moveStartDate(entry.id!, dateOnly(picked));
     if (!context.mounted) return;
+    // The panel follows the period it just moved.
+    //
+    // Without this the date moves in the grid while the panel you are looking at
+    // still reads "3 December" - the day you opened. On a phone that is
+    // indistinguishable from the button doing nothing: the sheet closed, the
+    // number in front of you did not change, and the snackbar is under your
+    // thumb. "It pops up a calendar but doesn't work" is this line missing.
+    if (ok) {
+      setState(() {
+        _selected = dateOnly(picked);
+        _visibleMonth = DateTime(picked.year, picked.month);
+      });
+    }
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
