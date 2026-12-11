@@ -119,15 +119,19 @@ void main() {
     testWidgets(
       'tapping a day in the sheet actually moves the start (${dark ? 'dark' : 'light'})',
       (tester) async {
-        tester.view.physicalSize = const Size(1080, 2400);
+        // A tall viewport so the whole page is on screen and the tap needs no
+        // scrolling. `scrollUntilVisible` picks `find.byType(Scrollable).first`
+        // and this page has several scrollables, so a scroll-based test can
+        // spend the run scrolling the wrong one and then tap thin air - which
+        // looks exactly like the bug being tested for.
+        tester.view.physicalSize = const Size(1080, 6400);
         tester.view.devicePixelRatio = 2.75;
         addTearDown(tester.view.reset);
 
         await pumpCalendar(tester, dark: dark);
 
         // The day panel for the recorded start is at the bottom of the page.
-        await tester.scrollUntilVisible(find.text('Move date'), 300);
-        await tester.pumpAndSettle();
+        expect(find.text('Move date'), findsOneWidget);
         await tester.tap(find.text('Move date'));
         await tester.pumpAndSettle();
 
