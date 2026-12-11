@@ -188,7 +188,7 @@ void main() {
           // ignore: avoid_print
           print('SNACK: ${t.data}');
         }
-        final rows = await tester.runAsync(() => db.getAllCycles());
+        final rows = (await tester.runAsync(() => db.getAllCycles()))!;
         // ignore: avoid_print
         print(
           'ROWS: ${rows.map((r) => '${r.id}@${r.startDate}').join(',')} '
