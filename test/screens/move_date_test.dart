@@ -195,7 +195,7 @@ void main() {
           'TARGET=$target',
         );
         expect(
-          dateOnly(rows!.first.startDate),
+          dateOnly(rows.first.startDate),
           target,
           reason: 'the sheet closed but nothing moved',
         );
