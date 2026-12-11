@@ -143,6 +143,7 @@ void main() {
             matching: find.byType(Text),
           ),
         )) {
+          // ignore: avoid_print
           print('SNACKBAR: ${t.data}');
         }
         // The sheet is up: its own heading is visible.
