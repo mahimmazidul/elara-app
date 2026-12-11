@@ -1033,6 +1033,8 @@ class _DayPanel extends StatelessWidget {
       latest: today,
       earliest: DateTime(today.year - 3, today.month, 1),
     );
+    // ignore: avoid_print
+    print('MOVEDATE picked=$picked mounted=${context.mounted} id=${entry.id}');
     if (picked == null || !context.mounted) return;
     final ok = await cycles.moveStartDate(entry.id!, dateOnly(picked));
     if (!context.mounted) return;
