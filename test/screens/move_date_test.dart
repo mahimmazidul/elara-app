@@ -178,6 +178,14 @@ void main() {
         await tester.tap(cell.first);
         await tester.pumpAndSettle();
 
+        // The write is awaited inside `_moveStart`, so the snackbar is only
+        // posted once real sqflite I/O finishes - which the fake clock does not
+        // advance. Flush real time, then pump the frame that shows it.
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 500)),
+        );
+        await tester.pump();
+
         // The app's own report of what happened.
         //
         // This is deliberately the user-visible outcome rather than a database
