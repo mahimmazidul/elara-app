@@ -191,7 +191,7 @@ void main() {
         final rows = await tester.runAsync(() => db.getAllCycles());
         // ignore: avoid_print
         print(
-          'ROWS: ${rows!.map((r) => '${r.id}@${r.startDate}').join(',')} '
+          'ROWS: ${rows.map((r) => '${r.id}@${r.startDate}').join(',')} '
           'TARGET=$target',
         );
         expect(
