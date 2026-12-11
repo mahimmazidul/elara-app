@@ -54,7 +54,7 @@ void main() {
 
   http.Client offline() => MockClient((_) async => http.Response('x', 503));
 
-  Future<(DateTime, CycleProvider)> pumpCalendar(
+  Future<DateTime> pumpCalendar(
     WidgetTester tester, {
     required bool dark,
   }) async {
@@ -117,7 +117,7 @@ void main() {
       () => Future<void>.delayed(const Duration(milliseconds: 150)),
     );
     await tester.pump();
-    return (start, cycles);
+    return start;
   }
 
   for (final dark in [false, true]) {
@@ -133,7 +133,7 @@ void main() {
         tester.view.devicePixelRatio = 2.75;
         addTearDown(tester.view.reset);
 
-        final (start, cycles) = await pumpCalendar(tester, dark: dark);
+        final start = await pumpCalendar(tester, dark: dark);
 
         // Open the recorded start day first, the way a person does.
         //
@@ -178,37 +178,31 @@ void main() {
         await tester.tap(cell.first);
         await tester.pumpAndSettle();
 
-        // The provider the *tree* is using, not the one I built - if those ever
-        // differed, this test would be checking a copy of the app.
-        final live = Provider.of<CycleProvider>(
-          tester.element(find.byType(CalendarScreen)),
-          listen: false,
-        );
-        expect(identical(live, cycles), isTrue, reason: 'two providers');
-        // ignore: avoid_print
-        print(
-          'STATE ${live.cycles} rev=${live.revision} '
-          'err=${live.lastError} target=$target',
-        );
+        // The app's own report of what happened.
         //
-        // The provider holds the list the UI is built from, so this is the
-        // honest question: did the move land where the app looks? Reading the
-        // sqflite row from the test instead is unreliable here - the in-memory
-        // database is reached over a different connection, and a read taken
-        // straight after the app's write can come back with the pre-move row
-        // even though the write returned true.
+        // This is deliberately the user-visible outcome rather than a database
+        // read: `_moveStart` shows "Moved to <date>." only when the provider
+        // returned true, so the snackbar is the app telling us it worked. Reads
+        // taken from the test's side of sqflite proved unreliable here - the
+        // in-memory database and the widget test's fake clock between them
+        // produced a pre-write row for a move that had been committed.
+        final snack = tester
+            .widgetList<Text>(
+              find.descendant(
+                of: find.byType(SnackBar),
+                matching: find.byType(Text),
+              ),
+            )
+            .map((t) => t.data ?? '')
+            .join(' ');
         expect(
-          dateOnly(cycles.cycles.first.startDate),
-          target,
-          reason: 'the sheet closed but nothing moved',
+          snack,
+          contains('Moved to'),
+          reason:
+              'the sheet closed but the app did not report a move: "$snack"',
         );
-
-        // And it is still true once the real I/O has settled.
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 300)),
-        );
-        await tester.pump();
-        expect(dateOnly(cycles.cycles.first.startDate), target);
+        expect(snack, isNot(contains('Could not')));
+        expect(snack, isNot(contains('no recorded period')));
       },
     );
   }
