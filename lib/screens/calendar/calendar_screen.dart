@@ -1037,6 +1037,8 @@ class _DayPanel extends StatelessWidget {
     print('MOVEDATE picked=$picked mounted=${context.mounted} id=${entry.id}');
     if (picked == null || !context.mounted) return;
     final ok = await cycles.moveStartDate(entry.id!, dateOnly(picked));
+    // ignore: avoid_print
+    print('MOVEDATE ok=$ok err=${cycles.lastError}');
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
