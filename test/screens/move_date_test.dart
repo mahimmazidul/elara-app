@@ -185,7 +185,11 @@ void main() {
           listen: false,
         );
         expect(identical(live, cycles), isTrue, reason: 'two providers');
-        // Assert on what the screen reads.
+        // ignore: avoid_print
+        print(
+          'STATE ${live.cycles} rev=${live.revision} '
+          'err=${live.lastError} target=$target',
+        );
         //
         // The provider holds the list the UI is built from, so this is the
         // honest question: did the move land where the app looks? Reading the
