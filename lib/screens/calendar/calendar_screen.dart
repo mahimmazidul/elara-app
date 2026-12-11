@@ -1045,22 +1045,18 @@ class _DayPanel extends StatelessWidget {
       earliest: DateTime(today.year - 3, today.month, 1),
     );
     if (picked == null) return;
+    // Select the day she picked *before* awaiting the write, and without a
+    // `context.mounted` guard.
+    //
+    // Both of those were the bug. The panel she is looking at kept the old day
+    // because its update came after an `await` and behind `if (!context.mounted)
+    // return;` - and by then the panel's element can be gone (the grid rebuilds
+    // with the new period), so the selection was dropped on exactly the paths
+    // where something had actually changed. The selection belongs to the screen
+    // above, so it is reported while this context is certainly valid.
+    onDateMoved?.call(dateOnly(picked));
     final ok = await cycles.moveStartDate(entry.id!, dateOnly(picked));
     if (!context.mounted) return;
-    // The panel follows the period it just moved.
-    //
-    // Without this the date moved in the grid while the panel she was looking at
-    // still read "3 December" - the day she opened. On a phone that is
-    // indistinguishable from the button doing nothing: the sheet closed, the
-    // number in front of her did not change, and the snackbar is under her
-    // thumb. "It pops up a calendar but doesn't work" is this line missing.
-    //
-    // Selected whatever the result: if the write failed, the snackbar says why,
-    // and she can see the day she chose rather than being left on the old one. If the write failed the
-    // snackbar says why; leaving the panel on the old date is what made a
-    // working save look like a dead button, and a failed one look like nothing
-    // happened at all.
-    onDateMoved?.call(dateOnly(picked));
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
