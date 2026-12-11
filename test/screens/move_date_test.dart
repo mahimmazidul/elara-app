@@ -137,10 +137,14 @@ void main() {
 
         // DIAGNOSTIC (temporary): what is on screen after the tap?
         // ignore: avoid_print
-        print('SHEETS=${find.byType(BottomSheet).evaluate().length} '
-            'MOVEDATE=${find.text('Move date').evaluate().length} '
-            'SNAK=${find.byType(SnackBar).evaluate().length} '
-            'TEXT=${find.textContaining('Last period').evaluate().length}');
+        for (final t in tester.widgetList<Text>(
+          find.descendant(
+            of: find.byType(SnackBar),
+            matching: find.byType(Text),
+          ),
+        )) {
+          print('SNACKBAR: ${t.data}');
+        }
         // The sheet is up: its own heading is visible.
         expect(
           find.text('Last period start'),
