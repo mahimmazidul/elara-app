@@ -14,6 +14,7 @@ import 'package:elara_app/services/prediction_service.dart';
 import 'package:elara_app/theme/elara_theme.dart';
 import 'package:elara_app/widgets/date_sheet.dart';
 import 'package:elara_app/data/date_keys.dart';
+import 'package:elara_app/utils/date_format.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -195,7 +196,7 @@ void main() {
           reason: 'the moved day is not a recorded day any more',
         );
         expect(
-          find.textContaining('${target.day} December'),
+          find.text(formatDayMonth(target)),
           findsWidgets,
           reason: 'the panel still shows the old date',
         );
