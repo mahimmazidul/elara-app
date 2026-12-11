@@ -12,6 +12,7 @@ import 'package:elara_app/screens/calendar/calendar_screen.dart';
 import 'package:elara_app/services/climate_service.dart';
 import 'package:elara_app/services/prediction_service.dart';
 import 'package:elara_app/theme/elara_theme.dart';
+import 'package:elara_app/widgets/date_sheet.dart';
 import 'package:elara_app/data/date_keys.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -162,7 +163,13 @@ void main() {
         if (target.month != start.month) {
           target = start.subtract(const Duration(days: 3));
         }
-        final cell = find.text('${target.day}');
+        // Scoped to the sheet: the month grid behind it still has a '6' on page,
+        // and an unscoped finder picks that one - which taps the calendar
+        // underneath the modal, changes nothing, and reads as a dead button.
+        final cell = find.descendant(
+          of: find.byType(ElaraDateSheet),
+          matching: find.text('${target.day}'),
+        );
         expect(
           cell,
           findsWidgets,
