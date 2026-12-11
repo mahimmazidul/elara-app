@@ -198,9 +198,11 @@ void main() {
         await tester.pump();
         final rows = (await tester.runAsync(() => db.getAllCycles()))!;
         // ignore: avoid_print
+        final byId = await tester.runAsync(() => db.getCycleById(1));
+        // ignore: avoid_print
         print(
           'ROWS: ${rows.map((r) => '${r.id}@${r.startDate}').join(',')} '
-          'TARGET=$target',
+          'BYID=${byId?.startDate} OVR=${db.overridePath} TARGET=$target',
         );
         expect(
           dateOnly(rows.first.startDate),
