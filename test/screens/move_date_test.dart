@@ -188,6 +188,14 @@ void main() {
           // ignore: avoid_print
           print('SNACK: ${t.data}');
         }
+        // The provider's write is real sqflite I/O, and sqflite runs on a
+        // background isolate. Under the fake clock nothing advances real time,
+        // so the write that `moveStartDate` awaited has not landed yet when the
+        // tap returns - flushing inside runAsync is what lets it finish.
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 300)),
+        );
+        await tester.pump();
         final rows = (await tester.runAsync(() => db.getAllCycles()))!;
         // ignore: avoid_print
         print(
