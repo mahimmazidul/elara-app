@@ -191,10 +191,18 @@ class _TodayContentState extends State<_TodayContent> {
   /// One ramp, one bar, no second convention.
   final _controller = ScrollController();
 
+  /// The compact band is solid before the large heading has fully left.
+  ///
+  /// 34 -> 78 meant the band was still 90% opaque at the offset where the
+  /// heading's *last* line was crossing the status bar, so a scrolled-and-
+  /// stopped page showed the ghost of "Sunday, 13 December 2026" under it and
+  /// the top of the card directly beneath the status bar with no treatment at
+  /// all. Arriving at full opacity by 62 keeps the whole title block behind
+  /// the band by the time anything else reaches it.
   double _barOpacity(double offset) {
-    if (offset <= 34) return 0;
-    if (offset >= 78) return 1;
-    return (offset - 34) / (78 - 34);
+    if (offset <= 24) return 0;
+    if (offset >= 62) return 1;
+    return (offset - 24) / (62 - 24);
   }
 
   @override

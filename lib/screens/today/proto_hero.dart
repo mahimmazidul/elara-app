@@ -3,6 +3,7 @@ import '../../data/partner_phases.dart';
 import '../../models/elara_result.dart';
 import '../../theme/elara_motion.dart';
 import '../../theme/elara_theme.dart';
+import '../../utils/phase_timeline.dart';
 import '../../utils/date_format.dart';
 import '../../utils/history_quality.dart';
 import '../../widgets/hero_background.dart';
@@ -39,6 +40,17 @@ class ProtoHero extends StatelessWidget {
     final type = context.type;
     final fc = result;
     final late = fc.daysUntilNextPeriod < 0;
+    // "Not classified" is the engine's word for a cycle that has run past its
+    // predicted length, and it was being printed as the *phase* - so a woman
+    // ten days late read "Not classified · Day 29 of 29", which says the app
+    // has no idea, when what it knows is precise and ordinary: the luteal
+    // phase is still running. Say that instead.
+    //
+    // The ovulatory screenshot that prompted this confirmed the other half:
+    // the label is the engine's classification shown to her, not a guess, so
+    // for a late cycle the honest word is the phase she is still in.
+    final phaseName = heroPhaseLabel(late: late, engineLabel: phaseLabel);
+    final phaseKeyForColour = heroPhaseKey(late: late, engineKey: phaseKey);
     final note = historyNotes.isNotEmpty ? historyNotes.first.message : null;
     final pg = partnerPhaseFor(phaseKey);
     final cycleDay = (fc.phase?.cycleDay ?? 1).clamp(1, fc.cycleLength);
@@ -71,7 +83,9 @@ class ProtoHero extends StatelessWidget {
             // into a deep linear gradient, painted as one lacquered surface.
             Positioned.fill(
               child: CustomPaint(
-                painter: HeroBackgroundPainter(base: tokens.heroFill(phaseKey)),
+                painter: HeroBackgroundPainter(
+                  base: tokens.heroFill(phaseKeyForColour),
+                ),
               ),
             ),
             // The dyed-paper grain overlay.
@@ -104,8 +118,8 @@ class ProtoHero extends StatelessWidget {
                 final wide = constraints.maxWidth >= 640;
                 final dial = Center(
                   child: PhaseDial(
-                    label: phaseLabel,
-                    phaseKey: phaseKey,
+                    label: phaseName,
+                    phaseKey: phaseKeyForColour,
                     cycleDay: cycleDay,
                     cycleLength: fc.cycleLength,
                     fill: tokens.onHero,

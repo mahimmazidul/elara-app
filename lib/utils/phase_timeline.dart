@@ -58,6 +58,24 @@ String phaseLabelForKey(String? key) {
   }
 }
 
+/// What the hero calls the phase she is in.
+///
+/// `core` classifies a cycle that has run past its predicted length as
+/// `CyclePhase.unknown`, and the label for that is "Not classified" - which was
+/// being printed as the *phase name*. Ten days late then read
+/// "Not classified · Day 29 of 29": the app saying it has no idea, when what it
+/// knows is exact and ordinary. The luteal phase is still running; it is the
+/// forecast that ran out, not the knowledge.
+///
+/// So a late cycle keeps the luteal name and the luteal colour, and only the
+/// count changes ("10 days late"). A cycle that is on time is left exactly as
+/// the engine classified it - this override is for lateness only.
+String heroPhaseLabel({required bool late, required String engineLabel}) =>
+    late ? 'Luteal' : engineLabel;
+
+String heroPhaseKey({required bool late, required String engineKey}) =>
+    late ? 'luteal' : engineKey;
+
 class PhaseDay {
   const PhaseDay({
     required this.date,

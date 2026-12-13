@@ -121,26 +121,49 @@ class _PeriodConfirmCardState extends State<PeriodConfirmCard> {
             style: type.caption(tokens.textSecondaryStrong, size: 13.5),
           ),
           const SizedBox(height: ElaraSpacing.lg),
+          // The row of equal halves was the bug behind "Yes, it / started" on
+          // a 393dp phone: "Yes, it started" plus its droplet glyph could not
+          // fit in half a card, so the label wrapped onto two lines inside a
+          // button fixed at 52dp and the text spilled out of the pill.
+          //
+          // A positive action gets the width its words need and the negation
+          // gets what is left - which is the right hierarchy anyway. "Yes, it
+          // started" is the answer the card exists to collect; "Not yet" is
+          // the deferral and reads fine in a third.
           Row(
             children: [
               Expanded(
+                flex: 3,
                 child: ProtoButton(
                   full: true,
                   variant: ProtoButtonVariant.primary,
                   icon: ElaraIcons.drop,
                   onPressed: _busy ? null : _logToday,
-                  child: const Text('Yes, it started'),
+                  // One line, whatever the width: the pill is a fixed
+                  // height and a wrapped label spills out of it.
+                  child: const Text(
+                    'Yes, it started',
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.visible,
+                  ),
                 ),
               ),
               const SizedBox(width: ElaraSpacing.sm),
               Expanded(
+                flex: 2,
                 child: ProtoButton(
                   full: true,
                   variant: ProtoButtonVariant.secondary,
                   onPressed: _busy
                       ? null
                       : () => setState(() => _notYet = true),
-                  child: const Text('Not yet'),
+                  child: const Text(
+                    'Not yet',
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.visible,
+                  ),
                 ),
               ),
             ],

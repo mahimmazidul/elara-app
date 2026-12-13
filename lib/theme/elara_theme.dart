@@ -719,8 +719,15 @@ class ElaraTokens extends ThemeExtension<ElaraTokens> {
         return palette.heroOvulatory;
       case 'luteal':
         return palette.heroLuteal;
+      // An overdue cycle used to fall through to `textPrimary`, which is
+      // near-white in dark mode and near-black in light - so a late period
+      // rendered the hero's cream `onHero` ink on a pale slab, and the number
+      // and the phase label went body-weight illegible at exactly the moment
+      // the card matters most. A late cycle is still a luteal cycle running
+      // long: it keeps the luteal colour and only the wording changes.
+      case 'unknown':
       default:
-        return palette.textPrimary;
+        return palette.heroLuteal;
     }
   }
 

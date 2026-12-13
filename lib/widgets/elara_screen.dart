@@ -14,6 +14,18 @@ const double _compactBarTitleBottom = 10;
 /// The compact title's line box. 18dp type at the theme's 1.25 leading.
 const double _titleLineHeight = 22.5;
 
+/// The band that says "the page has scrolled": from the moment the large
+/// header starts leaving until the compact title has fully taken over.
+///
+/// This is not decoration. Without it, a card that is mid-card when the scroll
+/// stops has its top edge sliced cleanly off at the status bar - a hard
+/// horizontal cut across a rounded surface, with the page's own heading behind
+/// it - which reads as a rendering fault rather than as "there is more above".
+/// With it, the page background covers that band and the card dissolves into
+/// the heading as it goes under, which is the same treatment the top of the
+/// screen already had.
+const double _compactBarFadeDepth = 18;
+
 const double _compactBarContentHeight =
     _compactBarTitleTop + _titleLineHeight + _compactBarTitleBottom;
 
@@ -46,11 +58,15 @@ class ElaraCompactBar extends StatelessWidget {
     final tokens = context.elara;
     final type = context.type;
     final safeTop = MediaQuery.paddingOf(context).top;
-    final barHeight = safeTop + _compactBarContentHeight;
+    // The band is the content plus a ramp of page colour below it.
+    final barHeight = safeTop + _compactBarContentHeight + _compactBarFadeDepth;
     // The opaque part of the fill ends at the title's own last line, computed
     // from the numbers that place it - not at a guessed fraction of the band.
     // That is what "half bottom of Y of today / top gone" was: the glyphs were
     // straddling the ramp, so their bottom or their top sat on a fading surface.
+    // Opaque from the very top of the band down to the bottom of the title's
+    // own line box, then a ramp to nothing over the fade depth. Below that the
+    // page shows through untouched.
     final opaqueTo =
         (safeTop + _compactBarTitleTop + _titleLineHeight) / barHeight;
     return IgnorePointer(
@@ -61,7 +77,10 @@ class ElaraCompactBar extends StatelessWidget {
           ElaraSpacing.lg,
           safeTop + _compactBarTitleTop,
           ElaraSpacing.lg,
-          _compactBarTitleBottom,
+          // The title is positioned by its top edge; the band's extra depth
+          // lives *below* the text, so the padding at the bottom must cover
+          // the title's remaining height plus the fade.
+          _compactBarTitleBottom + _compactBarFadeDepth,
         ),
         decoration: BoxDecoration(
           gradient: LinearGradient(

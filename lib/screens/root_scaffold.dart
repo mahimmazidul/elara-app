@@ -379,7 +379,12 @@ class _ElaraNavBarState extends State<ElaraNavBar> {
             left: 0,
             right: 0,
             top: 0,
-            bottom: barHeight + ElaraNavBar.addButtonRise,
+            // The fade has to reach the *top of the page content's reserved
+            // space*, not 18dp into it. `bottom: barHeight + addButtonRise`
+            // left a bare strip of card sitting under the last line of text
+            // and above the bar's gradient - a card cut off mid-sentence with
+            // a hard edge, exactly as reported on the scrolled Today screen.
+            bottom: barHeight + ElaraNavBar.addButtonRise + ElaraSpacing.xxl,
             child: IgnorePointer(
               child: Container(
                 decoration: BoxDecoration(
