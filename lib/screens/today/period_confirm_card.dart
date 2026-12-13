@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../../data/models/cycle_entry.dart';
+import '../../data/date_keys.dart';
 import '../../providers/cycle_provider.dart';
 import '../../providers/prediction_provider.dart';
 import '../../theme/elara_theme.dart';
