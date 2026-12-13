@@ -168,8 +168,7 @@ class _ScreenshotScrollBehavior extends MaterialScrollBehavior {
     BuildContext context,
     Widget child,
     ScrollableDetails details,
-  ) =>
-      child;
+  ) => child;
 }
 
 void main() {
@@ -472,6 +471,37 @@ void main() {
     await settle(tester);
   }
 
+  /// Scrolls [label] to a third of the way down the area above the floating
+  /// bar, so a section's first card is whole in frame rather than half off the
+  /// bottom edge.
+  ///
+  /// Written as a measurement rather than an offset because the offset was
+  /// wrong: a hardcoded drag is only correct for the card height it was tuned
+  /// at, and the committed screenshot stopped being a picture of the guidance
+  /// section the moment a card got shorter.
+  Future<void> _frameSection(WidgetTester tester, String label) async {
+    final finder = find.text(label);
+    if (finder.evaluate().isEmpty) return;
+    await tester.ensureVisible(finder);
+    await settle(tester);
+    final bar = find.byType(ElaraNavBar);
+    if (bar.evaluate().isEmpty) return;
+    final barTop = tester.getRect(bar).top;
+    // A third of the clear height: the heading lands high enough that a whole
+    // card fits under it and above the bar.
+    final target = barTop / 3;
+    final delta = tester.getRect(finder).top - target;
+    if (delta.abs() > 2) {
+      await tester.dragFrom(
+        Offset(_logicalSize.width / 2, _logicalSize.height * 0.5),
+        Offset(0, -delta),
+      );
+      await settle(tester);
+    }
+    await tester.pump(const Duration(seconds: 1));
+    await settle(tester);
+  }
+
   /// Rasterises the framed app at 3x and writes it to docs/screenshots.
   ///
   /// Rendering directly, rather than through matchesGoldenFile, keeps the file
@@ -717,8 +747,15 @@ void main() {
     // so the committed shot of the guidance section looked like a broken hero
     // rather than like a scrolled page. The point of this screenshot is the
     // guidance, and it is fully readable at a smaller offset.
-    await tester.dragFrom(const Offset(195, 500), const Offset(0, -120));
-    await settle(tester);
+    //
+    // The -120 was a magic number tuned when a card was ~330dp tall. With the
+    // narrower card it lands with the row's first card only just entering the
+    // viewport: the committed shot showed a white sliver rising out of the
+    // fold, no title, no body, and read - correctly - as an empty section. The
+    // offset is now measured: scroll until "Ways to help" sits a third of the
+    // way down the clear area above the bar, which is a framing decision, not a
+    // number that goes stale the next time a card's height changes.
+    await _frameSection(tester, 'Ways to help');
     await capture(tester, 'today-action');
   });
 
@@ -730,8 +767,7 @@ void main() {
     final graph = await buildGraph(tester);
     await pumpApp(tester, graph, dark: true);
 
-    await tester.dragFrom(const Offset(195, 500), const Offset(0, -120));
-    await settle(tester);
+    await _frameSection(tester, 'Ways to help');
     await capture(tester, 'today-action-dark');
   });
 
