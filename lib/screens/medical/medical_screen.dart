@@ -28,69 +28,91 @@ class MedicalScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-              ElaraRise(
-                child: ProtoSectionHeader(
-                  title: 'Health information',
-                  subtitle: 'General, educational information \u2014 the same for '
-                      'everyone who opens the app.',
+                ElaraRise(
+                  child: ProtoSectionHeader(
+                    title: 'Health information',
+                    subtitle:
+                        'General, educational information \u2014 the same for '
+                        'everyone who opens the app.',
+                  ),
                 ),
-              ),
-              ElaraRise(
-                child: ProtoCard(
-                  tone: ProtoCardTone.flat,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Icon(
-                            ElaraIcons.medical,
-                            size: 18,
-                            color: tokens.textSecondaryStrong,
-                          ),
-                          const SizedBox(width: ElaraSpacing.sm),
-                          Expanded(
-                            child: Text(
-                              medicalDisclaimer,
-                              style: type.caption(tokens.textSecondaryStrong),
+                ElaraRise(
+                  child: ProtoCard(
+                    tone: ProtoCardTone.flat,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              ElaraIcons.medical,
+                              size: 18,
+                              color: tokens.textSecondaryStrong,
                             ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: ElaraSpacing.xs),
-                      Text(
-                        'Every topic below is written from the published '
-                        'sources listed on it. The suggestions on Today are '
-                        'different: those are based on what has been recorded '
-                        'here and are labelled as estimates.',
-                        style: type.caption(tokens.textSecondaryStrong),
-                      ),
+                            const SizedBox(width: ElaraSpacing.sm),
+                            Expanded(
+                              child: Text(
+                                medicalDisclaimer,
+                                style: type.caption(tokens.textSecondaryStrong),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: ElaraSpacing.xs),
+                        Text(
+                          'Every topic below is written from the published '
+                          'sources listed on it. The suggestions on Today are '
+                          'different: those are based on what has been recorded '
+                          'here and are labelled as estimates.',
+                          style: type.caption(tokens.textSecondaryStrong),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: ElaraSpacing.xl),
+
+                ElaraRise(
+                  child: ProtoGroup(
+                    label: 'Topics',
+                    children: [
+                      for (final topic in medicalTopics)
+                        _TopicRow(topic: topic),
                     ],
                   ),
                 ),
-              ),
-              const SizedBox(height: ElaraSpacing.xl),
+                const SizedBox(height: ElaraSpacing.xl),
 
-              ElaraRise(
-                child: ProtoGroup(
-                  label: 'Topics',
-                  children: [
-                    for (final topic in medicalTopics)
-                      _TopicRow(topic: topic),
-                  ],
+                // The sources, in one place.
+                //
+                // The Today cards cite a leaf per card - "NHS", "Tommy's", "WHO" -
+                // and until this list existed there was nowhere to read what those
+                // were or when they were checked. It is also the honest answer to
+                // "where does the advice come from": these twelve, nothing else.
+                ElaraRise(
+                  child: ProtoGroup(
+                    label: 'Sources',
+                    children: [
+                      for (final source in elaraSources)
+                        ElaraListRow(
+                          title: source.name,
+                          subtitle: source.usedFor,
+                          icon: ElaraIcons.medical,
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: ElaraSpacing.lg),
-              ElaraRise(
-                child: Text(
-                  'Sources checked $medicalSourcesChecked. Elara is not a '
-                  'medical device, has not been clinically reviewed, and does '
-                  'not replace advice from a qualified clinician.',
-                  style: type.caption(tokens.textSecondaryStrong),
+                const SizedBox(height: ElaraSpacing.lg),
+                ElaraRise(
+                  child: Text(
+                    'Sources checked $medicalSourcesChecked. Elara is not a '
+                    'medical device, has not been clinically reviewed, and does '
+                    'not replace advice from a qualified clinician.',
+                    style: type.caption(tokens.textSecondaryStrong),
+                  ),
                 ),
-              ),
-              const SizedBox(height: ElaraSpacing.xxl),
-            ],
+                const SizedBox(height: ElaraSpacing.xxl),
+              ],
             ),
           ),
         ),
@@ -142,8 +164,9 @@ class _TopicRow extends StatelessWidget {
         ),
         const SizedBox(width: ElaraSpacing.xs),
         ElaraPressable(
-          onTap: () =>
-              Navigator.of(context).push(MedicalTopicScreen.route(context, topic)),
+          onTap: () => Navigator.of(
+            context,
+          ).push(MedicalTopicScreen.route(context, topic)),
           child: Padding(
             padding: const EdgeInsets.only(left: ElaraSpacing.xs),
             child: Icon(

@@ -28,6 +28,7 @@ import 'onboarding_card.dart';
 import 'proto_hero.dart';
 import 'proto_peeks.dart';
 import 'proto_ways.dart';
+import 'period_confirm_card.dart';
 import 'quiet_today.dart';
 
 /// Height of the "Wednesday, 9 December 2026" + "Today" block, measured.
@@ -233,13 +234,19 @@ class _TodayContentState extends State<_TodayContent> {
     );
 
     final recommender = const CareRecommender();
-    final suggestions = recommender.recommend(
+    // Two cards at most from her own data: the row's remaining cards are the
+    // written set for this phase, not more of the same padding.
+    final suggestions = recommender.personal(
       preferences: preferences,
       recentSymptoms: symptoms,
       climate: result.environment,
       today: now,
       phaseKey: phaseKey,
     );
+
+    // The mode decides whether the confirm card may appear at all: a paused,
+    // pregnant or contraception state has no forecast to confirm.
+    final settings = context.watch<SettingsProvider>();
 
     final general = recommender.generalFor(phaseKey);
     final page = RefreshIndicator(
@@ -264,9 +271,17 @@ class _TodayContentState extends State<_TodayContent> {
           // already fades.
           SliverToBoxAdapter(
             child: Padding(
+              // The status-bar inset, plus enough for the serif's ascenders.
+              //
+              // `padding.top + 12` was measured against the *cap height* of the
+              // title, not its line box: a 40px serif at this weight draws
+              // above its nominal top, so on a phone with a tall status bar the
+              // top of the "T" sat under the clock - the header clip that kept
+              // coming back. 20 clears the ascender at 1.0 and at the largest
+              // text scale, and costs 8dp nobody notices.
               padding: EdgeInsets.fromLTRB(
                 ElaraSpacing.lg,
-                MediaQuery.paddingOf(context).top + 12,
+                MediaQuery.paddingOf(context).top + 20,
                 ElaraSpacing.lg,
                 8,
               ),
@@ -275,8 +290,11 @@ class _TodayContentState extends State<_TodayContent> {
                 children: [
                   Text(
                     'Today',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    // No `maxLines`/ellipsis: the title is one word and a
+                    // clipped title is the exact thing that was reported. It
+                    // wraps rather than truncating if a reader's text scale
+                    // makes it wider than the screen.
+                    softWrap: true,
                     style: type.displayHeading(tokens.textPrimary, size: 40),
                   ),
                   const SizedBox(height: 6),
@@ -347,6 +365,20 @@ class _TodayContentState extends State<_TodayContent> {
                     onInfo: () =>
                         _showHowSure(context, result, phaseKey, phaseLabel),
                   ),
+                  // The question only the person can answer.
+                  //
+                  // Sits directly under the hero, on the day the estimate
+                  // lands: "Has her period started?" It is the only thing that
+                  // can replace a counted day with a recorded one, and until
+                  // the app asks, a forecast can never be corrected by what
+                  // actually happened.
+                  if (PeriodConfirmCard.shouldShow(
+                    daysUntilNextPeriod: result.daysUntilNextPeriod,
+                    predicting: settings.cycleMode.predicts,
+                  )) ...[
+                    const SizedBox(height: 20),
+                    const PeriodConfirmCard(),
+                  ],
                   // 44 between top-level sections, ported 1:1 from the web's
                   // space-y-11. On a 2400px phone that is a lot of air - the
                   // hero, "Ways to help" and the peeks each carried nearly a

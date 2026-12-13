@@ -55,6 +55,29 @@ class CareSuggestion {
 class CareRecommender {
   const CareRecommender();
 
+  /// Her own cards only - a preference, what she logged, the weather.
+  ///
+  /// This is the list that leads the row and the *only* one that can honestly
+  /// say "she said this". It used to be padded up to five from the phase table,
+  /// which was right when it was the whole row; now the written set for the
+  /// phase or mode is the rest of the row, so padding here would duplicate it
+  /// (and did: five padded cards plus five written ones made an eleven-dot
+  /// row).
+  List<CareSuggestion> personal({
+    required List<Preference> preferences,
+    required List<Symptom> recentSymptoms,
+    required ClimateSnapshot? climate,
+    required DateTime today,
+    String? phaseKey,
+  }) => recommend(
+    preferences: preferences,
+    recentSymptoms: recentSymptoms,
+    climate: climate,
+    today: today,
+    phaseKey: phaseKey,
+    limit: 2,
+  );
+
   List<CareSuggestion> recommend({
     required List<Preference> preferences,
     required List<Symptom> recentSymptoms,
@@ -339,7 +362,7 @@ class CareRecommender {
               'without the later slump a sugary snack would bring.',
           basis: CareBasis.phase,
           kind: CareKind.food,
-          source: 'goop, BBC Good Food',
+          source: 'BBC Good Food',
         );
       case 'ovulatory':
         return const CareSuggestion(
@@ -350,7 +373,7 @@ class CareRecommender {
               'on the sweets that tend to backfire at this stage.',
           basis: CareBasis.phase,
           kind: CareKind.food,
-          source: 'goop, NHS',
+          source: 'NHS',
         );
       case 'luteal':
         return const CareSuggestion(
@@ -362,7 +385,7 @@ class CareRecommender {
               'rollercoaster of milk chocolate and biscuits.',
           basis: CareBasis.phase,
           kind: CareKind.food,
-          source: 'Cleveland Clinic, goop',
+          source: 'Cleveland Clinic',
         );
       default:
         return null;

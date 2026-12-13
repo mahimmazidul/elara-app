@@ -74,6 +74,17 @@ class ProtoWays extends StatefulWidget {
 /// deliberate, and the card you are reading is whole.
 const double kWaysCardRatio = 0.84;
 
+/// The ratio the cards are *laid out* with.
+///
+/// 0.84 centred leaves ~8% of a 393dp screen on each side, which was fine for
+/// the short suggestion lines the row shipped with. With the written sets the
+/// body copy is longer and the right edge of the card - and the words inside it
+/// - was being cut by the display edge: "family o", "estimate fr". The card is
+/// the thing that must survive, not the sliver of its neighbour, so it is
+/// narrower than the prototype's 84% and the bleed inside it carries real
+/// padding. The peek is still there, just honest.
+const double kWaysCardReadableRatio = 0.78;
+
 /// The gap between cards, and the only other number the row arithmetic needs.
 const double kWaysCardGap = 12;
 
@@ -90,7 +101,7 @@ double waysCardPitch(double rowWidth) {
   // asks [rowCardWidth] rather than repeating its arithmetic: it carries a floor
   // and a ceiling, so on a tablet - where the card stops growing - the pitch has
   // to stop with it, or the row snaps to points that are not card edges.
-  return rowCardWidth(rowWidth, ratio: kWaysCardRatio) + kWaysCardGap;
+  return rowCardWidth(rowWidth, ratio: kWaysCardReadableRatio) + kWaysCardGap;
 }
 
 /// The two card rows, addressable. See the note on the ways row.
@@ -246,6 +257,13 @@ class _ProtoWaysState extends State<ProtoWays> {
   /// dot count, the clamp on the index, the sheet - has to agree on how many
   /// cards there are. Passing two lists around and concatenating them in three
   /// places is how the dots and the cards drifted apart before.
+  /// Dots to draw: one per card, compressed to seven when there are more.
+  int get _dotCount => _items.length <= 7 ? _items.length : 7;
+
+  /// Whether dot [i] stands for the card currently in view.
+  bool _dotIsActive(int i) =>
+      _items.length <= 7 ? i == _index : i == (_index * 7 ~/ _items.length);
+
   List<CareSuggestion> get _items => widget.herFirst
       ? [...widget.herCards, ...widget.suggestions]
       : [...widget.suggestions, ...widget.herCards];
@@ -361,7 +379,10 @@ class _ProtoWaysState extends State<ProtoWays> {
             // on a 320dp phone and still a card on a 1024dp tablet. 84% of a
             // tablet would be one card filling the screen, which stops being a
             // row at all.
-            final cardWidth = rowCardWidth(fullWidth, ratio: kWaysCardRatio);
+            final cardWidth = rowCardWidth(
+              fullWidth,
+              ratio: kWaysCardReadableRatio,
+            );
             // Handed to the settle, so snap and layout are one number.
             _pitch = cardWidth + kWaysCardGap;
             // The visible box is the space this row was actually given, not the
@@ -411,9 +432,12 @@ class _ProtoWaysState extends State<ProtoWays> {
                     // is fed the pitch the builder laid the cards out with, so
                     // "one swipe, one whole card" is exact rather than close.
                     physics: CardSnapPhysics(pitch: _pitch),
+                    // `bleed` in from the display edge on both sides: a card
+                    // scrolled to the end now stops with air around it instead
+                    // of its last word running into the bezel.
                     padding: EdgeInsets.only(
-                      left: bleed,
-                      right: bleed + kWaysCardGap,
+                      left: bleed * 2,
+                      right: bleed * 2 + kWaysCardGap,
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -446,13 +470,21 @@ class _ProtoWaysState extends State<ProtoWays> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                for (var i = 0; i < _items.length; i++)
+                // Capped at seven.
+                //
+                // One dot per card is right while the row holds a handful. The
+                // written sets are five or six cards, her own add up to two -
+                // and eleven 6dp dots across a 393dp row read as a dotted rule
+                // rather than a position. Past seven the indicator shows a
+                // proportional window, which is what a carousel does, so it
+                // still answers "roughly where am I" without the row of noise.
+                for (var i = 0; i < _dotCount; i++)
                   Container(
-                    width: i == _index ? 22 : 6,
+                    width: _dotIsActive(i) ? 22 : 6,
                     height: 6,
                     margin: const EdgeInsets.symmetric(horizontal: 2),
                     decoration: BoxDecoration(
-                      color: i == _index
+                      color: _dotIsActive(i)
                           ? tokens.textPrimary
                           : tokens.textSecondaryStrong.withValues(alpha: 0.3),
                       borderRadius: BorderRadius.circular(3),
@@ -587,11 +619,12 @@ class _WayCard extends StatelessWidget {
             suggestion.body,
             style: type.caption(tokens.textSecondaryStrong, size: 13.5),
           ),
-          // Any slack from matching the tallest card collects here, above the
-          // footer, rather than as a hole straight under the body.
-          const Spacer(),
+          // Same rule as the avoid card: a minimum gap, no `Spacer`. Matching
+          // the tallest card in the row used to dump all the slack into a hole
+          // between the body and the footer of every shorter card.
+          const SizedBox(height: ElaraSpacing.lg),
           Container(
-            margin: const EdgeInsets.only(top: ElaraSpacing.lg),
+            margin: const EdgeInsets.only(top: 0),
             child: Row(
               children: [
                 Icon(
@@ -967,7 +1000,10 @@ class _ProtoAvoidState extends State<ProtoAvoid> {
             // so the two rows stay identical in geometry at every window size -
             // which is what "ways to avoid is totally okay" was comparing.
             final fullWidth = ElaraLayout.of(context).rowMaxWidth;
-            final cardWidth = rowCardWidth(fullWidth, ratio: kWaysCardRatio);
+            final cardWidth = rowCardWidth(
+              fullWidth,
+              ratio: kWaysCardReadableRatio,
+            );
             return Transform.translate(
               offset: Offset(-bleed, 0),
               child: SizedBox(
@@ -993,8 +1029,8 @@ class _ProtoAvoidState extends State<ProtoAvoid> {
                         parent: ClampingScrollPhysics(),
                       ),
                       padding: EdgeInsets.only(
-                        left: bleed,
-                        right: bleed + kWaysCardGap,
+                        left: bleed * 2,
+                        right: bleed * 2 + kWaysCardGap,
                       ),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1109,9 +1145,15 @@ class _AvoidCard extends StatelessWidget {
               style: type.caption(tokens.textSecondaryStrong, size: 13.5),
             ),
           ],
-          const Spacer(),
+          // No `Spacer`. With equal-height cards the slack from the tallest one
+          // lands in every shorter card, and a `Spacer` puts all of it *under*
+          // the body - a blank block between the last line and the footer that
+          // reads as content that failed to render. The gap is a plain minimum
+          // distance instead; any extra height collects at the bottom edge of
+          // the card, which looks like padding rather than a hole.
+          const SizedBox(height: ElaraSpacing.lg),
           Container(
-            margin: const EdgeInsets.only(top: ElaraSpacing.lg),
+            margin: const EdgeInsets.only(top: 0),
             child: Row(
               children: [
                 Icon(

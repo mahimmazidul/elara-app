@@ -193,54 +193,74 @@ class ProtoHero extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
+                              // "0 days" is not a thing anyone says.
+                              //
+                              // On the day the estimate lands, the app used to
+                              // print "Next period in 0 days" - which reads as a
+                              // bug, and hides the only useful fact of the day.
+                              // It says "due today" instead, and from the next
+                              // day it says "N days late". Neither is a claim
+                              // that the period came: only she can say that,
+                              // which is what the confirm card is for.
                               ElaraOverline(
-                                late ? 'Period is' : 'Next period in',
+                                late
+                                    ? 'Period is'
+                                    : (fc.daysUntilNextPeriod == 0
+                                          ? 'Estimate'
+                                          : 'Next period in'),
                                 color: tokens.onHero.withValues(alpha: 0.75),
                               ),
                               const SizedBox(height: 2),
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.baseline,
-                                textBaseline: TextBaseline.alphabetic,
-                                children: [
-                                  Flexible(
-                                    flex: 3,
-                                    child: ElaraCountUp(
-                                      value: fc.daysUntilNextPeriod
-                                          .abs()
-                                          .toDouble(),
-                                      builder: (context, value) => Text(
-                                        value.round().toString(),
-                                        maxLines: 1,
-                                        softWrap: false,
-                                        style: type.displayNumber(
-                                          tokens.onHero,
-                                          size: 58,
+                              if (!late && fc.daysUntilNextPeriod == 0)
+                                Text(
+                                  'Due today',
+                                  style: type.display(tokens.onHero, size: 40),
+                                )
+                              else
+                                Row(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.baseline,
+                                  textBaseline: TextBaseline.alphabetic,
+                                  children: [
+                                    Flexible(
+                                      flex: 3,
+                                      child: ElaraCountUp(
+                                        value: fc.daysUntilNextPeriod
+                                            .abs()
+                                            .toDouble(),
+                                        builder: (context, value) => Text(
+                                          value.round().toString(),
+                                          maxLines: 1,
+                                          softWrap: false,
+                                          style: type.displayNumber(
+                                            tokens.onHero,
+                                            size: 58,
+                                          ),
                                         ),
                                       ),
                                     ),
-                                  ),
-                                  const SizedBox(width: ElaraSpacing.xs),
-                                  Flexible(
-                                    flex: 2,
-                                    child: Text(
-                                      late
-                                          ? (fc.daysUntilNextPeriod.abs() == 1
-                                                ? 'day late'
-                                                : 'days late')
-                                          : (fc.daysUntilNextPeriod == 1
-                                                ? 'day'
-                                                : 'days'),
-                                      softWrap: true,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: type.label(
-                                        tokens.onHero.withValues(alpha: 0.9),
-                                        size: 17,
+                                    const SizedBox(width: ElaraSpacing.xs),
+                                    Flexible(
+                                      flex: 2,
+                                      child: Text(
+                                        late
+                                            ? (fc.daysUntilNextPeriod.abs() == 1
+                                                  ? 'day late'
+                                                  : 'days late')
+                                            : (fc.daysUntilNextPeriod == 1
+                                                  ? 'day'
+                                                  : 'days'),
+                                        softWrap: true,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: type.label(
+                                          tokens.onHero.withValues(alpha: 0.9),
+                                          size: 17,
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                ],
-                              ),
+                                  ],
+                                ),
                             ],
                           ),
                         ),

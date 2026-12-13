@@ -311,263 +311,306 @@ class _ElaraDateSheetState extends State<ElaraDateSheet> {
               top: Radius.circular(ElaraRadii.sheet),
             ),
           ),
+          // The body scrolls, the sheet still hugs its content.
+          //
+          // `mainAxisSize.min` alone meant the column was as tall as it wanted
+          // and the sheet was clipped at `maxHeight` (92% of the window). On a
+          // phone that is 2.75 device pixels per logical pixel the day grid,
+          // the type-in field and the shortcut chips together are taller than
+          // that, so "Use 14 Nov" - the only button that confirms the choice -
+          // was laid out below the cut. What you see on such a phone is the
+          // ghost of its text at the bottom edge and nothing tappable: the
+          // sheet opens, you pick a day, and there is no way to say yes.
           child: Column(
+            // Shrink-wrapped in the common case, scrollable when it is not.
             mainAxisSize: MainAxisSize.min,
             children: [
-              const SizedBox(height: ElaraSpacing.sm),
-              Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: paper.textSecondaryStrong.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  ElaraSpacing.xl,
-                  ElaraSpacing.md,
-                  ElaraSpacing.sm,
-                  0,
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            widget.helpText,
-                            style: type.displayHeading(
-                              paper.textPrimary,
-                              size: 22,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          // The live readout is gone.
-                          //
-                          // It was added before the field started carrying the
-                          // date, back when the field opened blank and this line
-                          // was the only thing naming the choice. Once the
-                          // prefill went in, both were showing the same string -
-                          // "10 December 2026" printed twice, one above the
-                          // other, which reads as a rendering fault rather than
-                          // as two pieces of information.
-                          //
-                          // The field is the readout now: it starts at the date
-                          // in force and is rewritten on every tap of a day or a
-                          // chip, so it is never out of step and never doubled.
-                          Text(
-                            'Pick a day, or a shortcut below.',
-                            style: type.body(paper.textSecondary, size: 13),
-                          ),
-                        ],
-                      ),
-                    ),
-                    GestureDetector(
-                      onTapDown: (_) => Navigator.of(context).pop(),
-                      onTap: () => Navigator.of(context).pop(),
-                      behavior: HitTestBehavior.opaque,
-                      child: Icon(
-                        ElaraIcons.close,
-                        color: paper.textSecondaryStrong,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  ElaraSpacing.xl,
-                  ElaraSpacing.md,
-                  ElaraSpacing.sm,
-                  ElaraSpacing.sm,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(
-                          ElaraIcons.editDate,
-                          size: 16,
-                          color: paper.textSecondaryStrong,
-                        ),
-                        const SizedBox(width: ElaraSpacing.xs),
-                        Text(
-                          'Type a date',
-                          style: type.overline(paper.textSecondaryStrong),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: ElaraSpacing.xs),
-                    TextField(
-                      controller: _dateController,
-                      textCapitalization: TextCapitalization.sentences,
-                      style: type.body(paper.textPrimary, size: 15),
-                      decoration: InputDecoration(
-                        hintText: '2 Dec 2026  or  02/12/2026',
-                        hintStyle: type.body(
-                          paper.textSecondaryStrong.withValues(alpha: 0.5),
-                          size: 14,
-                        ),
-                        filled: true,
-                        fillColor: paper.bgCard,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(ElaraRadii.chip),
-                          borderSide: BorderSide(color: paper.divider),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(ElaraRadii.chip),
-                          borderSide: BorderSide(color: paper.divider),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(ElaraRadii.chip),
-                          borderSide: BorderSide(color: paper.accentText),
-                        ),
-                        errorText: _dateError,
-                        errorStyle: type.body(
-                          paper.dangerText.withValues(alpha: 0.9),
-                          size: 12,
-                        ),
-                      ),
-                      onSubmitted: _applyTypedDate,
-                    ),
-                  ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: ElaraSpacing.lg,
-                ),
-                child: Row(
-                  children: [
-                    // onTapDown, not onPressed/onTap: the sheet sits inside a
-                    // draggable bottom sheet, and on this phone the finger's
-                    // micro-movement on a tap lets the sheet's drag gesture
-                    // win the race — `onTap` never fires and the chevron
-                    // looks dead. Reporting on pointer-down captures the
-                    // month change before the drag can dismiss the sheet.
-                    GestureDetector(
-                      onTapDown: (_) => _shiftMonth(-1),
-                      behavior: HitTestBehavior.opaque,
-                      child: Icon(
-                        ElaraIcons.previous,
-                        color: paper.textPrimary,
-                      ),
-                    ),
-                    Expanded(
-                      child: Text(
-                        '${_months[_month.month - 1]} ${_month.year}',
-                        textAlign: TextAlign.center,
-                        style: type.display(paper.textPrimary, size: 19),
-                      ),
-                    ),
-                    // Disabled at the current month: there is nothing later
-                    // a last period start could be.
-                    GestureDetector(
-                      onTapDown:
-                          (_month.year == widget.latest.year &&
-                              _month.month == widget.latest.month)
-                          ? null
-                          : (_) => _shiftMonth(1),
-                      behavior: HitTestBehavior.opaque,
-                      child: Icon(
-                        ElaraIcons.next,
-                        color:
-                            (_month.year == widget.latest.year &&
-                                _month.month == widget.latest.month)
-                            ? paper.textSecondaryStrong.withValues(alpha: 0.4)
-                            : paper.textPrimary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: ElaraSpacing.lg,
-                ),
-                child: Row(
-                  children: [
-                    for (final label in _weekdays)
-                      Expanded(
-                        child: Center(
-                          child: Text(
-                            label,
-                            style: type
-                                .overline(paper.textSecondaryStrong)
-                                .copyWith(fontSize: 11),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: ElaraSpacing.xs),
               Flexible(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(
-                    ElaraSpacing.lg,
-                    0,
-                    ElaraSpacing.lg,
-                    ElaraSpacing.md,
-                  ),
+                  primary: false,
                   child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      for (var row = 0; row < cellCount ~/ 7; row++)
-                        Row(
+                      const SizedBox(height: ElaraSpacing.sm),
+                      Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: paper.textSecondaryStrong.withValues(
+                            alpha: 0.2,
+                          ),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          ElaraSpacing.xl,
+                          ElaraSpacing.md,
+                          ElaraSpacing.sm,
+                          0,
+                        ),
+                        child: Row(
                           children: [
-                            for (var col = 0; col < 7; col++)
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    widget.helpText,
+                                    style: type.displayHeading(
+                                      paper.textPrimary,
+                                      size: 22,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  // The live readout is gone.
+                                  //
+                                  // It was added before the field started carrying the
+                                  // date, back when the field opened blank and this line
+                                  // was the only thing naming the choice. Once the
+                                  // prefill went in, both were showing the same string -
+                                  // "10 December 2026" printed twice, one above the
+                                  // other, which reads as a rendering fault rather than
+                                  // as two pieces of information.
+                                  //
+                                  // The field is the readout now: it starts at the date
+                                  // in force and is rewritten on every tap of a day or a
+                                  // chip, so it is never out of step and never doubled.
+                                  Text(
+                                    'Pick a day, or a shortcut below.',
+                                    style: type.body(
+                                      paper.textSecondary,
+                                      size: 13,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            GestureDetector(
+                              onTapDown: (_) => Navigator.of(context).pop(),
+                              onTap: () => Navigator.of(context).pop(),
+                              behavior: HitTestBehavior.opaque,
+                              child: Icon(
+                                ElaraIcons.close,
+                                color: paper.textSecondaryStrong,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          ElaraSpacing.xl,
+                          ElaraSpacing.md,
+                          ElaraSpacing.sm,
+                          ElaraSpacing.sm,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Icon(
+                                  ElaraIcons.editDate,
+                                  size: 16,
+                                  color: paper.textSecondaryStrong,
+                                ),
+                                const SizedBox(width: ElaraSpacing.xs),
+                                Text(
+                                  'Type a date',
+                                  style: type.overline(
+                                    paper.textSecondaryStrong,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: ElaraSpacing.xs),
+                            TextField(
+                              controller: _dateController,
+                              textCapitalization: TextCapitalization.sentences,
+                              style: type.body(paper.textPrimary, size: 15),
+                              decoration: InputDecoration(
+                                hintText: '2 Dec 2026  or  02/12/2026',
+                                hintStyle: type.body(
+                                  paper.textSecondaryStrong.withValues(
+                                    alpha: 0.5,
+                                  ),
+                                  size: 14,
+                                ),
+                                filled: true,
+                                fillColor: paper.bgCard,
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(
+                                    ElaraRadii.chip,
+                                  ),
+                                  borderSide: BorderSide(color: paper.divider),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(
+                                    ElaraRadii.chip,
+                                  ),
+                                  borderSide: BorderSide(color: paper.divider),
+                                ),
+                                focusedBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(
+                                    ElaraRadii.chip,
+                                  ),
+                                  borderSide: BorderSide(
+                                    color: paper.accentText,
+                                  ),
+                                ),
+                                errorText: _dateError,
+                                errorStyle: type.body(
+                                  paper.dangerText.withValues(alpha: 0.9),
+                                  size: 12,
+                                ),
+                              ),
+                              onSubmitted: _applyTypedDate,
+                            ),
+                          ],
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: ElaraSpacing.lg,
+                        ),
+                        child: Row(
+                          children: [
+                            // onTapDown, not onPressed/onTap: the sheet sits inside a
+                            // draggable bottom sheet, and on this phone the finger's
+                            // micro-movement on a tap lets the sheet's drag gesture
+                            // win the race — `onTap` never fires and the chevron
+                            // looks dead. Reporting on pointer-down captures the
+                            // month change before the drag can dismiss the sheet.
+                            GestureDetector(
+                              onTapDown: (_) => _shiftMonth(-1),
+                              behavior: HitTestBehavior.opaque,
+                              child: Icon(
+                                ElaraIcons.previous,
+                                color: paper.textPrimary,
+                              ),
+                            ),
+                            Expanded(
+                              child: Text(
+                                '${_months[_month.month - 1]} ${_month.year}',
+                                textAlign: TextAlign.center,
+                                style: type.display(
+                                  paper.textPrimary,
+                                  size: 19,
+                                ),
+                              ),
+                            ),
+                            // Disabled at the current month: there is nothing later
+                            // a last period start could be.
+                            GestureDetector(
+                              onTapDown:
+                                  (_month.year == widget.latest.year &&
+                                      _month.month == widget.latest.month)
+                                  ? null
+                                  : (_) => _shiftMonth(1),
+                              behavior: HitTestBehavior.opaque,
+                              child: Icon(
+                                ElaraIcons.next,
+                                color:
+                                    (_month.year == widget.latest.year &&
+                                        _month.month == widget.latest.month)
+                                    ? paper.textSecondaryStrong.withValues(
+                                        alpha: 0.4,
+                                      )
+                                    : paper.textPrimary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: ElaraSpacing.lg,
+                        ),
+                        child: Row(
+                          children: [
+                            for (final label in _weekdays)
                               Expanded(
-                                child: _buildCell(
-                                  row * 7 + col - leading + 1,
-                                  daysInMonth,
-                                  paper,
-                                  type,
+                                child: Center(
+                                  child: Text(
+                                    label,
+                                    style: type
+                                        .overline(paper.textSecondaryStrong)
+                                        .copyWith(fontSize: 11),
+                                  ),
                                 ),
                               ),
                           ],
                         ),
+                      ),
+                      const SizedBox(height: ElaraSpacing.xs),
+                      Flexible(
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.fromLTRB(
+                            ElaraSpacing.lg,
+                            0,
+                            ElaraSpacing.lg,
+                            ElaraSpacing.md,
+                          ),
+                          child: Column(
+                            children: [
+                              for (var row = 0; row < cellCount ~/ 7; row++)
+                                Row(
+                                  children: [
+                                    for (var col = 0; col < 7; col++)
+                                      Expanded(
+                                        child: _buildCell(
+                                          row * 7 + col - leading + 1,
+                                          daysInMonth,
+                                          paper,
+                                          type,
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      _quickRow(paper),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          ElaraSpacing.lg,
+                          ElaraSpacing.sm,
+                          ElaraSpacing.lg,
+                          ElaraSpacing.xl,
+                        ),
+                        child: GestureDetector(
+                          // onTapDown, not onTap: the sheet sits inside a
+                          // DraggableScrollableSheet, and on a real phone the
+                          // finger's micro-movement on a tap can let the drag
+                          // gesture win the race — onTap never fires, the sheet
+                          // is dismissed by drag with null, and the chosen date
+                          // (including one typed into the input above) is lost.
+                          // Reporting on pointer-down captures the value before
+                          // the drag can dismiss the sheet, so `picked ?? tapped`
+                          // in the caller still resolves to the date the user
+                          // confirmed.
+                          onTapDown: (_) => widget.onPick?.call(_picked),
+                          onTap: () => Navigator.of(context).pop(_picked),
+                          behavior: HitTestBehavior.opaque,
+                          child: ProtoButton(
+                            full: true,
+                            // Selected colour once a date has been chosen: the quiet
+                            // outline style before that, the filled active look the
+                            // moment a day, chip, or typed date lands. The colour
+                            // never changed before because taps only reached the
+                            // caller via `onPick` and never updated `_picked`, so
+                            // `_hasPicked` stayed false and the button kept its
+                            // unselected style no matter what was tapped.
+                            variant: _hasPicked
+                                ? ProtoButtonVariant.primary
+                                : ProtoButtonVariant.secondary,
+                            child: Text('Use ${_formatShort(_picked)}'),
+                          ),
+                        ),
+                      ),
                     ],
-                  ),
-                ),
-              ),
-              _quickRow(paper),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  ElaraSpacing.lg,
-                  ElaraSpacing.sm,
-                  ElaraSpacing.lg,
-                  ElaraSpacing.xl,
-                ),
-                child: GestureDetector(
-                  // onTapDown, not onTap: the sheet sits inside a
-                  // DraggableScrollableSheet, and on a real phone the
-                  // finger's micro-movement on a tap can let the drag
-                  // gesture win the race — onTap never fires, the sheet
-                  // is dismissed by drag with null, and the chosen date
-                  // (including one typed into the input above) is lost.
-                  // Reporting on pointer-down captures the value before
-                  // the drag can dismiss the sheet, so `picked ?? tapped`
-                  // in the caller still resolves to the date the user
-                  // confirmed.
-                  onTapDown: (_) => widget.onPick?.call(_picked),
-                  onTap: () => Navigator.of(context).pop(_picked),
-                  behavior: HitTestBehavior.opaque,
-                  child: ProtoButton(
-                    full: true,
-                    // Selected colour once a date has been chosen: the quiet
-                    // outline style before that, the filled active look the
-                    // moment a day, chip, or typed date lands. The colour
-                    // never changed before because taps only reached the
-                    // caller via `onPick` and never updated `_picked`, so
-                    // `_hasPicked` stayed false and the button kept its
-                    // unselected style no matter what was tapped.
-                    variant: _hasPicked
-                        ? ProtoButtonVariant.primary
-                        : ProtoButtonVariant.secondary,
-                    child: Text('Use ${_formatShort(_picked)}'),
                   ),
                 ),
               ),

@@ -216,6 +216,9 @@ class _RootScaffoldState extends State<RootScaffold> {
                   ],
                 ),
           const ElaraStatusBarScrim(),
+          // The bottom ramp, behind the floating bar. Only on the phone
+          // layout - the widget itself no-ops where a rail is used.
+          if (!isWide) const ElaraNavBarScrim(),
         ],
       ),
       bottomNavigationBar: isWide

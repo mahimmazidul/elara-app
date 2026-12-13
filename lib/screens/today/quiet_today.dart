@@ -28,7 +28,7 @@ class QuietToday extends StatelessWidget {
     final symptoms = context.watch<SymptomsProvider>();
     final climate = context.watch<ClimateProvider>().snapshot;
     final mode = settings.cycleMode;
-    final suggestions = const CareRecommender().recommend(
+    final suggestions = const CareRecommender().personal(
       preferences: preferences.all,
       recentSymptoms: symptoms.recent,
       climate: climate,

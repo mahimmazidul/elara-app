@@ -512,3 +512,69 @@ const List<MedicalTopic> medicalTopics = [
     ],
   ),
 ];
+
+/// One published source Elara draws on, and what it is used for.
+///
+/// Kept next to the topics rather than in the UI so the list cannot drift from
+/// the citations on the cards: a source that is added to the content gets a
+/// line here, and a source that is removed from here is one the cards should
+/// not be naming. The food and cycle cards on Today cite leaves of these -
+/// "NHS", "WHO", "Tommy's", "ACOG", "CDC", "NICE", "Cleveland Clinic",
+/// "BBC Good Food" - and this is where a reader can check them.
+class ElaraSource {
+  const ElaraSource({required this.name, required this.usedFor});
+  final String name;
+  final String usedFor;
+}
+
+const List<ElaraSource> elaraSources = [
+  ElaraSource(
+    name: 'NHS',
+    usedFor:
+        'Period pain and warmth, PMS and PMDD, iron and anaemia, pregnancy '
+        'food rules and sickness, bleeding after birth, postnatal depression, '
+        'vulval care (plain water, nothing scented)',
+  ),
+  ElaraSource(
+    name: 'ACOG',
+    usedFor:
+        'The fertile window and trying to conceive, mid-cycle pain, what to '
+        'say after a loss',
+  ),
+  ElaraSource(
+    name: 'WHO',
+    usedFor:
+        'Contraceptive effectiveness, condoms as the only method that also '
+        'stops HIV, emergency contraception, fertility after stopping',
+  ),
+  ElaraSource(
+    name: 'CDC',
+    usedFor: 'The missed-pill clock and the seven-day backup rule',
+  ),
+  ElaraSource(
+    name: "Tommy's",
+    usedFor: 'Supporting someone after a loss; what not to say',
+  ),
+  ElaraSource(name: 'NICE', usedFor: 'Cramps and premenstrual symptoms'),
+  ElaraSource(
+    name: 'Cleveland Clinic',
+    usedFor: 'Cycle-phase nutrition and magnesium in the luteal phase',
+  ),
+  ElaraSource(
+    name: 'BBC Good Food',
+    usedFor: 'What everyday foods contain, for the kitchen cards',
+  ),
+  ElaraSource(
+    name: 'BIRDEM',
+    usedFor: 'What a Bangladeshi plate contains, for the local food notes',
+  ),
+  ElaraSource(
+    name: 'DGDA',
+    usedFor: 'Bangladesh medicine safety notes on pain relief',
+  ),
+  ElaraSource(
+    name: 'Reddit · r/AskWomenOver30',
+    usedFor:
+        'The 200-women thread: first-person answers about what actually helped',
+  ),
+];
