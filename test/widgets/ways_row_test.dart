@@ -233,6 +233,11 @@ void _gestureSuite() {
         // A thumb: a fling of realistic speed on the row itself.
         await tester.fling(find.byKey(waysRowKey), const Offset(-260, 0), 900);
         await tester.pumpAndSettle();
+        // ignore: avoid_print
+        print(
+          '$width dp, swipe $swipe: row offset '
+          '${tester.widget<SingleChildScrollView>(find.byKey(waysRowKey)).controller!.offset.toStringAsFixed(1)}',
+        );
 
         final card = tester.getRect(
           find.ancestor(
