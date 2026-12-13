@@ -143,19 +143,19 @@ class PhaseTimeline {
     // before it. Falling back to the last recorded start keeps the old
     // behaviour for callers that pass no history.
     final anchor = _anchorFor(day);
-    final offset = daysBetween(anchor, day);
-    if (!canClassify || offset < 0) {
+    if (!canClassify || anchor == null) {
       // Before the first period the app ever recorded. This is the one place
       // where "unknown" is the honest answer: there is nothing to count from.
       return PhaseDay(
         date: day,
         phase: core.CyclePhase.unknown,
-        cycleDay: offset < 0 ? 0 : offset + 1,
-        cycleIndex: offset < 0 ? -1 : 0,
+        cycleDay: 0,
+        cycleIndex: -1,
         isRecorded: false,
         phaseResult: null,
       );
     }
+    final offset = daysBetween(anchor, day);
     // A day inside a cycle whose start the app actually recorded is *recorded*,
     // in the sense the calendar means: it is anchored to something that
     // happened, not extrapolated forward from today. Days after the most recent
@@ -182,11 +182,15 @@ class PhaseTimeline {
     } on ArgumentError {
       result = null;
     }
-    // Recorded means "this day's cycle started on a date that is on record".
-    // The old rule used today's date as the divider, which made every day
-    // before today "recorded" - including days in cycles that were merely
-    // extrapolated backwards.
-    final isRecorded = anchoredToRecordedStart;
+    // Recorded means "this day's cycle began on a date that is on record", and
+    // the day is not still in the future. The old rule used today's date alone
+    // as the divider, which labelled days in cycles that were merely
+    // extrapolated backwards as recorded - and the old *anchor* rule made the
+    // same days "Not classified" instead, which is the report.
+    final referenceToday = today == null ? null : dateOnly(today!);
+    final isRecorded =
+        anchoredToRecordedStart &&
+        (referenceToday == null || !day.isAfter(referenceToday));
     return PhaseDay(
       date: day,
       phase: result?.phase ?? core.CyclePhase.unknown,
@@ -197,18 +201,21 @@ class PhaseTimeline {
     );
   }
 
-  /// The last recorded start at or before [day], or the timeline's own anchor
-  /// when there is no history (or [day] precedes all of it).
-  DateTime _anchorFor(DateTime day) {
-    var anchor = lastPeriodStart;
-    for (final start in knownStarts) {
+  /// The last recorded start at or before [day], or null when [day] precedes
+  /// every start on record.
+  ///
+  /// Null is meaningful: it is the one case where the app genuinely cannot say
+  /// what phase a day was in, and returning anything else here (the day itself,
+  /// the anchor) made every historical day look like day 1 of a cycle.
+  DateTime? _anchorFor(DateTime day) {
+    final starts = knownStarts.isEmpty ? [lastPeriodStart] : knownStarts;
+    DateTime? anchor;
+    for (final start in starts) {
+      // `knownStarts` is sorted ascending at construction.
       if (start.isAfter(day)) break;
-      anchor = start.isAfter(anchor) ? start : anchor;
+      anchor = start;
     }
-    // If the timeline was anchored to a later date than any known start, and
-    // the day is earlier than that anchor, the loop above may have paired a
-    // day with a start that comes after it. Guard against it.
-    return anchor.isAfter(day) ? day : anchor;
+    return anchor;
   }
 
   /// The most recent start on record, whichever it is.
