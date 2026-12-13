@@ -1134,6 +1134,39 @@ void main() {
     await capture(tester, 'today-nav-overlap');
   });
 
+  /// The confirm card: the question the app never used to ask.
+  ///
+  /// It only exists on the day (or after the day) the forecast lands, and the
+  /// seeded series puts "today" ten days before that - so this widget has never
+  /// been on screen, in a render or on the phone. The whole point of the feature
+  /// is that a forecast can be corrected by what actually happened, which is
+  /// impossible to judge without looking at the card that asks.
+  ///
+  /// 28 days since the last start on a 28-day cycle is due *today*: the state
+  /// the card is designed for.
+  for (final dark in [false, true]) {
+    testWidgets('screenshots the confirm card, dark=$dark', (tester) async {
+      addTearDown(tester.view.reset);
+      setViewport(tester, _logicalSize);
+
+      await tester.runAsync(() => seed(daysSinceLastStart: 28));
+      final graph = await buildGraph(tester);
+      await pumpApp(tester, graph, dark: dark);
+
+      // The card sits directly under the hero, so the page has to come down a
+      // little to show it whole with the hero's bottom edge still in frame.
+      await tester.dragFrom(
+        Offset(_logicalSize.width / 2, _logicalSize.height * 0.8),
+        Offset(0, -_logicalSize.height * 0.30),
+      );
+      await settle(tester);
+      await tester.pump(const Duration(seconds: 1));
+      await settle(tester);
+
+      await capture(tester, dark ? 'today-confirm-dark' : 'today-confirm');
+    });
+  }
+
   testWidgets('screenshots phone dark', (tester) async {
     addTearDown(tester.view.reset);
     setViewport(tester, _logicalSize);
