@@ -49,8 +49,19 @@ class ProtoHero extends StatelessWidget {
     // The ovulatory screenshot that prompted this confirmed the other half:
     // the label is the engine's classification shown to her, not a guess, so
     // for a late cycle the honest word is the phase she is still in.
-    final phaseName = heroPhaseLabel(late: late, engineLabel: phaseLabel);
-    final phaseKeyForColour = heroPhaseKey(late: late, engineKey: phaseKey);
+    // "Ran out" covers today and every day after: the engine returns `unknown`
+    // from the last day of the predicted cycle onwards, so the due day showed
+    // "Not classified" over "Due today" - the same contradiction in a new
+    // place. The rendered confirm-card screenshot is what caught it.
+    final ranOut = fc.daysUntilNextPeriod <= 0;
+    final phaseName = heroPhaseLabel(
+      cycleRanOut: ranOut,
+      engineLabel: phaseLabel,
+    );
+    final phaseKeyForColour = heroPhaseKey(
+      cycleRanOut: ranOut,
+      engineKey: phaseKey,
+    );
     final note = historyNotes.isNotEmpty ? historyNotes.first.message : null;
     final pg = partnerPhaseFor(phaseKey);
     final cycleDay = (fc.phase?.cycleDay ?? 1).clamp(1, fc.cycleLength);
@@ -226,8 +237,16 @@ class ProtoHero extends StatelessWidget {
                               ),
                               const SizedBox(height: 2),
                               if (!late && fc.daysUntilNextPeriod == 0)
+                                // One line, like the day count it replaces.
+                                // At 40dp "Due today" broke across two lines in
+                                // the rendered card, which made a one-day
+                                // statement look like a paragraph header and
+                                // pushed the overline and the "Estimated" note
+                                // out of line with every other state.
                                 Text(
                                   'Due today',
+                                  maxLines: 1,
+                                  softWrap: false,
                                   style: type.display(tokens.onHero, size: 40),
                                 )
                               else

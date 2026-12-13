@@ -80,14 +80,24 @@ void main() {
   });
 
   test('the hero says the phase, not the engine\'s "unknown"', () {
-    // Ten days late: the engine classified the cycle `unknown` and the label
-    // for that is "Not classified". The card must say the phase instead.
-    expect(heroPhaseLabel(late: true, engineLabel: 'Not classified'), 'Luteal');
-    expect(heroPhaseKey(late: true, engineKey: 'unknown'), 'luteal');
+    // Ten days late - and the due day itself, which had the same problem: the
+    // engine classifies both as `unknown` and the label for that is "Not
+    // classified". The card must say the phase instead.
+    expect(
+      heroPhaseLabel(cycleRanOut: true, engineLabel: 'Not classified'),
+      'Luteal',
+    );
+    expect(heroPhaseKey(cycleRanOut: true, engineKey: 'unknown'), 'luteal');
 
     // A cycle that is on time is left exactly as the engine classified it: the
     // override exists for lateness only, not as a general relabelling.
-    expect(heroPhaseLabel(late: false, engineLabel: 'Ovulatory'), 'Ovulatory');
-    expect(heroPhaseKey(late: false, engineKey: 'ovulatory'), 'ovulatory');
+    expect(
+      heroPhaseLabel(cycleRanOut: false, engineLabel: 'Ovulatory'),
+      'Ovulatory',
+    );
+    expect(
+      heroPhaseKey(cycleRanOut: false, engineKey: 'ovulatory'),
+      'ovulatory',
+    );
   });
 }
