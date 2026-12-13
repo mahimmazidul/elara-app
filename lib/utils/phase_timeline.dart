@@ -111,7 +111,7 @@ class PhaseTimeline {
     required this.cycleLength,
     this.periodDuration,
     this.today,
-    this.knownStarts = const [],
+    List<DateTime> knownStarts = const [],
   }) : lastPeriodStart = dateOnly(lastPeriodStart),
        knownStarts = [for (final s in knownStarts) dateOnly(s)]..sort();
   final DateTime lastPeriodStart;
