@@ -1054,6 +1054,86 @@ void main() {
     await capture(tester, 'today-action-dark');
   });
 
+  /// The three states every round of this has been argued about without a
+  /// picture: a period that is overdue, the same page scrolled to where the
+  /// floating bar overlaps the content, and the confirm card that only exists
+  /// on the day the estimate lands.
+  ///
+  /// They are rendered here rather than waiting for a screenshot from a phone
+  /// because "today" is day 10 of 29 in the seeded series: the late state and
+  /// the confirm card are both gated off, so neither has ever been on screen.
+  /// A state nobody can look at is a state nobody can check.
+  testWidgets('screenshots an overdue period, dark', (tester) async {
+    addTearDown(tester.view.reset);
+    setViewport(tester, _logicalSize);
+
+    // 39 days since the last start on a 28-day cycle: the engine classifies
+    // the phase `unknown` and the estimate is 10 days overdue. This is the
+    // case that rendered cream-on-cream and said "Not classified".
+    await tester.runAsync(() => seed(daysSinceLastStart: 39));
+    final graph = await buildGraph(tester);
+    await pumpApp(tester, graph, dark: true);
+
+    await capture(tester, 'today-overdue-dark');
+  });
+
+  testWidgets('screenshots an overdue period, light', (tester) async {
+    addTearDown(tester.view.reset);
+    setViewport(tester, _logicalSize);
+
+    await tester.runAsync(() => seed(daysSinceLastStart: 39));
+    final graph = await buildGraph(tester);
+    await pumpApp(tester, graph);
+
+    await capture(tester, 'today-overdue');
+  });
+
+  /// Where the floating bar meets the page.
+  ///
+  /// The report had two red lines drawn on it: a hard edge through a card's
+  /// title, and a strip labelled "blank space" under the last line of text.
+  /// Both were the fade above the bar, painted the wrong way round. This parks
+  /// the page at the offset that showed them and takes the same picture.
+  testWidgets('screenshots the nav overlap, dark', (tester) async {
+    addTearDown(tester.view.reset);
+    setViewport(tester, _logicalSize);
+
+    await tester.runAsync(seed);
+    final graph = await buildGraph(tester);
+    await pumpApp(tester, graph, dark: true);
+
+    // The reported position: the confirm/hero card off the top, a card body
+    // running under the bar.
+    await tester.dragFrom(
+      Offset(_logicalSize.width / 2, _logicalSize.height * 0.8),
+      Offset(0, -_logicalSize.height * 0.30),
+    );
+    await settle(tester);
+    await tester.pump(const Duration(seconds: 1));
+    await settle(tester);
+
+    await capture(tester, 'today-nav-overlap-dark');
+  });
+
+  testWidgets('screenshots the nav overlap, light', (tester) async {
+    addTearDown(tester.view.reset);
+    setViewport(tester, _logicalSize);
+
+    await tester.runAsync(seed);
+    final graph = await buildGraph(tester);
+    await pumpApp(tester, graph);
+
+    await tester.dragFrom(
+      Offset(_logicalSize.width / 2, _logicalSize.height * 0.8),
+      Offset(0, -_logicalSize.height * 0.30),
+    );
+    await settle(tester);
+    await tester.pump(const Duration(seconds: 1));
+    await settle(tester);
+
+    await capture(tester, 'today-nav-overlap');
+  });
+
   testWidgets('screenshots phone dark', (tester) async {
     addTearDown(tester.view.reset);
     setViewport(tester, _logicalSize);
