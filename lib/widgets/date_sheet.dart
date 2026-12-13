@@ -655,7 +655,14 @@ class _ElaraDateSheetState extends State<ElaraDateSheet> {
       return const SizedBox(height: 44);
     }
     final date = DateTime(_month.year, _month.month, day);
-    final isPicked = date == _picked;
+    // "Selected" and "chosen" are not the same thing here. The sheet opens
+    // prefilled with the date in force, and painting that day as a filled
+    // choice said she had already picked something - while the confirm button,
+    // correctly, still said "Pick a day to continue". Now the prefilled day
+    // carries a ring (this is the date in force) and only a day she actually
+    // touches fills in (this is the date she is choosing).
+    final isPrefilled = date == _picked;
+    final isPicked = isPrefilled && _hasPicked;
     final isFuture = date.isAfter(widget.latest);
     final isToday = date == dateOnly(DateTime.now());
     return GestureDetector(
@@ -709,7 +716,11 @@ class _ElaraDateSheetState extends State<ElaraDateSheet> {
             decoration: BoxDecoration(
               color: isPicked ? paper.textPrimary : Colors.transparent,
               shape: BoxShape.circle,
-              border: isToday && !isPicked
+              border: isPicked
+                  ? null
+                  : isPrefilled
+                  ? Border.all(color: paper.textPrimary, width: 1.5)
+                  : isToday
                   ? Border.all(color: paper.accentText, width: 1.5)
                   : null,
             ),
