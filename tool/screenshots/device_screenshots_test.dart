@@ -1169,6 +1169,42 @@ void main() {
     });
   }
 
+  /// Twelve days late - the state the confirm card was wrongly appearing in.
+  ///
+  /// "in luteral asking for period?" The card had no lower bound, so it was on
+  /// screen every day from the due date onward. It should be absent here, the
+  /// hero should say how late it is, and the colour should be legible.
+  testWidgets('screenshots twelve days late, dark', (tester) async {
+    addTearDown(tester.view.reset);
+    setViewport(tester, _logicalSize);
+
+    // 41 days since the last start on a 29-day cycle is twelve days over.
+    await tester.runAsync(() => seed(daysSinceLastStart: 41));
+    final graph = await buildGraph(tester);
+    await pumpApp(tester, graph, dark: true);
+    await capture(tester, 'today-twelve-days-late-dark');
+  });
+
+  /// The two rows at rest, dark, where the empty "Ways to avoid" row and the
+  /// card clipped by the row's own padding both appeared.
+  testWidgets('screenshots both rows at rest, dark', (tester) async {
+    addTearDown(tester.view.reset);
+    setViewport(tester, _logicalSize);
+
+    await tester.runAsync(seed);
+    final graph = await buildGraph(tester);
+    await pumpApp(tester, graph, dark: true);
+
+    await tester.dragFrom(
+      Offset(_logicalSize.width / 2, _logicalSize.height * 0.8),
+      Offset(0, -_logicalSize.height * 0.36),
+    );
+    await settle(tester);
+    await tester.pump(const Duration(seconds: 1));
+    await settle(tester);
+    await capture(tester, 'today-rows-at-rest-dark');
+  });
+
   testWidgets('screenshots phone dark', (tester) async {
     addTearDown(tester.view.reset);
     setViewport(tester, _logicalSize);
