@@ -479,7 +479,7 @@ void main() {
   /// wrong: a hardcoded drag is only correct for the card height it was tuned
   /// at, and the committed screenshot stopped being a picture of the guidance
   /// section the moment a card got shorter.
-  Future<void> _frameSection(WidgetTester tester, String label) async {
+  Future<void> frameSection(WidgetTester tester, String label) async {
     final finder = find.text(label);
     if (finder.evaluate().isEmpty) return;
     await tester.ensureVisible(finder);
@@ -755,7 +755,7 @@ void main() {
     // offset is now measured: scroll until "Ways to help" sits a third of the
     // way down the clear area above the bar, which is a framing decision, not a
     // number that goes stale the next time a card's height changes.
-    await _frameSection(tester, 'Ways to help');
+    await frameSection(tester, 'Ways to help');
     await capture(tester, 'today-action');
   });
 
@@ -767,7 +767,7 @@ void main() {
     final graph = await buildGraph(tester);
     await pumpApp(tester, graph, dark: true);
 
-    await _frameSection(tester, 'Ways to help');
+    await frameSection(tester, 'Ways to help');
     await capture(tester, 'today-action-dark');
   });
 
