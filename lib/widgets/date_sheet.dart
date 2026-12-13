@@ -104,12 +104,18 @@ class _ElaraDateSheetState extends State<ElaraDateSheet> {
   String? _dateError;
 
   /// True once the user has made an explicit choice (tapped a day, tapped a
-  /// quick chip, or typed a date). The confirm button uses it to switch to
-  /// its selected colour: until a choice lands, "Use …" shows the initial
-  /// date in the sheet's quiet style, and the moment a date is chosen it
-  /// switches to the filled active look. Before this, the colour never
-  /// changed because taps only reached the caller via `onPick` and never
-  /// updated `_picked` — the date choosing never happened.
+  /// quick chip, or typed a date).
+  ///
+  /// This gates the confirm button, and it is the difference between a sheet
+  /// that asks a question and a sheet that behaves like a calendar someone
+  /// opened by accident. Filled in with the date already in force and waiting
+  /// to be pressed, the button invited the one outcome nobody wants - "it
+  /// pops up a calendar but doesn't work". Printed on a grey pill that looked
+  /// disabled, it said both "press me" and "you can't" at once.
+  ///
+  /// So: no choice yet, no live confirm. The sheet's promise is "pick a day
+  /// or use a shortcut, and I will close on the answer" - a tap on a day or a
+  /// chip closes it immediately, and the button is the keyboard route.
   bool _hasPicked = false;
 
   static const List<String> _months = [
@@ -591,22 +597,40 @@ class _ElaraDateSheetState extends State<ElaraDateSheet> {
                           // the drag can dismiss the sheet, so `picked ?? tapped`
                           // in the caller still resolves to the date the user
                           // confirmed.
-                          onTapDown: (_) => widget.onPick?.call(_picked),
-                          onTap: () => Navigator.of(context).pop(_picked),
+                          // Both handlers are gated on `_hasPicked`: the
+                          // GestureDetector is the tappable area, so an
+                          // ungated pop here would close the sheet on a press
+                          // of a button that is drawn disabled - the exact
+                          // "nothing I press matters" behaviour being fixed.
+                          onTapDown: (_) {
+                            if (_hasPicked) widget.onPick?.call(_picked);
+                          },
+                          onTap: _hasPicked
+                              ? () => Navigator.of(context).pop(_picked)
+                              : null,
                           behavior: HitTestBehavior.opaque,
                           child: ProtoButton(
                             full: true,
-                            // Selected colour once a date has been chosen: the quiet
-                            // outline style before that, the filled active look the
-                            // moment a day, chip, or typed date lands. The colour
-                            // never changed before because taps only reached the
-                            // caller via `onPick` and never updated `_picked`, so
-                            // `_hasPicked` stayed false and the button kept its
-                            // unselected style no matter what was tapped.
-                            variant: _hasPicked
-                                ? ProtoButtonVariant.primary
-                                : ProtoButtonVariant.secondary,
-                            child: Text('Use ${_formatShort(_picked)}'),
+                            // Disabled, not merely quiet, until a date has been
+                            // chosen. An always-enabled pill that looked grey and
+                            // said "Use 13 Dec" read as broken in both themes
+                            // (in dark mode a `bgCard` pill on a dark sheet is
+                            // nearly invisible): it was the one control the
+                            // report called "ghosted" and "doesn't work".
+                            //
+                            // The action itself is kept - typing a date is the
+                            // only route that does not close the sheet, so the
+                            // typed value needs somewhere to be confirmed - but
+                            // it now looks the way it behaves, and it is never
+                            // the first thing the eye lands on.
+                            onPressed: _hasPicked
+                                ? () => Navigator.of(context).pop(_picked)
+                                : null,
+                            child: Text(
+                              _hasPicked
+                                  ? 'Use ${_formatShort(_picked)}'
+                                  : 'Pick a day to continue',
+                            ),
                           ),
                         ),
                       ),
