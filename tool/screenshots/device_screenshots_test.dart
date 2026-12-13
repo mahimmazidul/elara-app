@@ -1218,6 +1218,41 @@ void main() {
     await capture(tester, 'calendar-detail');
   });
 
+  /// The previous month, with real history in it.
+  ///
+  /// "I selected previous month, and it shows this." The month before was a
+  /// grid of "Not classified" cells - including days belonging to periods the
+  /// app had recorded - because the timeline was anchored to the newest start
+  /// and everything earlier fell out of its range. This steps back one month,
+  /// then two, and photographs the grid and the day panel.
+  for (final monthsBack in [1, 2]) {
+    testWidgets('screenshots $monthsBack month(s) back', (tester) async {
+      addTearDown(tester.view.reset);
+      setViewport(tester, _logicalSize);
+
+      await tester.runAsync(seed);
+      final graph = await buildGraph(tester);
+      await pumpApp(tester, graph);
+
+      await tester.tap(find.text('Calendar'));
+      await settle(tester);
+
+      for (var i = 0; i < monthsBack; i++) {
+        await tester.tap(find.byTooltip('Previous month'));
+        await settle(tester);
+      }
+
+      // A day in the middle of the month, so the panel is showing a day that
+      // belongs to a cycle nobody is currently in.
+      await tester.tap(find.text('14').last);
+      await settle(tester);
+      await tester.pump(const Duration(seconds: 1));
+      await settle(tester);
+
+      await capture(tester, 'calendar-$monthsBack-back');
+    });
+  }
+
   testWidgets('screenshots settings privacy', (tester) async {
     addTearDown(tester.view.reset);
     setViewport(tester, _logicalSize);
