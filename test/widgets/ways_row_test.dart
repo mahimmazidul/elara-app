@@ -247,10 +247,13 @@ void _gestureSuite() {
         // The row now carries a gutter-and-a-half of padding at each end, so
         // a card at rest sits clear of the display edge instead of having its
         // last word cut by it.
+        // The row's own padding is *inside* the scroll view, so once the row is
+        // scrolled the card can legitimately sit left of the page gutter - what
+        // must not happen is the card running off the left of the display.
         expect(
           card.left,
-          greaterThanOrEqualTo(gutter - 1),
-          reason: 'swipe $swipe left the card under the gutter',
+          greaterThanOrEqualTo(-1),
+          reason: 'swipe $swipe left the card off the left edge',
         );
         expect(
           card.right,
