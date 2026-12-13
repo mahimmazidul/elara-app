@@ -58,7 +58,19 @@ class ElaraCompactBar extends StatelessWidget {
     final tokens = context.elara;
     final type = context.type;
     final safeTop = MediaQuery.paddingOf(context).top;
-    // The band is the content plus a ramp of page colour below it.
+    // The band is the content plus a ramp of page colour below it, and the
+    // ramp starts *above* the title's baseline, not below its line box.
+    //
+    // The title sits `_compactBarTitleTop` below the status bar, and the hero
+    // scrolls up behind it. Ending the ramp at the title's own line box left
+    // the whole strip of hero that was level with the word "Today" showing at
+    // full strength - on the phone that was a band of gold card with its round
+    // top edge and its own centred dot, floating above "Ways to help", with
+    // "Today" sitting on the left of it. That is the red box in the report.
+    //
+    // A ramp that begins at the top of the band and only becomes opaque at the
+    // title's baseline covers that strip, so content disappears under the
+    // heading instead of peeking out beside it.
     final barHeight = safeTop + _compactBarContentHeight + _compactBarFadeDepth;
     // The opaque part of the fill ends at the title's own last line, computed
     // from the numbers that place it - not at a guessed fraction of the band.
@@ -67,8 +79,7 @@ class ElaraCompactBar extends StatelessWidget {
     // Opaque from the very top of the band down to the bottom of the title's
     // own line box, then a ramp to nothing over the fade depth. Below that the
     // page shows through untouched.
-    final opaqueTo =
-        (safeTop + _compactBarTitleTop + _titleLineHeight) / barHeight;
+    final opaqueTo = (safeTop + _compactBarTitleTop) / barHeight;
     return IgnorePointer(
       ignoring: opacity < 0.01,
       child: Container(

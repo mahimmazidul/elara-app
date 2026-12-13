@@ -1059,8 +1059,18 @@ class _ProtoAvoidState extends State<ProtoAvoid> {
             );
             return Transform.translate(
               offset: Offset(-bleed, 0),
+              // The scroll view is `fullWidth + bleed * 2` wide, because it
+              // carries that much padding so a card can rest clear of the
+              // display edge. Sizing this box to `fullWidth` gave the row LESS
+              // width than its own horizontal padding, so the first card was
+              // laid out entirely outside the viewport: one card's worth of
+              // empty space on the left (the orange box in the report), the
+              // card cut off at the right, and the height computed from a card
+              // nobody could see - which is the other orange box, the empty
+              // row. The help row above already used `constraints.maxWidth +
+              // bleed * 2`; these two rows are supposed to be identical.
               child: SizedBox(
-                width: fullWidth,
+                width: fullWidth + bleed * 2,
                 // Same intrinsic-height approach as ProtoWays: the tallest
                 // card decides, no arithmetic.
                 child: IntrinsicHeight(

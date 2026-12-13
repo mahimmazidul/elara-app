@@ -44,6 +44,32 @@ class PeriodConfirmCard extends StatefulWidget {
     return predicting && daysUntilNextPeriod <= 0;
   }
 
+  /// Whether the owed answer is still owed - which is what decides if the card
+  /// is *drawn*, as opposed to whether it would be correct to draw it.
+  ///
+  /// It was being drawn every day from the due date onward, forever: the only
+  /// way it went away was a session-local "Not yet", so it came back the next
+  /// time the app opened, and twelve days late she was still being asked the
+  /// same question over a red hero that already said "12 days late". A question
+  /// you have answered, or one you have watched go unanswered for a week, is no
+  /// longer a question - it is a nag.
+  ///
+  /// The window is the due day and the three days after it. Past that, the hero
+  /// saying "N days late" is the whole truth, and setting a start from the
+  /// calendar is the deliberate action.
+  static const int owedDays = 3;
+
+  static bool owed({
+    required int daysUntilNextPeriod,
+    required bool predicting,
+  }) {
+    return shouldShow(
+          daysUntilNextPeriod: daysUntilNextPeriod,
+          predicting: predicting,
+        ) &&
+        daysUntilNextPeriod >= -owedDays;
+  }
+
   @override
   State<PeriodConfirmCard> createState() => _PeriodConfirmCardState();
 }
@@ -133,25 +159,28 @@ class _PeriodConfirmCardState extends State<PeriodConfirmCard> {
           Row(
             children: [
               Expanded(
-                flex: 3,
+                flex: 5,
                 child: ProtoButton(
                   full: true,
                   variant: ProtoButtonVariant.primary,
                   icon: ElaraIcons.drop,
                   onPressed: _busy ? null : _logToday,
-                  // One line, whatever the width: the pill is a fixed
-                  // height and a wrapped label spills out of it.
-                  child: const Text(
-                    'Yes, it started',
-                    maxLines: 1,
-                    softWrap: false,
-                    overflow: TextOverflow.visible,
-                  ),
+                  // One line, and the button decides when it does not fit.
+                  //
+                  // `softWrap: false` with `overflow: visible` did not keep the
+                  // label inside the pill, it just stopped the text noticing:
+                  // at 393dp "Yes, it started" ran past the pill's own rounded
+                  // edge and the last letter was clipped by it - "Yes, it
+                  // starte". `Ellipsis` at least degrades honestly, but the
+                  // real fix is the flex above (5:4) plus not inflating the
+                  // glyph: the label is 15.5 not 16.5 and the icon is 18 not
+                  // 20, which is 6dp back on a 260dp pill.
+                  child: const Text('Yes, it started', maxLines: 1),
                 ),
               ),
               const SizedBox(width: ElaraSpacing.sm),
               Expanded(
-                flex: 2,
+                flex: 4,
                 child: ProtoButton(
                   full: true,
                   variant: ProtoButtonVariant.secondary,

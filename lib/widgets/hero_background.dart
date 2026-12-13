@@ -11,10 +11,7 @@ import 'package:material_ui/material_ui.dart';
 /// flat; this painter composes the radial over the linear exactly as the CSS
 /// `HERO_BG` does.
 class HeroBackgroundPainter extends CustomPainter {
-  const HeroBackgroundPainter({
-    required this.base,
-    this.highlightAlpha = 0.74,
-  });
+  const HeroBackgroundPainter({required this.base, this.highlightAlpha = 0.74});
 
   final Color base;
   final double highlightAlpha;
@@ -28,10 +25,7 @@ class HeroBackgroundPainter extends CustomPainter {
     final linear = LinearGradient(
       begin: Alignment.topCenter,
       end: Alignment.bottomCenter,
-      colors: [
-        base,
-        Color.alphaBlend(const Color(0x33000000), base),
-      ],
+      colors: [base, Color.alphaBlend(const Color(0x33000000), base)],
     ).createShader(rect);
     canvas.drawRect(rect, Paint()..shader = linear);
 
@@ -173,7 +167,6 @@ class _ElaraGrainState extends State<ElaraGrain> {
   }
 }
 
-
 class GrainPainter extends CustomPainter {
   GrainPainter({
     required this.image,
@@ -192,9 +185,23 @@ class GrainPainter extends CustomPainter {
     // *and* soft-light, so the whole panel got a uniform 50% cream wash and
     // the per-pixel noise was thrown away (measured grain sigma 17 vs the
     // prototype's 52). Draw the image normally, at the requested alpha.
+    // `screen`, not `softLight`.
+    //
+    // `softLight` is a *contrast* blend: where the destination is fully
+    // transparent it resolves to opaque black, because soft-lighting anything
+    // over nothing gives the darker of the two. Painted as the second child of
+    // the hero's Stack, that meant any area the background painter had not
+    // covered came out as a solid black bar - and because text in the Stack
+    // above draws its glyphs but leaves its line box transparent, the strip
+    // immediately behind the "Due today" line box was exactly that: a black
+    // band, seen across the bottom of the hero in the report.
+    //
+    // `screen` never darkens the destination (result >= destination for every
+    // input), so grain over the lacquered background still lightens it the way
+    // dyed-paper grain should, and over nothing it stays nothing.
     final paint = Paint()
       ..color = Colors.white.withValues(alpha: opacity)
-      ..blendMode = BlendMode.softLight;
+      ..blendMode = BlendMode.screen;
     // One shader, one draw call. `ImageShader` repeats the noise image across
     // the whole canvas in a single pass instead of loop-and-blit, which is
     // what the CSS `background-image` + `repeat` did in the first place.

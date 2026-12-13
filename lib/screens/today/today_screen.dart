@@ -380,7 +380,11 @@ class _TodayContentState extends State<_TodayContent> {
                   // can replace a counted day with a recorded one, and until
                   // the app asks, a forecast can never be corrected by what
                   // actually happened.
-                  if (PeriodConfirmCard.shouldShow(
+                  // `owed`, not `shouldShow`: the question is asked on the due
+                  // day and for three days after. "shouldShow" was true for
+                  // ever, so a woman twelve days late was still being asked
+                  // whether her period had started - see [PeriodConfirmCard].
+                  if (PeriodConfirmCard.owed(
                     daysUntilNextPeriod: result.daysUntilNextPeriod,
                     predicting: settings.cycleMode.predicts,
                   )) ...[
