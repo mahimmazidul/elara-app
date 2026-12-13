@@ -39,11 +39,8 @@ class MeasuredAtWidth extends SingleChildRenderObjectWidget {
       _RenderMeasuredAtWidth(width);
 
   @override
-  void updateRenderObject(
-    BuildContext context,
-    _RenderMeasuredAtWidth renderObject,
-  ) {
-    renderObject.width = width;
+  void updateRenderObject(BuildContext context, RenderObject renderObject) {
+    (renderObject as _RenderMeasuredAtWidth).width = width;
   }
 }
 
