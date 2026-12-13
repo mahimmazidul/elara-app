@@ -100,7 +100,15 @@ class ElaraLayout {
   /// card ends in the fade instead of being sliced by its opaque edge. Without
   /// it the card's own text was cut mid-sentence and the space between that cut
   /// and the bar read as dead.
-  static const double navFadeRamp = 28;
+  ///
+  /// 16, not 28. A long ramp produces the worst of the three possible
+  /// treatments: a line of type half-faded under the bar - legible enough to
+  /// read as a word, ruined enough to read as a bug. "warm ready" showing at
+  /// 30% behind a card's title is what the long ramp bought. 16 still softens
+  /// the edge (so it does not look like a rule drawn across the page) while
+  /// finishing the fade before a line of type is more than a smudge: content
+  /// is either readable or gone.
+  static const double navFadeRamp = 16;
 
   /// Clearance to leave under the last item on a page with the floating bar.
   double get navBarClearance => navBarHeight + padding.bottom;
