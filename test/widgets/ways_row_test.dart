@@ -229,29 +229,51 @@ void _gestureSuite() {
         ratio: kWaysCardReadableRatio,
       );
 
+      // The card that is "the current one" is whichever one sits under the
+      // resting state; a fling moves the row by a whole pitch, so the card at
+      // rest advances one per swipe. The fling is 0.86 of a card, not a fixed
+      // 260px: with the narrower card at 320dp a 260px drag is most of two
+      // cards, so the row travelled two cards a swipe and the third card came
+      // to rest *under the page gutter*. That is the row working; the test was
+      // counting swipes as a proxy for pixels.
+      var atRest = 0;
       for (var swipe = 1; swipe <= 3; swipe++) {
-        // A thumb: a fling of realistic speed on the row itself.
-        await tester.fling(find.byKey(waysRowKey), const Offset(-260, 0), 900);
-        await tester.pumpAndSettle();
-        // ignore: avoid_print
-        print(
-          '$width dp, swipe $swipe: row offset '
-          '${tester.widget<SingleChildScrollView>(find.byKey(waysRowKey)).controller!.offset.toStringAsFixed(1)}',
+        await tester.fling(
+          find.byKey(waysRowKey),
+          Offset(-cardWidth * 0.86, 0),
+          900,
         );
+        await tester.pumpAndSettle();
 
+        final offset = tester
+            .widget<SingleChildScrollView>(find.byKey(waysRowKey))
+            .controller!
+            .offset;
+        // 1. It came to rest on a card edge, one pitch further along than the
+        //    last one - the whole point of the snapping physics.
+        final pitch = cardWidth + kWaysCardGap;
+        final index = offset / pitch;
+        expect(
+          index,
+          closeTo(index.roundToDouble(), 0.02),
+          reason: 'swipe $swipe did not settle on a card edge',
+        );
+        expect(
+          index.round(),
+          atRest + 1,
+          reason: 'swipe $swipe moved the row more or less than one card',
+        );
+        atRest = index.round();
+
+        if (atRest > 3) break;
         final card = tester.getRect(
           find.ancestor(
-            of: find.text('Card $swipe'),
+            of: find.text('Card $atRest'),
             matching: find.byType(ProtoCard),
           ),
         );
-        // The whole card is on screen...
-        // The row now carries a gutter-and-a-half of padding at each end, so
-        // a card at rest sits clear of the display edge instead of having its
-        // last word cut by it.
-        // The row's own padding is *inside* the scroll view, so once the row is
-        // scrolled the card can legitimately sit left of the page gutter - what
-        // must not happen is the card running off the left of the display.
+        // 2. A card at rest is a whole card: no part of it is cut by the
+        //    display edge in either direction.
         expect(
           card.left,
           greaterThanOrEqualTo(-1),
@@ -262,16 +284,11 @@ void _gestureSuite() {
           lessThanOrEqualTo(width),
           reason: 'swipe $swipe pushed the card past the display edge',
         );
-        // ...and it is a whole one, not a sliver.
+        // 3. And it is a card, not a sliver of one.
         expect(
           card.width,
           closeTo(cardWidth, 1),
           reason: 'swipe $swipe: the card must be its laid-out width',
-        );
-        // ignore: avoid_print
-        print(
-          '$width dp, swipe $swipe: card at ${card.left.toStringAsFixed(1)}, '
-          'width ${card.width.toStringAsFixed(1)}',
         );
       }
     });
