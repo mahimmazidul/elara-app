@@ -89,7 +89,10 @@ void main() {
       final gutter = ElaraSpacing.pageInsets(
         tester.element(find.byType(ProtoWays)),
       ).left;
-      final expectedCard = rowCardWidth(row.rowMaxWidth, ratio: kWaysCardRatio);
+      final expectedCard = rowCardWidth(
+        row.rowMaxWidth,
+        ratio: kWaysCardReadableRatio,
+      );
 
       final card = tester.getRect(
         find.ancestor(
@@ -107,10 +110,13 @@ void main() {
         reason: 'the card must be the width the pitch is computed from',
       );
 
-      // 2. It rests against the gutter, not against the glass.
+      // 2. It rests inside the gutter, not against the glass. The row now pads
+      //    by two gutters at each end (see ProtoWays), so the first card starts
+      //    one gutter further in than the page gutter - which is what keeps a
+      //    card's own text off the bezel.
       expect(
         card.left,
-        closeTo(gutter, 1),
+        closeTo(gutter * 2, 1),
         reason:
             'the selected card starts at the page gutter - a clipped card on '
             'the left is what "half broken" described',
@@ -221,7 +227,10 @@ void _gestureSuite() {
         tester.element(find.byType(ProtoWays)),
       ).left;
       final row = ElaraLayout.fromMedia(MediaQueryData(size: Size(width, 900)));
-      final cardWidth = rowCardWidth(row.rowMaxWidth);
+      final cardWidth = rowCardWidth(
+        row.rowMaxWidth,
+        ratio: kWaysCardReadableRatio,
+      );
 
       for (var swipe = 1; swipe <= 3; swipe++) {
         // A thumb: a fling of realistic speed on the row itself.
@@ -235,6 +244,9 @@ void _gestureSuite() {
           ),
         );
         // The whole card is on screen...
+        // The row now carries a gutter-and-a-half of padding at each end, so
+        // a card at rest sits clear of the display edge instead of having its
+        // last word cut by it.
         expect(
           card.left,
           greaterThanOrEqualTo(gutter - 1),
