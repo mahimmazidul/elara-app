@@ -223,9 +223,6 @@ void _gestureSuite() {
       await tester.pumpWidget(harness(width));
       await tester.pump(const Duration(milliseconds: 400));
 
-      final gutter = ElaraSpacing.pageInsets(
-        tester.element(find.byType(ProtoWays)),
-      ).left;
       final row = ElaraLayout.fromMedia(MediaQueryData(size: Size(width, 900)));
       final cardWidth = rowCardWidth(
         row.rowMaxWidth,
