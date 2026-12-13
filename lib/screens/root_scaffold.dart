@@ -216,6 +216,10 @@ class _RootScaffoldState extends State<RootScaffold> {
                   ],
                 ),
           const ElaraStatusBarScrim(),
+          // The mirrored ramp at the bottom, for the floating bar. Above the
+          // page in the same Stack - see [ElaraNavBarScrim] for why it cannot
+          // live in the bottom bar's own slot.
+          if (!isWide) const ElaraNavBarScrim(),
           // The bottom ramp, behind the floating bar. Only on the phone
           // layout - the widget itself no-ops where a rail is used.
           if (!isWide) const ElaraNavBarScrim(),

@@ -103,3 +103,66 @@ class ElaraNavBarScrim extends StatelessWidget {
     );
   }
 }
+
+/// The mirrored ramp at the bottom: the page dissolves into the floating
+/// navigation bar instead of being sliced by it.
+///
+/// This has to live in the same `Stack` as the page content, above it. A fade
+/// painted *inside* the bar's own `bottomNavigationBar` slot cannot cover the
+/// content at all, because the scaffold clips the bottom bar's box to its own
+/// bounds - which is how an earlier attempt at this ended up doing nothing
+/// visible while looking correct in the source.
+///
+/// What it fixes, from the phone: a card whose body was cut mid-sentence, with
+/// the last visible line half-lit and the space between it and the bar reading
+/// as blank. Content running under the bar should *fade out* as it goes under,
+/// not stop at a rule.
+class ElaraNavBarScrim extends StatelessWidget {
+  const ElaraNavBarScrim({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.elara;
+    final media = MediaQuery.of(context);
+    // A wide window navigates with a side rail and has nothing floating over
+    // the bottom of the page.
+    if (media.size.width >= 720 && media.size.height >= 520) {
+      return const SizedBox.shrink();
+    }
+    final layout = ElaraLayout.of(context);
+    // The bar, the system gesture inset under it, and the ramp above it. Below
+    // the ramp's opaque end nothing should be legible at all - that is the
+    // strip the report called blank space, and the honest fix is to *have*
+    // something there rather than let a card show through half-faded.
+    final barTop = layout.navBarHeight + media.padding.bottom;
+    final height = barTop + ElaraLayout.navFadeRamp;
+    return Positioned(
+      left: 0,
+      right: 0,
+      bottom: 0,
+      height: height,
+      child: IgnorePointer(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                tokens.bgPrimary.withValues(alpha: 0),
+                tokens.bgPrimary.withValues(alpha: 0.85),
+                tokens.bgPrimary,
+                tokens.bgPrimary,
+              ],
+              stops: [
+                0,
+                ElaraLayout.navFadeRamp / height * 0.55,
+                ElaraLayout.navFadeRamp / height,
+                1,
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

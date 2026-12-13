@@ -158,10 +158,15 @@ class ElaraPalette {
     track: Color(0xFF1A181C),
     unknownPhase: Color(0xFF8A6A86),
     unknownPhaseText: Color(0xFFDCAAC4),
-    heroMenstrual: Color(0xFF93354A),
-    heroFollicular: Color(0xFF1F5B45),
-    heroOvulatory: Color(0xFF7A4C0E),
-    heroLuteal: Color(0xFF4B3872),
+    heroMenstrual: Color(0xFFD07283),
+    heroFollicular: Color(0xFF5FA98C),
+    // Dark mode paints its hero with near-black `onHero` ink, so a hero fill
+    // must be light enough to carry it. This was a deep bronze on which the
+    // phase name and the day count vanished.
+    heroOvulatory: Color(0xFFC08A32),
+    // Same rule, and this is the one the late-cycle screenshot caught: the
+    // page said "Luteal / 10 days late" in near-black on deep purple.
+    heroLuteal: Color(0xFF9A86C4),
     onHero: Color(0xFF1A1514),
     accentSoft: Color(0xFF2B2723),
   );
