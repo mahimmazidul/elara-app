@@ -243,11 +243,27 @@ class ProtoHero extends StatelessWidget {
                                 // statement look like a paragraph header and
                                 // pushed the overline and the "Estimated" note
                                 // out of line with every other state.
-                                Text(
-                                  'Due today',
-                                  maxLines: 1,
-                                  softWrap: false,
-                                  style: type.display(tokens.onHero, size: 40),
+                                // Scaled to fit, not wrapped. `softWrap: false`
+                                // did not stop the wrap - it stopped the layout
+                                // noticing it, so at 40dp the line overflowed
+                                // the column and the clip cut it to "Due
+                                // toda". `FittedBox` keeps the phrase on one
+                                // line at whatever size the column can hold:
+                                // still the largest thing on the card, and
+                                // never touching either edge of the column it
+                                // shares with the "Estimated 13 Dec" note.
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    'Due today',
+                                    maxLines: 1,
+                                    softWrap: false,
+                                    style: type.display(
+                                      tokens.onHero,
+                                      size: 40,
+                                    ),
+                                  ),
                                 )
                               else
                                 Row(
