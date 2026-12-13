@@ -322,7 +322,11 @@ class ElaraSpacing {
   static EdgeInsets pageInsets(
     BuildContext context, {
     double top = lg,
-    double bottom = xxl,
+    // xxl plus the nav fade ramp: the last item ends *inside* the fade, which
+    // is where content is meant to dissolve under the floating bar. Ending it
+    // at the fade's top edge instead leaves the last line of a card hard-cut
+    // against an opaque gradient - the "blank space" strip in the report.
+    double bottom = xxl + ElaraLayout.navFadeRamp,
     bool underStatusBar = true,
   }) {
     final layout = ElaraLayout.of(context);

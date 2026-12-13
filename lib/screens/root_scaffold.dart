@@ -373,18 +373,27 @@ class _ElaraNavBarState extends State<ElaraNavBar> {
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          // The redesign's gradient fade: paper fading to transparent above
-          // the bar, so content scrolling under it settles.
+          // The fade above the bar: page colour growing out of the bar's top
+          // edge and dissolving into the page a ramp above it.
+          //
+          // The direction matters more than anything else here, and it was the
+          // wrong way round. The gradient ran opaque -> 0.8 -> transparent from
+          // the *top* of the band to the bottom, so it drew a hard horizontal
+          // edge across the card where it started and then got *clearer* as it
+          // approached the bar. On the phone that read exactly as reported: a
+          // line sliced through "Ask one specific question", the words below it
+          // ghosted at falling opacity, and a dead strip of nothing between the
+          // last line and the pill. Two red lines, one "blank space" - and it
+          // was this band's own gradient doing all three.
+          //
+          // Correct: nothing at the top, solid at the bottom. Content fades out
+          // as it goes under the bar, which is the only reading of "fading into
+          // the navigation" that does not also erase the text above it.
           Positioned(
             left: 0,
             right: 0,
-            top: 0,
-            // The fade has to reach the *top of the page content's reserved
-            // space*, not 18dp into it. `bottom: barHeight + addButtonRise`
-            // left a bare strip of card sitting under the last line of text
-            // and above the bar's gradient - a card cut off mid-sentence with
-            // a hard edge, exactly as reported on the scrolled Today screen.
-            bottom: barHeight + ElaraNavBar.addButtonRise + ElaraSpacing.xxl,
+            bottom: barHeight,
+            height: ElaraLayout.navFadeRamp + ElaraNavBar.addButtonRise,
             child: IgnorePointer(
               child: Container(
                 decoration: BoxDecoration(
@@ -392,9 +401,18 @@ class _ElaraNavBarState extends State<ElaraNavBar> {
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
+                      tokens.bgPrimary.withValues(alpha: 0),
+                      tokens.bgPrimary.withValues(alpha: 0.75),
                       tokens.bgPrimary,
-                      tokens.bgPrimary.withValues(alpha: 0.8),
-                      const Color(0x00000000),
+                    ],
+                    // The last stretch - the "+" rise and the bar's own top
+                    // edge - is fully opaque, so nothing is half-legible
+                    // through it.
+                    stops: [
+                      0,
+                      ElaraLayout.navFadeRamp /
+                          (ElaraLayout.navFadeRamp + ElaraNavBar.addButtonRise),
+                      1,
                     ],
                   ),
                 ),

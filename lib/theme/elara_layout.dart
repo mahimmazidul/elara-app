@@ -92,6 +92,16 @@ class ElaraLayout {
   /// because gesture bars differ by device.
   double get navBarHeight => isShort ? 64 : 88;
 
+  /// The ramp of page colour above the floating bar, over which content
+  /// dissolves as it scrolls under it.
+  ///
+  /// This is also the page's bottom breathing room: `pageInsets` reserves
+  /// `navBarHeight + inset + bottom`, and 24 of that is this ramp, so the last
+  /// card ends in the fade instead of being sliced by its opaque edge. Without
+  /// it the card's own text was cut mid-sentence and the space between that cut
+  /// and the bar read as dead.
+  static const double navFadeRamp = 28;
+
   /// Clearance to leave under the last item on a page with the floating bar.
   double get navBarClearance => navBarHeight + padding.bottom;
 }
