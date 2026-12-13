@@ -49,63 +49,8 @@ class ElaraStatusBarScrim extends StatelessWidget {
   }
 }
 
-/// The same treatment at the bottom, for the floating navigation bar.
-///
-/// The bar is a glass pill that floats over the page, so body text passes
-/// *under* it and stays readable through it. That is the "nav bar covers body
-/// text" report: the words are not hidden, they are visible and unreadable,
-/// which is worse - "People may have to mak[e] conversation e[asier]" cut
-/// across the bar's own labels.
-///
-/// Reserving the bar's whole height would solve it and would also cost a fifth
-/// of the screen, so the engine's own answer is used instead: a short ramp of
-/// page colour behind the bar, opaque where the bar sits and fading out above
-/// it. Content dissolves into the page as it reaches the bar rather than
-/// sliding beneath it.
-class ElaraNavBarScrim extends StatelessWidget {
-  const ElaraNavBarScrim({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.elara;
-    final media = MediaQuery.of(context);
-    // Nothing to do on a wide window: the navigation is a rail there and the
-    // bottom of the page is clear.
-    if (media.size.width >= 720 && media.size.height >= 520) {
-      return const SizedBox.shrink();
-    }
-    final clearance = ElaraLayout.of(context).navBarClearance;
-    // 28dp of ramp above the bar: enough for the fade to read as a fade and
-    // not as a hard edge drawn under the last line of a card.
-    const ramp = 28.0;
-    final height = clearance + ramp;
-    return Positioned(
-      left: 0,
-      right: 0,
-      bottom: 0,
-      height: height,
-      child: IgnorePointer(
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                tokens.bgPrimary.withValues(alpha: 0),
-                tokens.bgPrimary,
-                tokens.bgPrimary,
-              ],
-              stops: [0, ramp / height, 1],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The mirrored ramp at the bottom: the page dissolves into the floating
-/// navigation bar instead of being sliced by it.
+/// The same treatment at the bottom, for the floating navigation bar: the page
+/// dissolves into the bar instead of being sliced by it.
 ///
 /// This has to live in the same `Stack` as the page content, above it. A fade
 /// painted *inside* the bar's own `bottomNavigationBar` slot cannot cover the
