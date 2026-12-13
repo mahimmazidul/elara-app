@@ -133,6 +133,11 @@ class _CalendarScreenState extends State<CalendarScreen> {
         cycleLength: result.cycleLength,
         periodDuration: latest.duration,
         today: DateTime.now(),
+        // Every start on record, not just the newest one. Without these the
+        // grid had no idea what was running in August: stepping back a month
+        // turned recorded days into "Not classified", which is what "I
+        // selected previous month, and it shows this" was pointing at.
+        knownStarts: [for (final c in cycles.cycles) c.startDate],
       );
     }
     final cells =
@@ -304,6 +309,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 // keeps the fade/slide repaint off the grid above.
                 child: _DayPanel(
                   day: selectedDay,
+                  // Whether this cell is one of the recorded period starts -
+                  // the panel needs it to badge correctly.
+                  isStart: starts.contains(dateOnly(selectedDay.date)),
                   severity: result?.severity,
                   cycleLength: timeline?.cycleLength,
                   onDateMoved: (moved) => setState(() {
@@ -799,11 +807,16 @@ class _LegendContents extends StatelessWidget {
 class _DayPanel extends StatelessWidget {
   const _DayPanel({
     required this.day,
+    required this.isStart,
     required this.severity,
     this.cycleLength,
     this.onDateMoved,
   });
   final PhaseDay day;
+
+  /// True when this day is a recorded period start, as opposed to an ordinary
+  /// day inside a recorded cycle. The panel badged both as "Recorded start".
+  final bool isStart;
   final core.SeverityResult? severity;
   final int? cycleLength;
 
@@ -854,7 +867,11 @@ class _DayPanel extends StatelessWidget {
                   ],
                 ),
               ),
-              if (day.isRecorded)
+              // The badge describes *the cell*, and the cell is only a start if
+              // it is one of the recorded start dates. Before this it read
+              // "Recorded start" on every day of every cycle that had a
+              // recorded start behind it, which is most of the grid.
+              if (isStart)
                 ProtoBadge('Recorded start', tone: ProtoBadgeTone.phase)
               else if (day.phaseResult != null && !day.isRecorded)
                 ProtoBadge('Projected start'),
@@ -886,7 +903,19 @@ class _DayPanel extends StatelessWidget {
                     const SizedBox(width: ElaraSpacing.sm),
                     Flexible(
                       child: Text(
-                        day.label,
+                        // `day.label` for a cycle the engine could not place
+                        // was the words "Not classified". On a day whose cycle
+                        // had a recorded start and simply ran past its forecast
+                        // - which is every day at or beyond the length - that
+                        // is not a phase name, it is the app saying it has no
+                        // idea. Say where she is instead: the luteal phase is
+                        // still running, the forecast is what ran out.
+                        phaseLabelOf(day.phase) == 'Not classified'
+                            ? heroPhaseLabel(
+                                cycleRanOut: true,
+                                engineLabel: 'Luteal',
+                              )
+                            : day.label,
                         style: type.bodyStrong(tokens.phaseText(phaseKey)),
                       ),
                     ),

@@ -111,10 +111,26 @@ class PhaseTimeline {
     required this.cycleLength,
     this.periodDuration,
     this.today,
-  }) : lastPeriodStart = dateOnly(lastPeriodStart);
+    this.knownStarts = const [],
+  }) : lastPeriodStart = dateOnly(lastPeriodStart),
+       knownStarts = [for (final s in knownStarts) dateOnly(s)]..sort();
   final DateTime lastPeriodStart;
   final int cycleLength;
   final int? periodDuration;
+
+  /// Every recorded period start, oldest first.
+  ///
+  /// The timeline used to be anchored to one date - the last recorded start -
+  /// and anything before it was outside its reach, so stepping the calendar
+  /// back a month turned the whole grid into "Not classified": cells that had a
+  /// real recorded period in them, days that had been observed and stored,
+  /// rendered as if the app knew nothing about them. That was the report.
+  ///
+  /// With the starts in hand, a day is placed in the cycle that was actually
+  /// running when it happened, and only a day before the very first recorded
+  /// start is genuinely unknown - which is the truth, and is what a gap before
+  /// the first period the app ever saw should look like.
+  final List<DateTime> knownStarts;
 
   final DateTime? today;
 
@@ -123,20 +139,34 @@ class PhaseTimeline {
 
   PhaseDay dayFor(DateTime date) {
     final day = dateOnly(date);
-    final offset = daysBetween(lastPeriodStart, day);
+    // The start that was actually in force on [day]: the most recent one on or
+    // before it. Falling back to the last recorded start keeps the old
+    // behaviour for callers that pass no history.
+    final anchor = _anchorFor(day);
+    final offset = daysBetween(anchor, day);
     if (!canClassify || offset < 0) {
+      // Before the first period the app ever recorded. This is the one place
+      // where "unknown" is the honest answer: there is nothing to count from.
       return PhaseDay(
         date: day,
         phase: core.CyclePhase.unknown,
         cycleDay: offset < 0 ? 0 : offset + 1,
         cycleIndex: offset < 0 ? -1 : 0,
-        isRecorded: offset < 0,
+        isRecorded: false,
         phaseResult: null,
       );
     }
+    // A day inside a cycle whose start the app actually recorded is *recorded*,
+    // in the sense the calendar means: it is anchored to something that
+    // happened, not extrapolated forward from today. Days after the most recent
+    // recorded start, and days in a cycle the app inferred, are projections.
+    final anchoredToRecordedStart = !anchor.isBefore(_lastKnownStart);
     final cycleIndex = offset ~/ cycleLength;
+    // Counted from the start that was in force, not from "the last start,
+    // however many cycles ago that is". Those were the same thing while the
+    // timeline only ever looked forward; backwards they are not.
     final cycleStart = dateOnly(
-      lastPeriodStart.add(Duration(days: cycleIndex * cycleLength)),
+      anchor.add(Duration(days: cycleIndex * cycleLength)),
     );
 
     core.PhaseResult? result;
@@ -152,10 +182,11 @@ class PhaseTimeline {
     } on ArgumentError {
       result = null;
     }
-    final referenceToday = today == null ? null : dateOnly(today!);
-    final isRecorded = referenceToday == null
-        ? cycleIndex <= 0
-        : !day.isAfter(referenceToday) && cycleIndex <= 0;
+    // Recorded means "this day's cycle started on a date that is on record".
+    // The old rule used today's date as the divider, which made every day
+    // before today "recorded" - including days in cycles that were merely
+    // extrapolated backwards.
+    final isRecorded = anchoredToRecordedStart;
     return PhaseDay(
       date: day,
       phase: result?.phase ?? core.CyclePhase.unknown,
@@ -165,6 +196,24 @@ class PhaseTimeline {
       phaseResult: result,
     );
   }
+
+  /// The last recorded start at or before [day], or the timeline's own anchor
+  /// when there is no history (or [day] precedes all of it).
+  DateTime _anchorFor(DateTime day) {
+    var anchor = lastPeriodStart;
+    for (final start in knownStarts) {
+      if (start.isAfter(day)) break;
+      anchor = start.isAfter(anchor) ? start : anchor;
+    }
+    // If the timeline was anchored to a later date than any known start, and
+    // the day is earlier than that anchor, the loop above may have paired a
+    // day with a start that comes after it. Guard against it.
+    return anchor.isAfter(day) ? day : anchor;
+  }
+
+  /// The most recent start on record, whichever it is.
+  DateTime get _lastKnownStart =>
+      knownStarts.isEmpty ? lastPeriodStart : knownStarts.last;
 
   int? get _safeDuration {
     final duration = periodDuration;
