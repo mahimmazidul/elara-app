@@ -10,6 +10,52 @@ import '../../widgets/primitives.dart';
 import '../care/partner_topics_screen.dart';
 import 'care_suggestions.dart';
 
+/// Asks a child for its intrinsic height at the width it will actually be
+/// drawn at, instead of the width its parent offers.
+///
+/// Why this exists: a card in these rows is a fraction of the row, but
+/// `IntrinsicHeight` over the `Row` measures every child at the *row's* width -
+/// `RenderConstrainedBox` (`SizedBox`) passes the width straight through to its
+/// child's `getMaxIntrinsicHeight`, and `SizedBox` is what gives a card its
+/// width. So every paragraph was measured as if it were one line and the
+/// tallest card came out far shorter than it needed.
+///
+/// The visible result was a card whose body was sliced through horizontally
+/// mid-word - "Have the grey blanket, kept / warm ready" with "warm ready" cut
+/// and then half-faded by the nav ramp. Nothing was truncating: nothing had
+/// set `maxLines`, and the card simply had less height than its text.
+///
+/// `IntrinsicHeight` still picks the tallest card and still stretches the row
+/// to it. The only difference is that the number it is given is now the truth.
+class MeasuredAtWidth extends SingleChildRenderObjectWidget {
+  const MeasuredAtWidth({super.key, required this.width, required super.child});
+
+  /// The width the child will be laid out at - the card's own width.
+  final double width;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderMeasuredAtWidth(width);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderMeasuredAtWidth renderObject,
+  ) {
+    renderObject.width = width;
+  }
+}
+
+class _RenderMeasuredAtWidth extends RenderProxyBox {
+  _RenderMeasuredAtWidth(this.width);
+
+  double width;
+
+  @override
+  double computeMaxIntrinsicHeight(double _) =>
+      child?.getMaxIntrinsicHeight(width) ?? 0.0;
+}
+
 /// The redesign's "Ways to help": a SectionHeader ("Ways to help" + a "See
 /// all" action) over a snap-scroll row of cards, each labelled with where it
 /// came from. Solid = something she said or reported. Dashed = an estimate.
@@ -445,12 +491,21 @@ class _ProtoWaysState extends State<ProtoWays> {
                         for (final suggestion in _items)
                           Padding(
                             padding: const EdgeInsets.only(right: kWaysCardGap),
-                            child: SizedBox(
+                            // [MeasuredAtWidth]: a card is a fraction of the
+                            // row, but `IntrinsicHeight` measures each child at
+                            // the row's width - so without this every paragraph
+                            // counts as one line and the row is sized too
+                            // short. That is what sliced a card's last line in
+                            // half. See the class for the whole story.
+                            child: MeasuredAtWidth(
                               width: cardWidth,
-                              child: _WayCard(
-                                suggestion: suggestion,
-                                phaseKey: widget.phaseKey,
-                                onTap: () => _openSheet(context),
+                              child: SizedBox(
+                                width: cardWidth,
+                                child: _WayCard(
+                                  suggestion: suggestion,
+                                  phaseKey: widget.phaseKey,
+                                  onTap: () => _openSheet(context),
+                                ),
                               ),
                             ),
                           ),
@@ -1040,11 +1095,16 @@ class _ProtoAvoidState extends State<ProtoAvoid> {
                               padding: const EdgeInsets.only(
                                 right: kWaysCardGap,
                               ),
-                              child: SizedBox(
+                              // Same measurement fix as the help row: measure a
+                              // card at its own width, not the row's.
+                              child: MeasuredAtWidth(
                                 width: cardWidth,
-                                child: _AvoidCard(
-                                  item: item,
-                                  phaseKey: widget.phaseKey,
+                                child: SizedBox(
+                                  width: cardWidth,
+                                  child: _AvoidCard(
+                                    item: item,
+                                    phaseKey: widget.phaseKey,
+                                  ),
                                 ),
                               ),
                             ),

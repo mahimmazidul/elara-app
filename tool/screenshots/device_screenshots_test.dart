@@ -1142,14 +1142,16 @@ void main() {
   /// is that a forecast can be corrected by what actually happened, which is
   /// impossible to judge without looking at the card that asks.
   ///
-  /// 28 days since the last start on a 28-day cycle is due *today*: the state
-  /// the card is designed for.
+  /// 29 days since the last start is due *today*: the engine's length for this
+  /// history is 29, and a 28-day offset rendered "Next period in 1 day" - the
+  /// card correctly stayed away, which is worth knowing but is not the state
+  /// being photographed.
   for (final dark in [false, true]) {
     testWidgets('screenshots the confirm card, dark=$dark', (tester) async {
       addTearDown(tester.view.reset);
       setViewport(tester, _logicalSize);
 
-      await tester.runAsync(() => seed(daysSinceLastStart: 28));
+      await tester.runAsync(() => seed(daysSinceLastStart: 29));
       final graph = await buildGraph(tester);
       await pumpApp(tester, graph, dark: dark);
 
