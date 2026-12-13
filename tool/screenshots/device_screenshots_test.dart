@@ -1249,6 +1249,17 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       await settle(tester);
 
+      // The panel sits below the grid and is the thing the report was about -
+      // "Not classified" over a recorded day. Bring it into frame, or the
+      // screenshot proves the grid and nothing about the complaint.
+      await tester.dragFrom(
+        Offset(_logicalSize.width / 2, _logicalSize.height * 0.75),
+        Offset(0, -_logicalSize.height * 0.30),
+      );
+      await settle(tester);
+      await tester.pump(const Duration(seconds: 1));
+      await settle(tester);
+
       await capture(tester, 'calendar-$monthsBack-back');
     });
   }
