@@ -43,7 +43,7 @@ void main() {
           'this is exactly the previous-month report',
     );
     expect(day.label, isNot('Not classified'));
-    expect(day.cycleDay, 34, reason: 'day 34 of the cycle that began 27 Sep');
+    expect(day.cycleDay, 5, reason: 'day 5 of the cycle that began 26 Oct');
   });
 
   test('a recorded start in a previous month is still a recorded start', () {
@@ -63,15 +63,15 @@ void main() {
     );
   });
 
-  test(
-    'everything on and after the last start is a projection, not a record',
-    () {
-      final projected = timeline().dayFor(DateTime(2026, 12, 5));
-      expect(projected.isRecorded, isFalse);
-      final insideLastRecorded = timeline().dayFor(DateTime(2026, 11, 26));
-      expect(insideLastRecorded.isRecorded, isTrue);
-    },
-  );
+  test('a day in a recorded cycle is recorded; a future day is not', () {
+    // Inside the cycle that began 24 Nov and behind today: it happened, and the
+    // cycle it happened in is on record.
+    expect(timeline().dayFor(DateTime(2026, 12, 5)).isRecorded, isTrue);
+    expect(timeline().dayFor(DateTime(2026, 11, 26)).isRecorded, isTrue);
+    // Inside the same cycle but still in the future: the cycle is real, the day
+    // has not happened.
+    expect(timeline().dayFor(DateTime(2026, 12, 20)).isRecorded, isFalse);
+  });
 
   test(
     'a timeline with no history still classifies forward from its anchor',

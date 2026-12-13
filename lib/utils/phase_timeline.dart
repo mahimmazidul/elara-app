@@ -160,7 +160,11 @@ class PhaseTimeline {
     // in the sense the calendar means: it is anchored to something that
     // happened, not extrapolated forward from today. Days after the most recent
     // recorded start, and days in a cycle the app inferred, are projections.
-    final anchoredToRecordedStart = !anchor.isBefore(_lastKnownStart);
+    // A day whose cycle began on *any* recorded start is anchored to something
+    // that happened. The earlier version compared against the most recent start
+    // only, so a period recorded in September was not "recorded" - which is the
+    // previous-month report all over again, one layer down.
+    final anchoredToRecordedStart = _knownStarts.contains(anchor);
     final cycleIndex = offset ~/ cycleLength;
     // Counted from the start that was in force, not from "the last start,
     // however many cycles ago that is". Those were the same thing while the
@@ -208,9 +212,8 @@ class PhaseTimeline {
   /// what phase a day was in, and returning anything else here (the day itself,
   /// the anchor) made every historical day look like day 1 of a cycle.
   DateTime? _anchorFor(DateTime day) {
-    final starts = knownStarts.isEmpty ? [lastPeriodStart] : knownStarts;
     DateTime? anchor;
-    for (final start in starts) {
+    for (final start in _knownStarts) {
       // `knownStarts` is sorted ascending at construction.
       if (start.isAfter(day)) break;
       anchor = start;
@@ -218,9 +221,10 @@ class PhaseTimeline {
     return anchor;
   }
 
-  /// The most recent start on record, whichever it is.
-  DateTime get _lastKnownStart =>
-      knownStarts.isEmpty ? lastPeriodStart : knownStarts.last;
+  /// Every start on record, including the timeline's own anchor when no
+  /// history was passed.
+  List<DateTime> get _knownStarts =>
+      knownStarts.isEmpty ? [lastPeriodStart] : knownStarts;
 
   int? get _safeDuration {
     final duration = periodDuration;
