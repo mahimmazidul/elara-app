@@ -771,6 +771,45 @@ void main() {
     await capture(tester, 'today-action-dark');
   });
 
+  /// The avoid row, framed whole.
+  ///
+  /// It has only ever appeared at the bottom edge of the guidance capture, where
+  /// a single unbroken stretch of page colour below the heading is ambiguous:
+  /// it reads as an empty section whether the row rendered or not. This scrolls
+  /// to "Ways to avoid" itself and shows the row in the middle of the frame, so
+  /// "there is a card there" is something the picture can actually answer.
+  testWidgets('screenshots the avoid row', (tester) async {
+    addTearDown(tester.view.reset);
+    setViewport(tester, _logicalSize);
+
+    await tester.runAsync(seed);
+    final graph = await buildGraph(tester);
+    await pumpApp(tester, graph);
+
+    await tester.scrollUntilVisible(
+      find.text('Ways to avoid'),
+      220,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await settle(tester);
+    final heading = find.text('Ways to avoid');
+    await tester.ensureVisible(heading);
+    await settle(tester);
+    // A quarter of the way down: the heading, the whole first card and the dots
+    // under it.
+    final navBar = tester.getRect(find.byType(ElaraNavBar));
+    final target = navBar.top / 4;
+    final delta = tester.getRect(heading).top - target;
+    await tester.dragFrom(
+      Offset(_logicalSize.width / 2, _logicalSize.height * 0.5),
+      Offset(0, -delta),
+    );
+    await settle(tester);
+    await tester.pump(const Duration(seconds: 1));
+    await settle(tester);
+    await capture(tester, 'today-avoid-row');
+  });
+
   testWidgets('screenshots phone dark', (tester) async {
     addTearDown(tester.view.reset);
     setViewport(tester, _logicalSize);
