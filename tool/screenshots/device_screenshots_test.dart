@@ -90,6 +90,23 @@ String? _findMaterialIcons() {
   return null;
 }
 
+/// Loads the bundled fonts. A headless render has no system fonts, so every
+/// family the app draws with has to be loaded by hand.
+Future<void> loadBundledFonts() async {
+  await _loadFont('Hind Siliguri', [
+    'assets/fonts/HindSiliguri-Regular.ttf',
+    'assets/fonts/HindSiliguri-Medium.ttf',
+    'assets/fonts/HindSiliguri-SemiBold.ttf',
+    'assets/fonts/HindSiliguri-Bold.ttf',
+  ]);
+  await _loadFont('Newsreader', [
+    'assets/fonts/Newsreader-Regular.ttf',
+    'assets/fonts/Newsreader-Medium.ttf',
+    'assets/fonts/Newsreader-SemiBold.ttf',
+    'assets/fonts/Newsreader-Bold.ttf',
+  ]);
+}
+
 Future<void> _loadFont(String family, List<String> paths) async {
   final loader = FontLoader(family);
   for (final path in paths) {
@@ -1457,7 +1474,27 @@ void main() {
       );
     });
   }
+
+  // ---------------------------------------------------------------------
+  // Debug entry points for the geometry harness (today_geometry_test.dart).
+  //
+  // The seeding and pumping helpers are closures over the database and the
+  // provider graph built in here, so they cannot be called from another file
+  // as they are. These wrap the same code for exactly one caller: a test that
+  // measures the laid-out tree instead of photographing it.
+  // ---------------------------------------------------------------------
+  debugSeed = (tester) async {
+    await tester.runAsync(seed);
+  };
+  debugPump = (tester, {bool dark = false}) async {
+    final graph = await buildGraph(tester);
+    await pumpApp(tester, graph, dark: dark);
+  };
 }
+
+/// Set by [main]; lets another file seed and pump the real app.
+Future<void> Function(WidgetTester tester)? debugSeed;
+Future<void> Function(WidgetTester tester, {bool dark})? debugPump;
 
 /// The families the font comparison renders the real screens in.
 const List<({String id, String family, List<String> fallbacks})>
