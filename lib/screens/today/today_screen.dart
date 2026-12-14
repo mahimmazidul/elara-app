@@ -15,8 +15,10 @@ import '../../providers/symptoms_provider.dart';
 import '../../services/care_recommender.dart';
 import '../care/partner_guide_screen.dart';
 import '../care/partner_topics_screen.dart';
+import '../root_scaffold.dart';
 import '../../data/partner_topics.dart';
 import '../../theme/elara_motion.dart';
+import '../../theme/elara_layout.dart';
 import '../../theme/elara_theme.dart';
 import '../../utils/date_format.dart';
 import '../../utils/history_quality.dart';
@@ -325,15 +327,22 @@ class _TodayContentState extends State<_TodayContent> {
             // The bar itself adds no height of its own beyond the measured
             // title block, so this is the only gap on the page.
             padding: ElaraSpacing.pageInsets(
-              context,
-              // The last tile had 145dp of air under it: `pageInsets` defaults
-              // to bottom: xxl (32) *plus* the 88 nav bar plus the gesture
-              // inset. On a 2400px phone that is most of a screen of nothing
-              // after the peeks row, which is why the tiles read as cut off -
-              // there was empty space below them, not a clipping bug. 0 leaves
-              // the bar and the system inset, which is what clearing the nav
-              // bar actually needs.
-              bottom: 0,
+              // This is the white band, and it was never a spacing choice.
+              //
+              // `pageInsets` adds `navBarHeight + inset + bottom`, and
+              // `navBarHeight` there is the floating bar's *whole reserve*: the
+              // 76-tall capsule plus the 16 of air the bar keeps under itself
+              // plus the gesture inset. `Scaffold(extendBody: true)` then pads
+              // the page body by that same reserve. Two margins for one object.
+              //
+              // The page does not need the capsule's own height - that is where
+              // the capsule sits, and content under it shows through the fade.
+              // It needs its last line to clear the bar's *top* edge. Taking
+              // off the bar's height and the air it holds under itself lands
+              // the last line inside `navFadeRamp`, which is the 16dp the scrim
+              // gradient is drawn to dissolve. On screen that gap measured
+              // 103-113dp - a band the height of a button.
+              bottom: -(ElaraNavBar.barHeight + ElaraSpacing.md),
               // Was 36. That was chosen back when the app bar still reserved
               // its own band, so 36 sat *inside* a 156-tall bar and looked
               // right. With the bar now exactly as tall as its text, 36 became
