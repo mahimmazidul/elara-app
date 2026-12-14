@@ -1486,6 +1486,8 @@ void main() {
   // same 1080x2400 window as the captures.
   // ---------------------------------------------------------------------
   testWidgets('GEOMETRY: the avoid row draws its first card, on screen', (
+    tester,
+  ) async {
     addTearDown(tester.view.reset);
     setViewport(tester, _logicalSize);
 
