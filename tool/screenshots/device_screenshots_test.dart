@@ -1582,23 +1582,6 @@ void main() {
   };
 }
 
-/// Installs [debugSeed] and [debugPump] for a caller in another file.
-///
-/// They were assigned at the end of `main()`, which works only if `main()` has
-/// already run - and a test file is its own entry point, so the geometry test
-/// found both null. Running `main()` there would also register every capture in
-/// this file, so it hands the closures over instead.
-///
-/// Call this from a `setUpAll`, after `sqfliteFfiInit()` and the fonts.
-void installDebugHooks({
-  required Future<void> Function(WidgetTester tester) seed,
-  required Future<void> Function(WidgetTester tester, {required bool dark})
-  pump,
-}) {
-  debugSeed = seed;
-  debugPump = pump;
-}
-
 /// Set by [main]; lets another file seed and pump the real app.
 Future<void> Function(WidgetTester tester)? debugSeed;
 Future<void> Function(WidgetTester tester, {bool dark})? debugPump;

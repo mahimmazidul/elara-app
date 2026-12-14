@@ -18,7 +18,6 @@ import '../care/partner_topics_screen.dart';
 import '../root_scaffold.dart';
 import '../../data/partner_topics.dart';
 import '../../theme/elara_motion.dart';
-import '../../theme/elara_layout.dart';
 import '../../theme/elara_theme.dart';
 import '../../utils/date_format.dart';
 import '../../utils/history_quality.dart';
@@ -327,6 +326,7 @@ class _TodayContentState extends State<_TodayContent> {
             // The bar itself adds no height of its own beyond the measured
             // title block, so this is the only gap on the page.
             padding: ElaraSpacing.pageInsets(
+              context,
               // This is the white band, and it was never a spacing choice.
               //
               // `pageInsets` adds `navBarHeight + inset + bottom`, and
