@@ -73,16 +73,19 @@ jobs:
             || flutter test tool/screenshots/device_screenshots_test.dart --timeout 120s
 
       - name: Measure the page instead of photographing it
-        # Two things have now been reported twice each without a picture
-        # settling them: a band of empty page above the floating bar, and the
-        # "Ways to avoid" row rendering as nothing. A screenshot can only be
-        # argued about; these are assertions that print the actual numbers
-        # (card rect, bar top, gap) and fail when the numbers are wrong.
+        # Two things have been reported twice each and neither was settled by a
+        # picture: a band of empty page above the floating bar, and a "Ways to
+        # avoid" row that rendered as nothing. A screenshot can only be argued
+        # about; a rect cannot. These assertions print the real numbers (card
+        # rect, bar top, gap) and fail when the numbers are wrong, so the next
+        # change to this page is driven by measurements.
         #
-        # Same device-sized window as the captures above, which is why it lives
-        # in this workflow rather than in CI: it needs the real app at 1080x2400
-        # with the phone's insets.
-        run: flutter test tool/screenshots/today_geometry_test.dart --reporter expanded
+        # They live in device_screenshots_test.dart rather than their own file
+        # because they need that file's seeding, its 1080x2400 window and its
+        # phone insets - all of which are closures over the database.
+        run: |
+          flutter test tool/screenshots/device_screenshots_test.dart \
+            --reporter expanded --plain-name 'GEOMETRY:'
 
       - name: Check every render is the size it claims
         # A render that is not the size it was asked for proves nothing about

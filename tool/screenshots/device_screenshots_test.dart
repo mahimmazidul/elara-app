@@ -1476,6 +1476,94 @@ void main() {
   }
 
   // ---------------------------------------------------------------------
+  // Measurements, not photographs.
+  //
+  // Two faults have been reported twice each and neither was settled by an
+  // image: a band of empty page between the last card and the floating bar,
+  // and the "Ways to avoid" row drawing nothing at all. A screenshot of a page
+  // can be read two ways; a rect cannot. These live in this file because the
+  // seeding and pumping above are closures over the database, and they need the
+  // same 1080x2400 window as the captures.
+  // ---------------------------------------------------------------------
+  testWidgets('GEOMETRY: the avoid row draws its first card, on screen', (
+    addTearDown(tester.view.reset);
+    setViewport(tester, _logicalSize);
+
+    await tester.runAsync(seed);
+    final graph = await buildGraph(tester);
+    await pumpApp(tester, graph);
+
+    await tester.scrollUntilVisible(
+      find.text('Ways to avoid'),
+      220,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await settle(tester);
+
+    final firstCard = find.textContaining('explain her body').first;
+    expect(
+      firstCard,
+      findsOneWidget,
+      reason: 'the avoid row drew no cards at all',
+    );
+    final rect = tester.getRect(firstCard);
+    final screen = _logicalSize;
+    // ignore: avoid_print
+    print('GEOMETRY avoid card=$rect screen=$screen');
+
+    expect(rect.width, greaterThan(80), reason: 'the card is a sliver: $rect');
+    expect(
+      rect.left,
+      greaterThanOrEqualTo(-1),
+      reason: 'the card starts off the left edge: $rect',
+    );
+    expect(
+      rect.right,
+      lessThanOrEqualTo(screen.width + 1),
+      reason: 'the card runs off the right edge: $rect',
+    );
+  });
+
+  testWidgets('GEOMETRY: the page ends just above the nav bar, no gap', (
+    tester,
+  ) async {
+    addTearDown(tester.view.reset);
+    setViewport(tester, _logicalSize);
+
+    await tester.runAsync(seed);
+    final graph = await buildGraph(tester);
+    await pumpApp(tester, graph);
+
+    await tester.drag(
+      find.byType(CustomScrollView).first,
+      const Offset(0, -4000),
+    );
+    await settle(tester);
+    await tester.pump(const Duration(seconds: 1));
+    await settle(tester);
+
+    final bar = tester.getRect(find.byType(ElaraNavBar));
+    final last = find.textContaining('estimates from recorded history').first;
+    expect(last, findsOneWidget, reason: 'the closing line is not on the page');
+    final lastRect = tester.getRect(last);
+    final gap = bar.top - lastRect.bottom;
+
+    // ignore: avoid_print
+    print(
+      'GEOMETRY bottom lastLine=$lastRect barTop=${bar.top} '
+      'gap=${gap.toStringAsFixed(1)}',
+    );
+
+    expect(
+      gap,
+      lessThan(56),
+      reason:
+          'the page stops ${gap.toStringAsFixed(0)}dp above the nav bar - a '
+          'band of empty page the height of a button',
+    );
+  });
+
+  // ---------------------------------------------------------------------
   // Debug entry points for the geometry harness (today_geometry_test.dart).
   //
   // The seeding and pumping helpers are closures over the database and the
@@ -1490,6 +1578,23 @@ void main() {
     final graph = await buildGraph(tester);
     await pumpApp(tester, graph, dark: dark);
   };
+}
+
+/// Installs [debugSeed] and [debugPump] for a caller in another file.
+///
+/// They were assigned at the end of `main()`, which works only if `main()` has
+/// already run - and a test file is its own entry point, so the geometry test
+/// found both null. Running `main()` there would also register every capture in
+/// this file, so it hands the closures over instead.
+///
+/// Call this from a `setUpAll`, after `sqfliteFfiInit()` and the fonts.
+void installDebugHooks({
+  required Future<void> Function(WidgetTester tester) seed,
+  required Future<void> Function(WidgetTester tester, {required bool dark})
+  pump,
+}) {
+  debugSeed = seed;
+  debugPump = pump;
 }
 
 /// Set by [main]; lets another file seed and pump the real app.
