@@ -342,7 +342,12 @@ class _TodayContentState extends State<_TodayContent> {
               // the last line inside `navFadeRamp`, which is the 16dp the scrim
               // gradient is drawn to dissolve. On screen that gap measured
               // 103-113dp - a band the height of a button.
-              bottom: -(ElaraNavBar.barHeight + ElaraSpacing.md),
+              bottom: 0,
+              // The capsule, plus the 16 of air the bar keeps under itself.
+              // Those two are exactly what the page's own padding was adding a
+              // second time; what is left reserved is the gesture inset and the
+              // fade ramp the last line is meant to end in.
+              overReserved: ElaraNavBar.barHeight + ElaraSpacing.md,
               // Was 36. That was chosen back when the app bar still reserved
               // its own band, so 36 sat *inside* a 156-tall bar and looked
               // right. With the bar now exactly as tall as its text, 36 became
