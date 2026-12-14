@@ -165,17 +165,28 @@ class _PeriodConfirmCardState extends State<PeriodConfirmCard> {
                   variant: ProtoButtonVariant.primary,
                   icon: ElaraIcons.drop,
                   onPressed: _busy ? null : _logToday,
-                  // One line, and the button decides when it does not fit.
+                  // Scaled to fit, never clipped and never wrapped.
                   //
-                  // `softWrap: false` with `overflow: visible` did not keep the
-                  // label inside the pill, it just stopped the text noticing:
-                  // at 393dp "Yes, it started" ran past the pill's own rounded
-                  // edge and the last letter was clipped by it - "Yes, it
-                  // starte". `Ellipsis` at least degrades honestly, but the
-                  // real fix is the flex above (5:4) plus not inflating the
-                  // glyph: the label is 15.5 not 16.5 and the icon is 18 not
-                  // 20, which is 6dp back on a 260dp pill.
-                  child: const Text('Yes, it started', maxLines: 1),
+                  // Two attempts got this wrong before. `softWrap: false` with
+                  // `overflow: visible` ran the label past the pill's rounded
+                  // edge ("Yes, it starte"); widening the flex to 5:4 then hit
+                  // the other failure - the text wrapped, `maxLines: 1` kept the
+                  // first line, and the button read "Yes, it", losing the word
+                  // the whole card is about. Neither shows in a source review.
+                  //
+                  // `FittedBox` gives the label unbounded width, so it lays out
+                  // on one line at its natural size and is then scaled down to
+                  // whatever the pill can hold. The words are always all there.
+                  child: const FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'Yes, it started',
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.visible,
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(width: ElaraSpacing.sm),
