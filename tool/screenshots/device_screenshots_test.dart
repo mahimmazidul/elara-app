@@ -1603,13 +1603,20 @@ void main() {
       reason: 'the log button is not the size it was asked to be: $button',
     );
     expect(
-      button.right,
-      lessThanOrEqualTo(calendar.left + 0.5),
+      bar.top - button.top,
+      closeTo(ElaraNavBar.addButtonRise, 1.0),
+      reason: 'the log button does not rise exactly the fade\'s opaque '
+          'stretch above the bar, so page colour can show behind its top '
+          'edge: $button $bar',
+    );
+    expect(
+      calendar.right,
+      lessThanOrEqualTo(button.left + 0.5),
       reason: 'the log button runs into the Calendar label: $button $calendar',
     );
     expect(
-      button.left,
-      greaterThanOrEqualTo(insights.right - 0.5),
+      insights.left,
+      greaterThanOrEqualTo(button.right - 0.5),
       reason: 'the log button runs into the Insights label: $button $insights',
     );
     expect(
