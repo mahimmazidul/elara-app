@@ -1565,6 +1565,71 @@ void main() {
     );
   });
 
+  /// The log button was asked to be bigger. Bigger is the easy part; the
+  /// things that can go wrong are that it outgrows the capsule it sits in,
+  /// crowds a label into ellipsis, or pokes off the top of the screen.
+  testWidgets('GEOMETRY: the add button fills the bar without crowding it', (
+    tester,
+  ) async {
+    addTearDown(tester.view.reset);
+    setViewport(tester, _logicalSize);
+
+    await tester.runAsync(seed);
+    final graph = await buildGraph(tester);
+    await pumpApp(tester, graph);
+
+    final nav = find.byType(ElaraNavBar);
+    final button = tester.getRect(
+      find.descendant(of: nav, matching: find.byTooltip('Log')),
+    );
+    final bar = tester.getRect(nav);
+    final calendar = tester.getRect(
+      find.descendant(of: nav, matching: find.text('Calendar')),
+    );
+    final insights = tester.getRect(
+      find.descendant(of: nav, matching: find.text('Insights')),
+    );
+    final screen = _logicalSize;
+
+    // ignore: avoid_print
+    print(
+      'GEOMETRY add=$button bar=$bar calendar=$calendar '
+      'insights=$insights screen=$screen',
+    );
+
+    expect(
+      button.height,
+      closeTo(ElaraNavBar.addButtonSize, 1.0),
+      reason: 'the log button is not the size it was asked to be: $button',
+    );
+    expect(
+      button.right,
+      lessThanOrEqualTo(calendar.left + 0.5),
+      reason: 'the log button runs into the Calendar label: $button $calendar',
+    );
+    expect(
+      button.left,
+      greaterThanOrEqualTo(insights.right - 0.5),
+      reason: 'the log button runs into the Insights label: $button $insights',
+    );
+    expect(
+      button.top,
+      greaterThanOrEqualTo(0),
+      reason: 'the log button is cut off by the top of the screen: $button',
+    );
+    expect(
+      button.bottom,
+      lessThanOrEqualTo(bar.bottom + 1),
+      reason: 'the log button falls out of the bottom of the bar: '
+          '$button $bar',
+    );
+    expect(
+      button.center.dx,
+      closeTo(screen.width / 2, 1.0),
+      reason: 'the log button is off-centre: $button screen=$screen',
+    );
+  });
+
   // ---------------------------------------------------------------------
   // Debug entry points for the geometry harness (today_geometry_test.dart).
   //

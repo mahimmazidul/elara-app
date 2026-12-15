@@ -341,7 +341,15 @@ class ElaraNavBar extends StatefulWidget {
   static double heightFor(BuildContext context) =>
       ElaraLayout.of(context).isShort ? compactBarHeight : barHeight;
 
-  static const double addButtonSize = 66;
+  /// The log button's diameter. It is the same number as the bar's height on
+  /// purpose: the button rises `addButtonRise` above the capsule, and the fade
+  /// behind it only goes fully opaque for that same `addButtonRise`. A button
+  /// taller than the bar would stick its top edge out past the opaque stretch
+  /// and let the page show through the one place the bar is meant to be solid.
+  ///
+  /// 66 sat inside a 76 capsule with room to spare and read as a small dot in
+  /// the middle of the bar rather than the bar's one loud element.
+  static const double addButtonSize = barHeight;
   static const double addButtonRise = 18;
 
   static const Key cardKey = Key('elara-nav-card');
@@ -479,8 +487,8 @@ class _ElaraNavBarState extends State<ElaraNavBar> {
               child: _CentreAction(
                 tokens: tokens,
                 onTap: () => widget.onLog(),
-                // 66dp above a 60dp bar is a fifth of a landscape phone's
-                // height spent on one button. Smaller there, and the radius
+                // 76dp on a landscape phone's 60dp bar is a fifth of the
+                // display spent on one button. Smaller there, and the radius
                 // that rounds its corners follows it.
                 size: isShort ? 48 : ElaraNavBar.addButtonSize,
                 isOpen: _logOpen,
