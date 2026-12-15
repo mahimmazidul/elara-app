@@ -15,7 +15,6 @@ import '../../providers/symptoms_provider.dart';
 import '../../services/care_recommender.dart';
 import '../care/partner_guide_screen.dart';
 import '../care/partner_topics_screen.dart';
-import '../root_scaffold.dart';
 import '../../data/partner_topics.dart';
 import '../../theme/elara_motion.dart';
 import '../../theme/elara_theme.dart';
@@ -327,27 +326,21 @@ class _TodayContentState extends State<_TodayContent> {
             // title block, so this is the only gap on the page.
             padding: ElaraSpacing.pageInsets(
               context,
-              // This is the white band, and it was never a spacing choice.
+              // This was the white band, and it was never a spacing choice.
               //
-              // `pageInsets` adds `navBarHeight + inset + bottom`, and
-              // `navBarHeight` there is the floating bar's *whole reserve*: the
-              // 76-tall capsule plus the 16 of air the bar keeps under itself
-              // plus the gesture inset. `Scaffold(extendBody: true)` then pads
-              // the page body by that same reserve. Two margins for one object.
+              // `pageInsets` used to add `navBarHeight + inset + bottom` on
+              // top of the reserve `Scaffold(extendBody: true)` had already
+              // given the page body - two margins for one object, which on
+              // screen was 103-113dp of blank paper above the bar. That second
+              // reservation is gone at the source now (see `reserveBar`), so
+              // every page stops at the same place instead of this one being
+              // corrected on its own and the rest - Settings above all -
+              // keeping the band.
               //
-              // The page does not need the capsule's own height - that is where
-              // the capsule sits, and content under it shows through the fade.
-              // It needs its last line to clear the bar's *top* edge. Taking
-              // off the bar's height and the air it holds under itself lands
-              // the last line inside `navFadeRamp`, which is the 16dp the scrim
-              // gradient is drawn to dissolve. On screen that gap measured
-              // 103-113dp - a band the height of a button.
+              // Today still asks for no bottom padding of its own: its last
+              // line is meant to land in the fade the scrim draws over the
+              // top of the bar, not a card's thickness above it.
               bottom: 0,
-              // The capsule, plus the 16 of air the bar keeps under itself.
-              // Those two are exactly what the page's own padding was adding a
-              // second time; what is left reserved is the gesture inset and the
-              // fade ramp the last line is meant to end in.
-              overReserved: ElaraNavBar.barHeight + ElaraSpacing.md,
               // Was 36. That was chosen back when the app bar still reserved
               // its own band, so 36 sat *inside* a 156-tall bar and looked
               // right. With the bar now exactly as tall as its text, 36 became

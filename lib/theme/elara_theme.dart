@@ -333,15 +333,21 @@ class ElaraSpacing {
     // against an opaque gradient - the "blank space" strip in the report.
     double bottom = xxl + ElaraLayout.navFadeRamp,
     bool underStatusBar = true,
-    // How much of the bottom cluster the caller has already been given by
-    // something else. `Scaffold(extendBody: true)` pads the page body by the
-    // bottom bar's whole reserve, so a page inside that Scaffold has already
-    // been pushed clear of the capsule; adding the capsule's height again is
-    // how the Today page ended up 103-113dp of blank paper above the bar.
+    // Whether this page has to reserve room for the floating bar itself.
     //
-    // 0 on every page that is not inside that Scaffold, which is what keeps
-    // this opt-in rather than a change to a dozen screens at once.
-    double overReserved = 0,
+    // It does not, inside the app shell: `Scaffold(extendBody: true)` pads the
+    // page body by the bar's whole reserve, so the page has *already* been
+    // pushed clear of the capsule. Adding the capsule's height here as well is
+    // a second margin for one object, and it is the whole of the reported
+    // band: 103-113dp of blank paper above the bar on Today, and ~90dp on
+    // every page that was never individually corrected - Settings most
+    // visibly, because its content is short enough that the band reads as a
+    // gap rather than as the end of a scroll.
+    //
+    // The default is therefore false: reserve nothing, because the Scaffold
+    // already has. `reserveBar: true` is for a page that sits *outside* that
+    // Scaffold - a full-screen route with no bar of its own.
+    bool reserveBar = false,
   }) {
     final layout = ElaraLayout.of(context);
     final media = MediaQuery.of(context);
@@ -356,12 +362,11 @@ class ElaraSpacing {
     // the floating bar - and was reserving nothing for it, so the last card on
     // every page sat under the bar.
     final hasRail = media.size.width >= 720 && media.size.height >= 520;
-    final barHeight = hasRail
+    // And nothing reserved when the Scaffold has already paid for it - which,
+    // inside the app shell, it always has. See [reserveBar] above.
+    final barHeight = hasRail || !reserveBar
         ? 0.0
-        : math.max(
-            0.0,
-            layout.navBarHeight + media.padding.bottom - overReserved,
-          );
+        : math.max(0.0, layout.navBarHeight + media.padding.bottom);
 
     // The gutter, and the centring of the reading column, both come from
     // [ElaraLayout] now. This used to recompute a proportion here with its own

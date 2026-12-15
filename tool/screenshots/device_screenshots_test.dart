@@ -29,6 +29,7 @@ import 'package:elara_app/providers/reminders_provider.dart';
 import 'package:elara_app/providers/update_provider.dart';
 import 'package:elara_app/providers/symptoms_provider.dart';
 import 'package:elara_app/screens/root_scaffold.dart';
+import 'package:elara_app/screens/settings/settings_screen.dart';
 import 'package:elara_app/screens/today/proto_ways.dart';
 import 'package:elara_app/utils/phase_timeline.dart';
 import 'package:elara_app/services/backup_service.dart';
@@ -1635,6 +1636,71 @@ void main() {
       closeTo(screen.width / 2, 1.0),
       reason: 'the log button is off-centre: $button screen=$screen',
     );
+  });
+
+  /// Settings, at rest, with no scrolling: the reported band above the bar.
+  ///
+  /// Pixels alone cannot say whether the space is padding or content that was
+  /// laid out and never drawn, so this reads the tree instead - where the rows
+  /// that belong under "THE APP" actually are, and where the fold is.
+  testWidgets('GEOMETRY: settings at rest, where the tail of the page is', (
+    tester,
+  ) async {
+    addTearDown(tester.view.reset);
+    setViewport(tester, _logicalSize);
+
+    await tester.runAsync(seed);
+    final graph = await buildGraph(tester);
+    await pumpApp(tester, graph);
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(ElaraNavBar),
+        matching: find.text('Settings'),
+      ),
+    );
+    await settle(tester);
+    await tester.pump(const Duration(milliseconds: 500));
+    await settle(tester);
+
+    final screen = find.byType(SettingsScreen);
+    expect(screen, findsOneWidget, reason: 'the Settings page did not open');
+
+    final scrollable = find
+        .descendant(of: screen, matching: find.byType(Scrollable))
+        .first;
+    final pos = tester.state<ScrollableState>(scrollable).position;
+    final viewport = tester.getRect(scrollable);
+    final bar = tester.getRect(find.byType(ElaraNavBar));
+
+    // ignore: avoid_print
+    print(
+      'GEOMETRY settings offset=${pos.pixels.toStringAsFixed(1)} '
+      'max=${pos.maxScrollExtent.toStringAsFixed(1)} '
+      'viewport=$viewport bar=$bar',
+    );
+
+    for (final label in const [
+      'Care reminders',
+      'THE APP',
+      'Notifications',
+      'Appearance',
+      'Privacy and data',
+      'About',
+    ]) {
+      final f = find.descendant(of: screen, matching: find.text(label));
+      if (f.evaluate().isEmpty) {
+        // ignore: avoid_print
+        print('GEOMETRY settings "$label": not in the tree');
+        continue;
+      }
+      final r = tester.getRect(f.first);
+      // ignore: avoid_print
+      print(
+        'GEOMETRY settings "$label": $r '
+        'shown=${r.bottom <= viewport.bottom + 0.5 && r.top >= viewport.top - 0.5}',
+      );
+    }
   });
 
   // ---------------------------------------------------------------------
