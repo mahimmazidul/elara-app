@@ -36,7 +36,9 @@ import 'package:elara_app/services/backup_service.dart';
 import 'package:elara_app/services/climate_service.dart';
 import 'package:elara_app/services/notification_service.dart';
 import 'package:elara_app/services/prediction_service.dart';
+import 'package:elara_app/theme/elara_layout.dart';
 import 'package:elara_app/theme/elara_theme.dart';
+import 'package:elara_app/widgets/status_bar_scrim.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -1678,6 +1680,27 @@ void main() {
       'GEOMETRY settings offset=${pos.pixels.toStringAsFixed(1)} '
       'max=${pos.maxScrollExtent.toStringAsFixed(1)} '
       'viewport=$viewport bar=$bar',
+    );
+
+    // The scrim is what was covering the bottom of the page. Its opaque end
+    // has to land on the capsule's top edge: any higher and it paints a sheet
+    // of page colour over rows that are laid out underneath it, which is the
+    // reported band. It reads the system inset from `viewPadding` for exactly
+    // this reason - inside `extendBody` the body's `padding.bottom` is the
+    // bar's whole reserve, not the inset.
+    final scrims = find.byType(ElaraNavBarScrim);
+    expect(scrims, findsOneWidget, reason: 'the nav scrim is missing/duplicated');
+    final scrim = tester.getRect(scrims);
+    // ignore: avoid_print
+    print('GEOMETRY settings scrim=$scrim ramp=${ElaraLayout.navFadeRamp}');
+
+    expect(
+      scrim.top,
+      closeTo(bar.top - ElaraLayout.navFadeRamp, 1.5),
+      reason:
+          'the scrim goes opaque ${scrim.top < bar.top - ElaraLayout.navFadeRamp ? "above" : "below"} '
+          'the capsule\'s top edge, so it is either hiding rows or leaving the '
+          'fade unfinished: scrim=$scrim bar=$bar',
     );
 
     for (final label in const [

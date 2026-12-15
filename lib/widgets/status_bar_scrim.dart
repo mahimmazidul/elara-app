@@ -79,7 +79,18 @@ class ElaraNavBarScrim extends StatelessWidget {
     // the ramp's opaque end nothing should be legible at all - that is the
     // strip the report called blank space, and the honest fix is to *have*
     // something there rather than let a card show through half-faded.
-    final barTop = layout.navBarHeight + media.padding.bottom;
+    //
+    // The inset has to come from `viewPadding`, never `padding`. This widget
+    // lives in the body Stack, and `Scaffold(extendBody: true)` rewrites the
+    // body's `MediaQuery.padding.bottom` to `max(system inset, bar height)` -
+    // the bar's *whole* reserve - so reading `padding` here made `barTop` a
+    // bar-height too tall. The ramp then went opaque ~88dp above the capsule
+    // and painted a solid sheet of page colour over the bottom of every page:
+    // on Settings that started at 632dp, which is why the rows under "THE APP"
+    // were laid out at y=666 and invisible - a band of blank page, not a
+    // spacing decision. `viewPadding` is the one field Scaffold's `_BodyBuilder`
+    // leaves alone, so it still holds the real system inset.
+    final barTop = layout.navBarHeight + media.viewPadding.bottom;
     final height = barTop + ElaraLayout.navFadeRamp;
     return Positioned(
       left: 0,
