@@ -1561,10 +1561,12 @@ void main() {
 
     expect(
       gap,
-      lessThan(56),
-      reason:
-          'the page stops ${gap.toStringAsFixed(0)}dp above the nav bar - a '
-          'band of empty page the height of a button',
+      inInclusiveRange(-1, 56),
+      reason: gap < 0
+          ? 'the closing line sits ${(-gap).toStringAsFixed(0)}dp *under* the '
+              'nav bar - hidden behind the capsule: $lastRect $bar'
+          : 'the page stops ${gap.toStringAsFixed(0)}dp above the nav bar - a '
+              'band of empty page the height of a button: $lastRect $bar',
     );
   });
 

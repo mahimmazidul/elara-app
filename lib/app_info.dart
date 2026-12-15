@@ -1,7 +1,7 @@
 class AppInfo {
   const AppInfo._();
   static const String name = 'Elara';
-  static const String version = '3.5.14+159';
+  static const String version = '3.5.15+160';
   static const String license = 'AGPL-3.0';
   static const String repositoryUrl =
       'https://github.com/mahimmazidul/elara-app';

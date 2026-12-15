@@ -219,7 +219,17 @@ class _ElaraScreenState extends State<ElaraScreen> {
     // been pushed under the status bar. Today's screen already used the inset;
     // this makes the shared shell agree with it.
     final headerTop = widget.back ? safeTop + 76 : safeTop + 12;
-    final contentBottom = widget.tabbed ? 168 + safeBottom : 56 + safeBottom;
+    // Bottom clearance for the last row.
+    //
+    // `safeBottom` is the body's `MediaQuery.padding.bottom`, and inside
+    // `Scaffold(extendBody: true)` that field is the floating bar's *whole*
+    // reserve, not the system inset - so the shell has already kept the last
+    // row clear of the capsule. The 168 a tabbed page added on top of it was
+    // a second margin for the same bar: 304dp of bottom padding on an 872dp
+    // screen, so scrolling Settings to its end stopped 168dp short of the bar
+    // with a band of empty page under the last row. 48 is the clearance
+    // `pageInsets` gives a page - the last row ends just above the fade.
+    final contentBottom = (widget.tabbed ? 48 : 56) + safeBottom;
 
     // The scrollable content is built once and handed to the AnimatedBuilder
     // as its `child`. Previously it lived inside the builder, so every scroll

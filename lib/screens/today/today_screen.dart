@@ -328,18 +328,17 @@ class _TodayContentState extends State<_TodayContent> {
               context,
               // This was the white band, and it was never a spacing choice.
               //
-              // `pageInsets` used to add `navBarHeight + inset + bottom` on
-              // top of the reserve `Scaffold(extendBody: true)` had already
-              // given the page body - two margins for one object, which on
-              // screen was 103-113dp of blank paper above the bar. That second
-              // reservation is gone at the source now (see `reserveBar`), so
+              // `pageInsets` used to add `navBarHeight + inset` on top of the
+              // reserve `Scaffold(extendBody: true)` had already put in the
+              // body's own `padding.bottom` - two margins for one object, and
+              // on screen 103-113dp of blank paper above the bar. It reads
+              // that field as what it already is now (see `barHeight`), so
               // every page stops at the same place instead of this one being
-              // corrected on its own and the rest - Settings above all -
-              // keeping the band.
+              // corrected on its own while the rest kept the band.
               //
-              // Today still asks for no bottom padding of its own: its last
-              // line is meant to land in the fade the scrim draws over the
-              // top of the bar, not a card's thickness above it.
+              // Today still asks for no clearance of its own: `barHeight` is
+              // the distance up to the capsule's top edge, so the last line
+              // lands exactly there, inside the fade the scrim draws over it.
               bottom: 0,
               // Was 36. That was chosen back when the app bar still reserved
               // its own band, so 36 sat *inside* a 156-tall bar and looked

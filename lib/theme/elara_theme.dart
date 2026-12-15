@@ -333,21 +333,6 @@ class ElaraSpacing {
     // against an opaque gradient - the "blank space" strip in the report.
     double bottom = xxl + ElaraLayout.navFadeRamp,
     bool underStatusBar = true,
-    // Whether this page has to reserve room for the floating bar itself.
-    //
-    // It does not, inside the app shell: `Scaffold(extendBody: true)` pads the
-    // page body by the bar's whole reserve, so the page has *already* been
-    // pushed clear of the capsule. Adding the capsule's height here as well is
-    // a second margin for one object, and it is the whole of the reported
-    // band: 103-113dp of blank paper above the bar on Today, and ~90dp on
-    // every page that was never individually corrected - Settings most
-    // visibly, because its content is short enough that the band reads as a
-    // gap rather than as the end of a scroll.
-    //
-    // The default is therefore false: reserve nothing, because the Scaffold
-    // already has. `reserveBar: true` is for a page that sits *outside* that
-    // Scaffold - a full-screen route with no bar of its own.
-    bool reserveBar = false,
   }) {
     final layout = ElaraLayout.of(context);
     final media = MediaQuery.of(context);
@@ -362,11 +347,27 @@ class ElaraSpacing {
     // the floating bar - and was reserving nothing for it, so the last card on
     // every page sat under the bar.
     final hasRail = media.size.width >= 720 && media.size.height >= 520;
-    // And nothing reserved when the Scaffold has already paid for it - which,
-    // inside the app shell, it always has. See [reserveBar] above.
-    final barHeight = hasRail || !reserveBar
+    // Distance from the bottom of the window to the top of the capsule.
+    //
+    // `Scaffold(extendBody: true)` rewrites the *body's*
+    // `MediaQuery.padding.bottom` to the bottom bar's whole reserve, so
+    // inside the shell that field already is the answer, and adding
+    // `navBarHeight` to it - as this always did - counted the bar twice and
+    // left every page 88dp short of the capsule. That is the blank band above
+    // the bar; the scrim painted a second one over the top of it.
+    //
+    // Outside the shell the field is only the system inset, so the capsule
+    // and the air under it have to be added back. A body's reserve can never
+    // be smaller than `navBarHeight` - the capsule plus the air it keeps
+    // under itself is exactly that, before any inset - which is what lets the
+    // two cases be told apart without reading a field Scaffold has already
+    // overwritten.
+    final inset = media.padding.bottom;
+    final barHeight = hasRail
         ? 0.0
-        : math.max(0.0, layout.navBarHeight + media.padding.bottom);
+        : inset >= layout.navBarHeight
+            ? inset
+            : layout.navBarHeight + inset;
 
     // The gutter, and the centring of the reading column, both come from
     // [ElaraLayout] now. This used to recompute a proportion here with its own
