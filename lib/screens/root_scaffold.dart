@@ -226,7 +226,17 @@ class _RootScaffoldState extends State<RootScaffold> {
           // stacked copies of the same alpha gradient are not the gradient -
           // each layer re-multiplies the one under it, so the ramp went opaque
           // sooner than the stops say it should.
-          if (!isWide) const ElaraNavBarScrim(),
+          //
+          // `barTop` is worked out here rather than inside the scrim because
+          // this context sits *above* the Scaffold: the inset it reads is the
+          // real system inset, and it is the same arithmetic the bar uses
+          // (inset + the air under the capsule + the capsule).
+          if (!isWide)
+            ElaraNavBarScrim(
+              barTop: MediaQuery.paddingOf(context).bottom +
+                  ElaraSpacing.md +
+                  ElaraNavBar.heightFor(context),
+            ),
         ],
       ),
       bottomNavigationBar: isWide
