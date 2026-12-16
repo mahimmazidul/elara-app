@@ -22,7 +22,25 @@ class ShellNavigatorObserver extends NavigatorObserver {
   Route<dynamic>? _tracked;
   VoidCallback? _listener;
 
-  Route<dynamic>? get _first => _stack.isEmpty ? null : _stack.first;
+  /// The bottom-most route the parallax is allowed to read.
+  ///
+  /// Not `_stack.first`: a dialog or a bottom sheet is a [PopupRoute], never a
+  /// [PageRoute], and [_resync] casts. On a device the first thing opened over
+  /// a bare tab is exactly one of those - the log sheet, the date sheet, any
+  /// confirm - so the cast threw inside `Navigator.push`, after the navigator
+  /// had already begun flushing its history. The app flickered and then went
+  /// away, with nothing in the log, because nothing catches it.
+  ///
+  /// The screenshot harness builds its own `MaterialApp` and never registers
+  /// this observer, so no test had ever pushed a modal through it. Skipping
+  /// them here is also the right reading of the rule: a sheet is not a page
+  /// above the root, so there is nothing for the root to parallax against.
+  Route<dynamic>? get _first {
+    for (final route in _stack) {
+      if (route is PageRoute) return route;
+    }
+    return null;
+  }
 
   @override
   void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
