@@ -11,10 +11,13 @@ name: Screenshots at the reporter's screen size
 # back, the same headless harness renders at their exact size and the PNG can be
 # compared with their capture pixel for pixel.
 #
-# It also renders the same pages at four other windows - a small Android phone,
-# an iPhone SE, a tablet, and this phone in landscape - because a layout that
-# only works at one width is not responsive, it is fitted. Those land in the
-# same artifact under `sizes/`.
+# It also renders the same pages at nine other windows - 320 to 428 wide,
+# 568 to 1280 tall, and the 768/1024 widths where the bottom bar becomes a
+# side rail - because a layout that only works at one width is not responsive,
+# it is fitted. That range includes 360x800, which is what a 720x1600 phone
+# reports at DPR 2. Those land in the same artifact under `sizes/`, and every
+# one of them is asserted against the same rules as the phone, not just
+# photographed.
 #
 # It does not commit anything. These are evidence for a review, not assets, so
 # they land as a workflow artifact and never make a second commit that could
@@ -97,17 +100,25 @@ jobs:
         if: always()
         run: |
           python3 - <<'PY'
-          import sys, struct, pathlib
+          import sys, struct, pathlib, math
 
           # name -> the exact pixel size the PNG must be.
           phone = (1080, 2400)
-          expected = {
-              'small-phone': (1080, 1920),
-              'iphone-se': (640, 1136),
-              'tablet': (1600, 2560),
-              # 873x470dp at 2.7515 - this phone sideways, at the height a
-              # browser leaves it. The rasteriser rounds each side up to 2403x1294.
-              'landscape': (2403, 1294),
+          # name -> (logical width, logical height, dpr): the same table the
+          # harness renders from (`_windows` in device_screenshots_test.dart),
+          # kept here so a new window has to declare its own size rather than
+          # slip through as "unknown". The PNG comes out at each side times the
+          # dpr rounded *up* - 873x470 at 2.7515 is 2403x1294, not 2402x1293.
+          windows = {
+              'small-phone': (360, 640, 3.0),
+              'iphone-se': (320, 568, 2.0),
+              'android-mid': (360, 800, 2.0),
+              'android-large': (412, 915, 2.625),
+              'iphone-pro-max': (428, 926, 3.0),
+              'tablet-portrait': (768, 1024, 2.0),
+              'tablet': (800, 1280, 2.0),
+              'tablet-landscape': (1024, 768, 2.0),
+              'landscape': (873, 470, 2.7515),
           }
           root = pathlib.Path('docs/screenshots-device')
           pngs = sorted(root.glob('*.png'))
@@ -129,11 +140,18 @@ jobs:
                   head = fh.read(33)
               w, h = struct.unpack('>II', head[16:24])
               label = p.stem.split('-', 1)[-1]
-              want = expected.get(label)
+              want = windows.get(label)
               if want is None:
                   bad.append(f'{p.name}: unknown size class')
-              elif (w, h) != want:
-                  bad.append(f'{p.name}: {w}x{h}, expected {want[0]}x{want[1]}')
+              else:
+                  exp = (
+                      math.ceil(want[0] * want[2]),
+                      math.ceil(want[1] * want[2]),
+                  )
+                  if (w, h) != exp:
+                      bad.append(
+                          f'{p.name}: {w}x{h}, expected {exp[0]}x{exp[1]}'
+                      )
           print(f'{len(sized)} other-window renders')
 
           if bad:
