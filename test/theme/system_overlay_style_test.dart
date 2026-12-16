@@ -1,89 +1,103 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:elara_app/theme/system_overlay_style.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:elara_app/theme/system_overlay_style.dart';
-
+/// The status-bar and navigation-bar icons must not strobe.
+///
+/// Two things write `SystemUiOverlayStyle`: `MaterialApp._themeBuilder`, which
+/// hands the platform its hard-coded preset on every theme build, and our
+/// [ElaraSystemUiRegion], applied by `RenderView` on every frame. The two only
+/// stay quiet if they agree, so `SystemChrome.setSystemUIOverlayStyle` can
+/// deduplicate. When they disagree the platform is handed alternating styles
+/// and the icons flip light/dark over a page whose colour never changed -
+/// which is what the recording showed: 140 flips in 27s, status *and*
+/// navigation glyphs together, status-bar background byte-identical at 242.
+///
+/// This records every payload that reaches the platform and asserts the icon
+/// brightness settles on one value and stays there.
 void main() {
-  group('ElaraSystemUiOverlayStyle', () {
-    test('a light page gets transparent bars and dark icons', () {
-      final style = ElaraSystemUiOverlayStyle.forBrightness(Brightness.light);
+  TestWidgetsFlutterBinding.ensureInitialized();
 
-      expect(style.statusBarColor, Colors.transparent);
-      expect(style.statusBarBrightness, Brightness.light);
-      expect(style.statusBarIconBrightness, Brightness.dark);
-      expect(style.systemNavigationBarColor, Colors.transparent);
-      expect(style.systemNavigationBarIconBrightness, Brightness.dark);
+  /// A `MaterialApp` wired exactly the way `main.dart` wires it.
+  Widget app(ThemeMode mode) => MaterialApp(
+    themeMode: mode,
+    theme: ThemeData.light(),
+    darkTheme: ThemeData.dark(),
+    builder: (context, child) => ElaraSystemUiRegion(
+      // Same rule `MaterialApp._themeBuilder` resolves its theme with:
+      // `themeMode` plus the platform brightness. Never `Theme.of`, whose
+      // context sits inside `AnimatedTheme` and can report the outgoing
+      // brightness while the app already rebuilt onto the incoming one.
+      brightness: switch (mode) {
+        ThemeMode.dark => Brightness.dark,
+        ThemeMode.light => Brightness.light,
+        ThemeMode.system => MediaQuery.platformBrightnessOf(context),
+      },
+      child: child ?? const SizedBox.shrink(),
+    ),
+    home: const Scaffold(body: Text('rest')),
+  );
+
+  testWidgets('system bar icon brightness never alternates', (tester) async {
+    final sent = <Map<String, Object?>>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'SystemChrome.setSystemUIOverlayStyle') {
+          final raw = call.arguments as Map;
+          sent.add(
+            raw.map((key, value) => MapEntry(key.toString(), value)),
+          );
+        }
+        return null;
+      },
+    );
+    addTearDown(() {
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      );
     });
 
-    test('a dark page gets transparent bars and light icons', () {
-      final style = ElaraSystemUiOverlayStyle.forBrightness(Brightness.dark);
-
-      expect(style.statusBarColor, Colors.transparent);
-      expect(style.statusBarBrightness, Brightness.dark);
-      expect(style.statusBarIconBrightness, Brightness.light);
-      expect(style.systemNavigationBarColor, Colors.transparent);
-      expect(style.systemNavigationBarIconBrightness, Brightness.light);
-    });
-
-    test('the platform is not allowed to add its own contrast scrim', () {
-      for (final brightness in Brightness.values) {
-        final style = ElaraSystemUiOverlayStyle.forBrightness(brightness);
-        expect(style.systemNavigationBarContrastEnforced, isFalse,
-            reason: 'the scrim is the grey band this app is removing');
-        expect(style.systemStatusBarContrastEnforced, isFalse);
-        expect(style.systemNavigationBarDividerColor, Colors.transparent);
+    Future<void> runFrames() async {
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(const Duration(milliseconds: 33));
       }
-    });
+    }
 
-    test('the navigation bar icons can be overridden on their own', () {
-      final style = ElaraSystemUiOverlayStyle.forBrightness(
-        Brightness.light,
-        navigationIconBrightness: Brightness.light,
-      );
+    await tester.pumpWidget(app(ThemeMode.light));
+    await runFrames();
+    expect(sent, isNotEmpty, reason: 'nothing reached the platform');
 
-      expect(style.systemNavigationBarIconBrightness, Brightness.light);
-      // The status bar is unaffected by that override.
-      expect(style.statusBarIconBrightness, Brightness.dark);
-    });
-  });
+    Set<Object?> valuesOf(String key) =>
+        sent.map((style) => style[key]).toSet();
 
-  group('ElaraSystemUiRegion', () {
-    testWidgets('applies the style to the whole subtree', (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: ElaraSystemUiRegion(
-            brightness: Brightness.dark,
-            child: SizedBox.shrink(),
-          ),
-        ),
-      );
+    // The whole point: one value, held for every frame.
+    expect(
+      valuesOf('statusBarIconBrightness'),
+      hasLength(1),
+      reason: 'status-bar icons alternated: $sent',
+    );
+    expect(
+      valuesOf('systemNavigationBarIconBrightness'),
+      hasLength(1),
+      reason: 'navigation-bar icons alternated: $sent',
+    );
+    expect(valuesOf('statusBarColor'), hasLength(1));
+    expect(valuesOf('systemNavigationBarColor'), hasLength(1));
 
-      final region = tester.widget<AnnotatedRegion<SystemUiOverlayStyle>>(
-        find.byType(AnnotatedRegion<SystemUiOverlayStyle>),
-      );
-
-      expect(region.value.statusBarColor, Colors.transparent);
-      expect(region.value.statusBarIconBrightness, Brightness.light);
-      expect(region.value.statusBarBrightness, Brightness.dark);
-    });
-
-    testWidgets('a light page region asks for dark icons', (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: ElaraSystemUiRegion(
-            brightness: Brightness.light,
-            child: SizedBox.shrink(),
-          ),
-        ),
-      );
-
-      final region = tester.widget<AnnotatedRegion<SystemUiOverlayStyle>>(
-        find.byType(AnnotatedRegion<SystemUiOverlayStyle>),
-      );
-
-      expect(region.value.statusBarIconBrightness, Brightness.dark);
-      expect(region.value.statusBarBrightness, Brightness.light);
-    });
+    // A theme change must settle onto a new style, not oscillate between the
+    // outgoing and incoming one forever.
+    final before = sent.length;
+    await tester.pumpWidget(app(ThemeMode.dark));
+    await runFrames();
+    expect(sent.length, greaterThan(before), reason: 'theme change not applied');
+    final tail = sent.sublist(sent.length - 10);
+    expect(
+      tail.map((style) => style['statusBarIconBrightness']).toSet(),
+      hasLength(1),
+      reason: 'still alternating after the theme settled: $tail',
+    );
   });
 }

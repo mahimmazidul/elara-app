@@ -192,8 +192,22 @@ class _ElaraRootState extends State<_ElaraRoot> with WidgetsBindingObserver {
         theme: lightTheme,
         darkTheme: darkTheme,
 
+        // Resolve the system-bar brightness from the same inputs `MaterialApp`
+        // itself resolves its theme with — `themeMode` plus the platform
+        // brightness — and NOT from `Theme.of(context)`. This builder's context
+        // sits inside `AnimatedTheme`, so `Theme.of` reads the *interpolating*
+        // theme: during any theme rebuild it can report the outgoing brightness
+        // while `MaterialApp._themeBuilder` already reports the incoming one.
+        // The two then hand `SystemChrome.setSystemUIOverlayStyle` disagreeing
+        // values, the style is re-sent alternately, and the status-bar and
+        // navigation-bar icons strobe — light icons over a page that never
+        // changed colour.
         builder: (context, child) => ElaraSystemUiRegion(
-          brightness: Theme.of(context).brightness,
+          brightness: switch (themeMode) {
+            ThemeMode.dark => Brightness.dark,
+            ThemeMode.light => Brightness.light,
+            ThemeMode.system => MediaQuery.platformBrightnessOf(context),
+          },
           child: child ?? const SizedBox.shrink(),
         ),
         navigatorObservers: [_shellObserver],
