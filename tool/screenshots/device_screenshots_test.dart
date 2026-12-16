@@ -75,6 +75,38 @@ const Size _logicalSize = Size(1080 / _deviceDpr, 2400 / _deviceDpr);
 /// panel a screenshot from the device can be laid against pixel for pixel.
 const double _pixelRatio = _deviceDpr;
 
+/// Every window the app claims to support, in one list, so the renders and the
+/// assertions that judge them cannot drift apart.
+///
+/// Logical size, the DPR the PNG comes out at, and the two system insets a
+/// device of that shape reports. The reporter's own phone is not here: it is
+/// [_logicalSize] and has its own tests.
+///
+/// What the range is for:
+///
+///  * 320 to 428 wide. A gutter or a card that is a fixed fraction of the
+///    width is right at one end and wrong at the other, and 360 is where most
+///    Android phones actually sit - including the second phone this app is
+///    now tested on, a 720x1600 panel at DPR 2.
+///  * 568 to 1280 tall, because `isShort` (520) and the rail's minimum
+///    height (520) both live inside that range and are easy to fall off.
+///  * 768 and 1024 wide, where the bottom bar becomes a side rail and every
+///    bar rule stops applying.
+const List<(String, Size, double, double, double)> _windows = [
+  ('iphone-se', Size(320, 568), 2.0, 20.0, 0.0),
+  ('small-phone', Size(360, 640), 3.0, 24.0, 48.0),
+  ('android-mid', Size(360, 800), 2.0, 24.0, 48.0),
+  ('android-large', Size(412, 915), 2.625, 24.0, 48.0),
+  ('iphone-pro-max', Size(428, 926), 3.0, 47.0, 34.0),
+  ('tablet-portrait', Size(768, 1024), 2.0, 24.0, 20.0),
+  ('tablet', Size(800, 1280), 2.0, 24.0, 20.0),
+  ('tablet-landscape', Size(1024, 768), 2.0, 24.0, 20.0),
+  // The phone turned sideways, with the height a browser or a video app
+  // leaves it: 393 is the raw rotated screen, and at that height the floating
+  // bar and the centre button cover the card the capture exists to show.
+  ('landscape', Size(873, 470), 2.7515, 24.0, 16.0),
+];
+
 final GlobalKey _frameKey = GlobalKey();
 
 /// Locates the SDK's icon font, which a headless render must be given because
@@ -754,21 +786,13 @@ void main() {
     await capture(tester, 'date-sheet');
   });
 
-  /// The same page at four windows that are not this phone.
+  /// The same page at every window that is not this phone.
   ///
   /// Each is a plain Today, plus the two card rows, because the rows are where
   /// a fixed fraction of the screen used to break: 84% of a 360dp phone and 84%
   /// of an 800dp tablet are not the same design. The harness sets the insets
   /// each shape actually reports, so the reserved space is honest too.
-  for (final (label, logical, dpr, top, bottom) in const [
-    ('small-phone', Size(360, 640), 3.0, 24.0, 48.0),
-    ('iphone-se', Size(320, 568), 2.0, 20.0, 0.0),
-    ('tablet', Size(800, 1280), 2.0, 24.0, 20.0),
-    // The phone turned sideways, with the height a browser or a video app
-    // leaves it: 393 is the raw rotated screen, and at that height the floating
-    // bar and the centre button cover the card the capture exists to show.
-    ('landscape', Size(873, 470), 2.7515, 24.0, 16.0),
-  ]) {
+  for (final (label, logical, dpr, top, bottom) in _windows) {
     testWidgets('screenshots Today at $label', (tester) async {
       addTearDown(tester.view.reset);
       setViewport(
@@ -823,6 +847,138 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       await settle(tester);
       await captureAt(tester, 'rows-$label', logical, dpr);
+    });
+  }
+
+  /// The same windows, asserted rather than only photographed.
+  ///
+  /// A render that looks right at 393x873 says nothing about 320x568, and this
+  /// is the only place every size is held to the same rules: the page ends at
+  /// the bar instead of under it or a button's height above it, the fade starts
+  /// on the capsule's top edge, and the log button sits inside the bar without
+  /// crowding a label. Each rule has its own test at the reporter's size; this
+  /// is the one that stops "it works on my phone" from being the whole answer.
+  for (final (label, logical, dpr, top, bottom) in _windows) {
+    testWidgets('GEOMETRY: layout holds at $label', (tester) async {
+      addTearDown(tester.view.reset);
+      setViewport(
+        tester,
+        logical,
+        insets: EdgeInsets.only(top: top, bottom: bottom),
+      );
+
+      await tester.runAsync(seed);
+      final graph = await buildGraph(tester);
+      await pumpApp(tester, graph);
+
+      final barFinder = find.byType(ElaraNavBar);
+
+      // A window wide and tall enough for the rail has no bottom bar at all.
+      // What has to hold there is that the bar is really gone rather than laid
+      // out off-screen: every rect check below would pass on a bar nobody can
+      // see.
+      if (barFinder.evaluate().isEmpty) {
+        expect(
+          logical.width >= RootScaffold.railBreakpoint &&
+              logical.height >= RootScaffold.railMinHeight,
+          isTrue,
+          reason: 'no nav bar at $logical and no rail either: the window has '
+              'fallen between the two layouts',
+        );
+        // ignore: avoid_print
+        print(
+          'GEOMETRY $label $logical @${dpr}x insets=$top/$bottom '
+          'rail, no bottom bar',
+        );
+        return;
+      }
+
+      final scrims = find.byType(ElaraNavBarScrim);
+      expect(
+        scrims,
+        findsOneWidget,
+        reason: 'the fade above the bar is missing or duplicated at $logical',
+      );
+
+      await tester.drag(
+        find.byType(CustomScrollView).first,
+        const Offset(0, -4000),
+      );
+      await settle(tester);
+      await tester.pump(const Duration(seconds: 1));
+      await settle(tester);
+
+      final bar = tester.getRect(barFinder);
+      final scrim = tester.getRect(scrims);
+      expect(
+        scrim.top,
+        closeTo(bar.top - ElaraLayout.navFadeRamp, 1.5),
+        reason: 'the fade does not start on the capsule\'s top edge at '
+            '$logical: scrim=$scrim bar=$bar',
+      );
+
+      final last = find.textContaining('estimates from recorded history').first;
+      expect(last, findsOneWidget, reason: 'the closing line is not on the page');
+      final lastRect = tester.getRect(last);
+      final gap = bar.top - lastRect.bottom;
+      expect(
+        gap,
+        inInclusiveRange(-1, 56),
+        reason: gap < 0
+            ? 'the closing line sits ${(-gap).toStringAsFixed(0)}dp *under* the '
+                'nav bar at $logical - hidden behind the capsule: $lastRect '
+                '$bar'
+            : 'the page stops ${gap.toStringAsFixed(0)}dp above the nav bar at '
+                '$logical - a band of empty page: $lastRect $bar',
+      );
+
+      final button = tester.getRect(
+        find.descendant(of: barFinder, matching: find.byTooltip('Log')),
+      );
+      final clear = bar.top - button.top;
+      // On a short window the bar and the button both shrink (60 and 48), so
+      // the size is not a constant - but "no taller than the bar it sits in"
+      // and "inside the fade's opaque stretch" hold at every size.
+      expect(
+        button.height,
+        lessThanOrEqualTo(bar.height + 0.5),
+        reason: 'the log button is taller than the bar it sits in at '
+            '$logical: $button $bar',
+      );
+      expect(
+        clear,
+        greaterThan(0),
+        reason: 'the log button no longer rises out of the capsule at '
+            '$logical: $button $bar',
+      );
+      expect(
+        clear,
+        lessThanOrEqualTo(ElaraNavBar.addButtonRise + 0.5),
+        reason: 'the log button is above the fade\'s opaque stretch at '
+            '$logical, so page colour shows through behind its top edge: '
+            '$button $bar',
+      );
+
+      for (final slot in const ['Calendar', 'Insights']) {
+        final text = find.descendant(of: barFinder, matching: find.text(slot));
+        if (text.evaluate().isEmpty) continue;
+        final rect = tester.getRect(text);
+        final crowded = slot == 'Calendar'
+            ? rect.right > button.left + 0.5
+            : rect.left < button.right - 0.5;
+        expect(
+          crowded,
+          isFalse,
+          reason: 'the log button runs into the $slot label at $logical: '
+              '$button $rect',
+        );
+      }
+
+      // ignore: avoid_print
+      print(
+        'GEOMETRY $label $logical @${dpr}x insets=$top/$bottom bar=$bar '
+        'gap=${gap.toStringAsFixed(1)} scrim=${scrim.top} button=$button',
+      );
     });
   }
 
