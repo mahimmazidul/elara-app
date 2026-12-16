@@ -355,15 +355,26 @@ class ElaraNavBar extends StatefulWidget {
   static double heightFor(BuildContext context) =>
       ElaraLayout.of(context).isShort ? compactBarHeight : barHeight;
 
-  /// The log button's diameter. It is the same number as the bar's height on
-  /// purpose: the button rises `addButtonRise` above the capsule, and the fade
-  /// behind it only goes fully opaque for that same `addButtonRise`. A button
-  /// taller than the bar would stick its top edge out past the opaque stretch
-  /// and let the page show through the one place the bar is meant to be solid.
+  /// The log button's diameter.
   ///
-  /// 66 sat inside a 76 capsule with room to spare and read as a small dot in
-  /// the middle of the bar rather than the bar's one loud element.
-  static const double addButtonSize = barHeight;
+  /// It was `barHeight` - 76 - which put a button the full height of the
+  /// capsule in the middle of it: the bar's one loud element rather than a
+  /// button sitting in a bar. 56 is the smaller reading, and the `+` follows
+  /// it (`size * 0.46` in `_CentreAction`), so the glyph shrinks with the
+  /// circle instead of being left behind at the old weight.
+  ///
+  /// What the "same number as the bar" rule was really protecting still has to
+  /// hold, and it does not need the two numbers to be equal:
+  ///
+  ///  * the button must not be taller than the bar, and
+  ///  * its top edge must stay inside the fade's opaque stretch - the last
+  ///    `addButtonRise` dp above the capsule - or the page shows through
+  ///    behind it in the one place the bar is meant to be solid.
+  ///
+  /// The position below puts the button's centre `addButtonRise` above the
+  /// bar's centre, so at 56 its top lands 8dp clear of the capsule: risen out
+  /// of the bar, and still well inside the 18.
+  static const double addButtonSize = 56;
   static const double addButtonRise = 18;
 
   static const Key cardKey = Key('elara-nav-card');

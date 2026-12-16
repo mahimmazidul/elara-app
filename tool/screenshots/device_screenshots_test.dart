@@ -1607,12 +1607,22 @@ void main() {
       closeTo(ElaraNavBar.addButtonSize, 1.0),
       reason: 'the log button is not the size it was asked to be: $button',
     );
+    // The button's centre sits `addButtonRise` above the bar's centre, so a
+    // button smaller than the bar pokes out by less than the full rise - 8dp
+    // at 56 in a 76 bar. What has to hold is the bound, not the equality:
+    // above the fade's opaque stretch the page shows through behind the top
+    // edge, and flush with the capsule it stops reading as a button at all.
+    final clear = bar.top - button.top;
     expect(
-      bar.top - button.top,
-      closeTo(ElaraNavBar.addButtonRise, 1.0),
-      reason: 'the log button does not rise exactly the fade\'s opaque '
-          'stretch above the bar, so page colour can show behind its top '
-          'edge: $button $bar',
+      clear,
+      greaterThan(0),
+      reason: 'the log button no longer rises out of the capsule: $button $bar',
+    );
+    expect(
+      clear,
+      lessThanOrEqualTo(ElaraNavBar.addButtonRise + 0.5),
+      reason: 'the log button is above the fade\'s opaque stretch, so page '
+          'colour shows through behind its top edge: $button $bar',
     );
     expect(
       calendar.right,
