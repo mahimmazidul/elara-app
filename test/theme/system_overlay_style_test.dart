@@ -88,12 +88,20 @@ void main() {
     expect(valuesOf('systemNavigationBarColor'), hasLength(1));
 
     // A theme change must settle onto a new style, not oscillate between the
-    // outgoing and incoming one forever.
+    // outgoing and incoming one forever. Note how few messages this is: the
+    // platform is only told when the style actually changes. The flicker seen
+    // on device was 140 flips in 27s, so a regression would show up here as
+    // dozens of re-sends, not one.
     final before = sent.length;
     await tester.pumpWidget(app(ThemeMode.dark));
     await runFrames();
     expect(sent.length, greaterThan(before), reason: 'theme change not applied');
-    final tail = sent.sublist(sent.length - 10);
+    expect(
+      sent.length,
+      lessThanOrEqualTo(before + 2),
+      reason: 'the style was re-sent repeatedly: $sent',
+    );
+    final tail = sent.sublist(before);
     expect(
       tail.map((style) => style['statusBarIconBrightness']).toSet(),
       hasLength(1),
