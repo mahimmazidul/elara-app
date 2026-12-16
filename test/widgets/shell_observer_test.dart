@@ -82,7 +82,7 @@ void main() {
     final progress = await pumpShell(
       tester,
       (context) => Navigator.of(context).push(
-        PageRouteBuilder<void>(
+        MaterialPageRoute<void>(
           builder: (pageContext) =>
               const Scaffold(body: Text('pushed page')),
         ),
