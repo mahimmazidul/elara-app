@@ -1,5 +1,4 @@
 import 'package:elara_app/data/database_helper.dart';
-import 'package:elara_app/data/models/cycle_entry.dart';
 import 'package:elara_app/providers/cycle_provider.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
