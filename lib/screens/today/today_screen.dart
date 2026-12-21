@@ -524,7 +524,6 @@ class _TodayContentState extends State<_TodayContent> {
     String phaseKey,
     String phaseLabel,
   ) {
-    final window = result.window;
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
@@ -623,8 +622,8 @@ class _TodayContentState extends State<_TodayContent> {
                               ElaraOverline('Next period'),
                               const SizedBox(height: ElaraSpacing.sm),
                               Text(
-                                '${formatShortDate(window.start)} to '
-                                '${formatShortDate(window.end)}',
+                                '${formatShortDate(result.windowStart)} to '
+                                '${formatShortDate(result.windowEnd)}',
                                 style: type.displayNumber(
                                   tokens.textPrimary,
                                   size: 28,

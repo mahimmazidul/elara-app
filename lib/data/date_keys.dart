@@ -1,10 +1,10 @@
 library;
 
 String dateKey(DateTime date) {
-  final local = date.toLocal();
-  final month = local.month.toString().padLeft(2, '0');
-  final day = local.day.toString().padLeft(2, '0');
-  return '${local.year}-$month-$day';
+  final day = dateOnly(date);
+  final month = day.month.toString().padLeft(2, '0');
+  final dayOfMonth = day.day.toString().padLeft(2, '0');
+  return '${day.year}-$month-$dayOfMonth';
 }
 
 String timestampKey(DateTime instant) => instant.toIso8601String();
@@ -13,13 +13,49 @@ DateTime parseDateKey(String value) {
   return DateTime(parsed.year, parsed.month, parsed.day);
 }
 
+/// The calendar day a value stands for, as the local midnight that starts it.
+///
+/// An instant — a clock reading, `generatedAt`, `fetchedAt`, a UTC timestamp
+/// from a restored export — is a point in time; the day it belongs to is
+/// decided by the reader's zone, so it is converted first. (Engine calendar
+/// values are normalized to local midnights at the ElaraResult boundary and
+/// never need this rule; see `elara_result.dart`.)
 DateTime dateOnly(DateTime value) {
   final local = value.toLocal();
   return DateTime(local.year, local.month, local.day);
 }
 
+/// Calendar days from [start] to [end], counted on the calendar, not the
+/// clock.
+///
+/// The obvious `dateOnly(end).difference(dateOnly(start)).inDays` is wrong
+/// twice over. A calendar day that contains a daylight-saving transition is 23
+/// or 25 hours long, and `.inDays` floors elapsed hours: across a
+/// spring-forward, 8 March → 9 March measures 23 hours and returns **0**. The
+/// calendar has no 23-hour days — 8 March to 9 March is one day in every zone.
+/// So compare the two days as UTC ordinals, where every day is exactly 24
+/// hours and the difference is the true count. This was found on
+/// `America/New_York`; Asia/Dhaka has no DST and never saw it.
 int daysBetween(DateTime start, DateTime end) =>
-    dateOnly(end).difference(dateOnly(start)).inDays;
+    _utcOrdinal(dateOnly(end)).difference(_utcOrdinal(dateOnly(start))).inDays;
+
+/// The day [localMidnight] falls on, expressed as a UTC date whose day fields
+/// are that calendar day. Days are 24 hours apart in UTC, so ordinal
+/// differences are exact day counts.
+DateTime _utcOrdinal(DateTime localMidnight) =>
+    DateTime.utc(localMidnight.year, localMidnight.month, localMidnight.day);
+
+/// The calendar day [localInstant] falls on **in the reader's own zone**,
+/// carried in the representation `elara_core` uses for dates: UTC midnight of
+/// that day (see `calendarDate` in elara_core).
+///
+/// This is the only correct way to hand "which day is it?" to the engine. An
+/// instant (`now.millisecondsSinceEpoch`) is not a day: before the UTC offset
+/// hour — 02:00 in Asia/Dhaka is still 20:00 UTC *yesterday* — the instant's
+/// UTC fields name the wrong day, and the classifier then reads the
+/// classification date as preceding the period start and gives up.
+DateTime utcCalendarDay(DateTime localInstant) =>
+    DateTime.utc(localInstant.year, localInstant.month, localInstant.day);
 
 /// Whether two instants fall on the same local calendar day.
 bool isSameDay(DateTime a, DateTime b) => dateOnly(a) == dateOnly(b);

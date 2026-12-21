@@ -2,6 +2,7 @@ import 'package:elara_core/elara_core.dart' as core;
 import 'package:flutter/foundation.dart';
 
 import '../data/database_helper.dart';
+import '../data/date_keys.dart';
 import '../data/models/cycle_entry.dart';
 import '../data/models/cycle_mode.dart';
 import '../data/models/climate_snapshot.dart';
@@ -177,6 +178,10 @@ _PredictionSnapshot? _computePrediction(_PredictionPayload payload) {
             ))
         .toList(growable: false);
     if (history.isEmpty) return null;
+    // The payload carries calendar days in the engine's representation (UTC
+    // midnight of the day each value means), not instants. Reconstructing with
+    // `isUtc: true` hands the engine back exactly the day fields that were
+    // packed at the boundary, in every zone.
     final date =
         DateTime.fromMillisecondsSinceEpoch(payload.dateMillis, isUtc: true);
 
@@ -350,6 +355,17 @@ class PredictionService {
 
   Future<ElaraResult?> predict({DateTime? date}) async {
     final now = date ?? _clock();
+    // "Which day is it?", asked of the reader's own wall clock and answered in
+    // the engine's date representation (UTC midnight of that day). This is the
+    // only "today" the engine may see. An instant is not a day: at 02:00 in
+    // Asia/Dhaka `now.millisecondsSinceEpoch` still carries *yesterday's* UTC
+    // date, and the classifier — which reads the UTC fields, as `calendarDate`
+    // does — concluded the classification date preceded the period start and
+    // returned no phase at all until the offset hour. The same instant also
+    // drifts a day the other way in negative-offset zones after their evening
+    // offset hour. Both isolate and non-isolate paths now classify the same
+    // calendar day in every zone.
+    final today = utcCalendarDay(now);
 
     if (!await isPredicting()) return null;
     final List<CycleEntry> entries;
@@ -369,6 +385,10 @@ class PredictionService {
     // background isolate so a refresh never eats frame time. A custom fusion
     // (tests) can't cross the isolate boundary, so it runs the same core on
     // the main isolate.
+    // `CycleRecord` has already normalized each start to the engine's
+    // calendar representation, so the millis below are day values, and the
+    // isolate rebuilds them as such. [today] is the reader's local calendar
+    // day in the same representation.
     _HistoryRow toRow(core.CycleRecord record) => _HistoryRow(
           record.startDate.millisecondsSinceEpoch,
           record.periodDuration,
@@ -377,7 +397,7 @@ class PredictionService {
     if (_fusion == null) {
       final payload = _PredictionPayload(
         history: history.map(toRow).toList(growable: false),
-        dateMillis: now.millisecondsSinceEpoch,
+        dateMillis: today.millisecondsSinceEpoch,
         climate: _ClimateRow(
           conditions.heatIndex,
           conditions.pm25,
@@ -389,7 +409,7 @@ class PredictionService {
       );
       snapshot = await compute(_computePrediction, payload);
     } else {
-      snapshot = _computeSnapshot(history, now, conditions, _fusion);
+      snapshot = _computeSnapshot(history, today, conditions, _fusion);
     }
     if (snapshot == null) return null;
     return _fromSnapshot(snapshot, environment, now);

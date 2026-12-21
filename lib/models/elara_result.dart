@@ -23,10 +23,25 @@ class ElaraResult {
 
   final String? unavailableReason;
 
-  DateTime get nextPeriodDate => prediction.predictedDate;
+  /// The engine's dates are calendar values in UTC clothing: `elara_core`
+  /// normalizes every date it touches (`calendarDate`) to UTC midnight of the
+  /// day it means. Reading those with `.toLocal()` — as the shared date
+  /// helpers do for instants — slides them into the neighbouring day in every
+  /// zone that is not UTC, so the countdown could say "7 days" under a date
+  /// eight days out. Every date that leaves this class for the UI is
+  /// therefore rewritten as the local midnight of the same calendar day: same
+  /// fields, app vocabulary.
+  DateTime _appDay(DateTime engineDay) =>
+      DateTime(engineDay.year, engineDay.month, engineDay.day);
+
+  DateTime get nextPeriodDate => _appDay(prediction.predictedDate);
+
+  /// The estimate's window, as the two local days it runs between.
+  DateTime get windowStart => _appDay(prediction.window.start);
+  DateTime get windowEnd => _appDay(prediction.window.end);
 
   int get daysUntilNextPeriod =>
-      daysBetween(generatedAt, prediction.predictedDate);
+      daysBetween(generatedAt, nextPeriodDate);
 
   core.DateRange get window => prediction.window;
   int get cycleLength => prediction.cycleLength;
