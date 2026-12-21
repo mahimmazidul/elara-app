@@ -13,8 +13,8 @@ questions.
 | Used for | the README and the landing page | evidence that the compiled app matches the widget tree |
 
 Neither set is a mockup, a design comp, an HTML recreation, or an edited image.
-The widget-tree set is rebuilt by `screenshots.yml` on every change; the device
-set is rebuilt by `device-screenshots.yml` and committed from the emulator's own
+The widget-tree set is rebuilt by the `render` job of `screenshots.yml` on every
+change; the device set is rebuilt by its `device` jobs and committed from the emulator's own
 `screencap`, untouched.
 
 ## The widget-tree set
@@ -116,7 +116,8 @@ retouched.
 ## The device set
 
 `docs/device-screenshots/` is what the emulator's own `screencap` produced from
-the installed APK. It is committed by `.github/workflows/device-screenshots.yml`,
+the installed APK. It is committed by the `device` jobs of
+`.github/workflows/screenshots.yml`,
 which builds the debug APK, installs it on an Android 13 emulator, drives it
 through its screens and copies the captures out.
 
