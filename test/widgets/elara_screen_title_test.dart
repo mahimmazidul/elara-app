@@ -47,13 +47,34 @@ void main() {
     await tester.pumpAndSettle();
 
     final titles = tester.widgetList<Text>(find.text('Settings'));
-    final opaque = titles.where(
-      (t) => (t.style?.color?.a ?? 0) > 0.5,
-    );
+    final opaque = titles.where((t) => (t.style?.color?.a ?? 0) > 0.5);
     expect(
       opaque.length,
       greaterThanOrEqualTo(1),
       reason: 'the compact title must be readable once the page has scrolled',
     );
+  });
+
+  testWidgets('the compact title has an opaque background', (tester) async {
+    await pump(tester);
+    await tester.drag(find.byType(ElaraScreen), const Offset(0, -200));
+    await tester.pumpAndSettle();
+
+    final container = tester.widget<Container>(
+      find
+          .descendant(
+            of: find.byType(ElaraCompactBar),
+            matching: find.byType(Container),
+          )
+          .first,
+    );
+    final decoration = container.decoration! as BoxDecoration;
+    final gradient = decoration.gradient! as LinearGradient;
+    final stops = gradient.stops!;
+
+    expect(stops[1], greaterThan(0.5));
+    expect(gradient.colors[0].a, 1);
+    expect(gradient.colors[1].a, 1);
+    expect(gradient.colors[2].a, 0);
   });
 }
