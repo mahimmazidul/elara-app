@@ -381,9 +381,13 @@ class _PrivacyDataSectionState extends State<PrivacyDataSection> {
     if (confirmed != true || !mounted) return;
     setState(() => _working = true);
 
-    try {
-      await rescheduler.reschedule();
-    } catch (_) {}
+    // Cancel first, then delete. The old order rescheduled *from the history
+    // that was about to be deleted* and then left that fresh queue and the
+    // background alarm behind after revoke() cleared the database — the
+    // confirmation text promised "clears the reminder schedule" and the code
+    // did not. Nothing is rescheduled after withdrawal either: with the data
+    // gone there is nothing to schedule from.
+    await rescheduler.cancelEverything();
     final ok = await consent.revoke();
     if (!mounted) return;
     if (!ok) {

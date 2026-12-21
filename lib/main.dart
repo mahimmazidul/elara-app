@@ -154,7 +154,14 @@ class _ElaraRootState extends State<_ElaraRoot> with WidgetsBindingObserver {
 
   Future<void> _refreshSchedule() async {
     try {
-      await _notifications.requestPermission();
+      // No permission prompt here. This runs on first frame and on every
+      // resume, which used to ask Android for notification permission before
+      // the user had asked for a single reminder — while the consent gate was
+      // on screen, of all places. Permission is requested only from the
+      // notifications page, when the user turns reminders on: the one moment
+      // the ask is theirs to answer. `rescheduleAll` already checks both the
+      // in-app master switch and the OS state and tears everything down when
+      // either says no.
       await _notifications.rescheduleAll();
     } catch (error) {
       debugPrint('Elara: reminder refresh failed: $error');

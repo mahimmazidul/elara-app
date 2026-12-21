@@ -13,6 +13,43 @@ class NotificationsPage extends StatelessWidget {
     return MaterialPageRoute<void>(builder: (_) => const NotificationsPage());
   }
 
+  /// Turning the master switch on is the one moment permission is Elara's to
+  /// ask for: an explicit act by the user, explained first in the app's own
+  /// words, before Android's bare dialog. "Not now" backs out with the switch
+  /// still off — no half state where the app believes reminders are on and
+  /// nothing can ever fire. A denial is kept (the intent is recorded) and
+  /// explained: Android stops re-asking after the second refusal, and the way
+  /// back is system settings, which the message names.
+  static Future<void> _toggleMaster(
+    BuildContext context,
+    SettingsProvider settings,
+    bool value,
+  ) async {
+    final rescheduler = context.read<NotificationRescheduler>();
+    if (value) {
+      final proceed = await showDialog<bool>(
+        context: context,
+        builder: (_) => const _PermissionRationaleDialog(),
+      );
+      if (proceed != true || !context.mounted) return;
+      final granted = await rescheduler.requestPermission();
+      if (!context.mounted) return;
+      if (!granted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Android is still blocking Elara\u2019s reminders. You can '
+              'allow them in system settings whenever you like.',
+            ),
+          ),
+        );
+      }
+    }
+    await settings.setNotificationsEnabled(value);
+    if (!context.mounted) return;
+    await rescheduler.reschedule();
+  }
+
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsProvider>();
@@ -37,8 +74,7 @@ class NotificationsPage extends StatelessWidget {
                 label: 'Enable notifications',
                 subtitle: 'Master switch for all reminders.',
                 value: settings.notificationsEnabled,
-                onChanged: (value) =>
-                    apply(settings.setNotificationsEnabled, value),
+                onChanged: (value) => _toggleMaster(context, settings, value),
               ),
               _ToggleRow(
                 label: 'Daily briefing',
@@ -150,6 +186,46 @@ class _ToggleRow extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The app's own sentence before Android's. The OS dialog asks "Allow Elara
+/// to send you notifications?" with no reason attached; this says what they
+/// are for and where they stay, in the voice the rest of the app speaks in.
+class _PermissionRationaleDialog extends StatelessWidget {
+  const _PermissionRationaleDialog();
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.elara;
+    final type = context.type;
+    return AlertDialog(
+      backgroundColor: tokens.bgCard,
+      surfaceTintColor: tokens.transparent,
+      title: Text(
+        'Let Elara send reminders?',
+        style: type.title(tokens.textPrimary, size: 18),
+      ),
+      content: Text(
+        'Android asks before any app may show notifications. Elara uses '
+        'them only for the reminders you turn on here — one phone, no '
+        'accounts, nothing sent anywhere.',
+        style: type.body(tokens.textSecondaryStrong),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: const Text('Not now'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          child: Text(
+            'Continue',
+            style: type.subtitle(tokens.textPrimary, size: 14),
+          ),
+        ),
+      ],
     );
   }
 }

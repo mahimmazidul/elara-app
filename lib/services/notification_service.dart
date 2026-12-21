@@ -48,6 +48,18 @@ enum ElaraNotificationType {
 
 abstract class NotificationRescheduler {
   Future<void> reschedule();
+
+  /// The OS permission ask, which belongs to a deliberate user action —
+  /// turning reminders on — and to nothing else. Never call this from a
+  /// frame callback or a resume: the prompt used to appear while the consent
+  /// gate was on screen, before the user had asked for a single reminder.
+  Future<bool> requestPermission();
+
+  /// Tears the schedule down: every pending notification and the background
+  /// reschedule alarm. Consent withdrawal must leave nothing behind to fire.
+  /// "Reschedule" is not "clear" — a reschedule run over the history that is
+  /// about to be deleted only rebuilds the queue it was meant to empty.
+  Future<void> cancelEverything();
 }
 
 class NotificationService implements NotificationRescheduler {
@@ -127,6 +139,7 @@ class NotificationService implements NotificationRescheduler {
     }
   }
 
+  @override
   Future<bool> requestPermission() async {
     final android = _plugin
         .resolvePlatformSpecificImplementation<
@@ -178,6 +191,17 @@ class NotificationService implements NotificationRescheduler {
 
   @override
   Future<void> reschedule() => rescheduleAll();
+
+  @override
+  Future<void> cancelEverything() async {
+    try {
+      await init();
+      await cancelAll();
+      await cancelBackgroundReschedule();
+    } catch (error, stack) {
+      debugPrint('Elara: cancelEverything failed: $error\n$stack');
+    }
+  }
 
   Future<void> rescheduleAll() async {
     try {

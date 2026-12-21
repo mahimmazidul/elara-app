@@ -1,4 +1,5 @@
 import 'package:elara_app/data/database_helper.dart';
+import 'package:elara_app/data/models/cycle_entry.dart';
 import 'package:elara_app/providers/consent_provider.dart';
 import 'package:elara_app/providers/cycle_provider.dart';
 import 'package:elara_app/providers/settings_provider.dart';
@@ -17,7 +18,9 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 ///
 /// Exercises the prototype-language rendering over the real providers and
 /// schema: the consent group, the notification-privacy toggle, the backup
-/// actions, and the on-this-phone note.
+/// actions, and the on-this-phone note — and the withdrawal contract: what
+/// the confirmation text promises about the reminder schedule must be what
+/// the code does, in the order it says it.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -25,6 +28,7 @@ void main() {
   late ConsentProvider consent;
   late SettingsProvider settings;
   late CycleProvider cycles;
+  late _RecordingRescheduler rescheduler;
 
   setUpAll(() {
     sqfliteFfiInit();
@@ -35,9 +39,15 @@ void main() {
     db = DatabaseHelper.instance;
     db.overridePath = inMemoryDatabasePath;
     await db.close();
-    consent = ConsentProvider(database: db)..load();
-    settings = SettingsProvider(database: db)..load();
-    cycles = CycleProvider(database: db)..load();
+    consent = ConsentProvider(database: db);
+    settings = SettingsProvider(database: db);
+    cycles = CycleProvider(database: db);
+    // Awaited, not fire-and-forget: a load() racing a later insert decides
+    // "legacy acknowledgement due" from a row count it was not meant to see.
+    await consent.load();
+    await settings.load();
+    await cycles.load();
+    rescheduler = _RecordingRescheduler();
   });
 
   tearDown(() async {
@@ -53,10 +63,7 @@ void main() {
           ChangeNotifierProvider<SettingsProvider>.value(value: settings),
           ChangeNotifierProvider<CycleProvider>.value(value: cycles),
           Provider<BackupService>.value(value: BackupService(database: db)),
-          Provider<NotificationService>(create: (_) => NotificationService()),
-          Provider<NotificationRescheduler>(
-            create: (context) => context.read<NotificationService>(),
-          ),
+          Provider<NotificationRescheduler>.value(value: rescheduler),
         ],
         child: MaterialApp(
           theme: ElaraTheme.light(),
@@ -120,4 +127,82 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets('withdrawing consent clears the reminder schedule, and only '
+      'clears it — it never rebuilds it', (tester) async {
+    await tester.runAsync(
+      () => db.insertCycle(
+        CycleEntry(startDate: DateTime(2026, 11, 2), duration: 5),
+      ),
+    );
+    final seeded = await tester.runAsync(db.countCycles);
+    expect(seeded, 1, reason: 'the seed must be in the database before the flow');
+    await pump(tester);
+
+    await tester.tap(find.text('Delete everything'));
+    await tester.pumpAndSettle();
+    expect(find.text('Withdraw consent?'), findsOneWidget);
+    expect(
+      find.textContaining('clears the reminder schedule'),
+      findsOneWidget,
+      reason: 'the confirmation promises the schedule is cleared',
+    );
+
+    await tester.enterText(find.byType(TextField), 'withdraw');
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Withdraw'));
+    });
+    // The withdrawal is real sqflite work begun inside the tap handler, so
+    // its continuations live on the fake clock while the database answers on
+    // the real one. Each turn below does both halves of that handshake: let
+    // the real loop deliver the database's answer, then let the test clock
+    // drain the continuation that awaits it — cancel first, delete second,
+    // record the withdrawal third.
+    for (var i = 0;
+        i < 60 && consent.state != ConsentState.revoked;
+        i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+
+    expect(
+      rescheduler.calls,
+      ['cancelEverything'],
+      reason: 'the schedule is torn down — and no reschedule runs from the '
+          'history that was just deleted, which is what used to leave '
+          'notifications and the background alarm alive after withdrawal',
+    );
+    final remaining = await tester.runAsync(db.countCycles);
+    expect(remaining, 0, reason: 'the history the dialog promised is gone');
+    expect(
+      consent.state,
+      ConsentState.revoked,
+      reason: 'revoke() should have recorded the withdrawal; '
+          'busy: ${consent.isBusy}, lastError: ${consent.lastError}',
+    );
+  });
+}
+
+/// Records what the app asked of the reminder schedule, and in what order.
+/// The real NotificationService talks to Android; the contract under test is
+/// the call sequence around consent withdrawal.
+class _RecordingRescheduler implements NotificationRescheduler {
+  final List<String> calls = [];
+  bool permissionAnswer = true;
+
+  @override
+  Future<void> reschedule() async => calls.add('reschedule');
+
+  @override
+  Future<bool> requestPermission() async {
+    calls.add('requestPermission');
+    return permissionAnswer;
+  }
+
+  @override
+  Future<void> cancelEverything() async => calls.add('cancelEverything');
 }
