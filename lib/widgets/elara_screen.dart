@@ -41,6 +41,10 @@ const double _compactBarContentHeight =
 /// `content` tall by construction, and its gradient covers the title and
 /// padding before the fade below them.
 class ElaraCompactBar extends StatelessWidget {
+  /// The transparent ramp below the opaque title band. Renderers use this
+  /// measurement to frame content without leaving a cropped edge in the fade.
+  static const double fadeDepth = _compactBarFadeDepth;
+
   const ElaraCompactBar({
     super.key,
     required this.title,

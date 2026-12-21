@@ -494,10 +494,13 @@ void main() {
         ? 0.0
         : tester.getRect(topBar).bottom;
     // The sections are separated by 28dp. At the top framing, the preceding
-    // section ends at the bottom of the compact bar and the heading clears it
-    // by that same gap. The compact bar's fade has therefore done its job
-    // instead of leaving a cropped card beneath the title.
-    final target = atTop ? topClear + 28 : barTop / 3;
+    // section ends at the bottom of the opaque title band, before the fade.
+    // Its cropped edge is covered by the opaque fill, and the heading clears
+    // the band by the same gap.
+    final opaqueBottom = topBar.evaluate().isEmpty
+        ? 0.0
+        : topClear - ElaraCompactBar.fadeDepth;
+    final target = atTop ? opaqueBottom + 28 : barTop / 3;
 
     // A drag can finish with ballistic momentum, so measuring once and
     // capturing afterwards leaves the heading at a different offset. Jump the
