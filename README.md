@@ -167,7 +167,7 @@ and calibration are in [`docs/PREDICTION.md`](docs/PREDICTION.md).
 **What if I am on the pill, pregnant, or have just given birth?**
 
 Choose the corresponding cycle mode. Elara keeps the daily records and guidance
-in view while the forecast for that situation is held.
+in view while Elara holds the forecast for that situation.
 
 **Does Elara work for one person?**
 

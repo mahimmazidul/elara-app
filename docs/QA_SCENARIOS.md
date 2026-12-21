@@ -6,7 +6,7 @@ actually do to this app, what happens, and where each answer is pinned.
 "Automated" means a suite in this repository fails when the answer changes.
 "Device session" means a human pass on real hardware is queued.
 
-Last full pass: 2026-12-21.
+Last recorded pass: 2026-12-21; device-session items remain queued.
 
 ## 1. Dates and time (the highest-risk surface)
 
