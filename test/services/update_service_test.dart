@@ -424,6 +424,82 @@ void main() {
       expect(sent.last.headers['If-None-Match'], '"abc"');
     });
 
+    test('an outage serves the last known answer, marked stale', () async {
+      // The cache used to help only while the network was up: a check that
+      // could not reach GitHub threw away a perfectly good last-known
+      // release and reported "Check failed". The answer below is an earlier
+      // one, and it says so — but it is the best truth available.
+      var down = false;
+      final service = UpdateService(
+        cacheFor: Duration.zero,
+        httpClient: MockClient((_) async {
+          if (down) throw const SocketishError();
+          return http.Response(payload(), 200);
+        }),
+      );
+
+      final first = await service.check(installedVersion: '1.0.0');
+      expect((first as UpdateAvailable).isStale, isFalse);
+
+      down = true;
+      final second = await service.check(installedVersion: '1.0.0');
+      expect(second, isA<UpdateAvailable>());
+      final stale = second as UpdateAvailable;
+      expect(stale.isStale, isTrue);
+      expect(stale.release.version.toString(), '1.3.0');
+    });
+
+    test('rate limiting falls back to the last known answer, marked stale',
+        () async {
+      var limited = false;
+      final service = UpdateService(
+        cacheFor: Duration.zero,
+        httpClient: MockClient((_) async {
+          if (limited) return http.Response('{}', 403);
+          return http.Response(payload(), 200);
+        }),
+      );
+
+      await service.check(installedVersion: '1.0.0');
+      limited = true;
+      final second = await service.check(installedVersion: '1.0.0');
+      expect(second, isA<UpdateAvailable>());
+      expect((second as UpdateAvailable).isStale, isTrue);
+    });
+
+    test('an outage with nothing cached is still a plain failure', () async {
+      final service = UpdateService(
+        httpClient: MockClient((_) async => throw const SocketishError()),
+      );
+      final result = await service.check(installedVersion: '1.0.0');
+      expect(result, isA<UpdateFailed>());
+    });
+
+    test('the provider says when an answer came from an earlier check',
+        () async {
+      var down = false;
+      final provider = UpdateProvider(
+        service: UpdateService(
+          cacheFor: Duration.zero,
+          httpClient: MockClient((_) async {
+            if (down) throw const SocketishError();
+            return http.Response(payload(), 200);
+          }),
+        ),
+        installedVersion: '1.0.0',
+      );
+
+      await provider.check();
+      expect(provider.summary, 'Version 1.3.0 is out');
+      expect(provider.answeredFromStaleCache, isFalse);
+
+      down = true;
+      await provider.check();
+      expect(provider.summary, 'Version 1.3.0 is out, checked earlier');
+      expect(provider.answeredFromStaleCache, isTrue);
+      provider.dispose();
+    });
+
     test('a 304 reuses the cached release', () async {
       var calls = 0;
       final service = UpdateService(

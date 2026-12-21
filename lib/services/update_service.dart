@@ -151,14 +151,23 @@ sealed class UpdateResult {
 }
 
 class UpdateAvailable extends UpdateResult {
-  const UpdateAvailable(this.release, {required this.isNewerThanInstalled});
+  const UpdateAvailable(
+    this.release, {
+    required this.isNewerThanInstalled,
+    this.isStale = false,
+  });
   final ReleaseInfo release;
   final bool isNewerThanInstalled;
+
+  /// True when this answer came from the cache because the network could not
+  /// be asked — an earlier check's truth, not this one's.
+  final bool isStale;
 }
 
 class UpdateCurrent extends UpdateResult {
-  const UpdateCurrent(this.latestVersion);
+  const UpdateCurrent(this.latestVersion, {this.isStale = false});
   final SemanticVersion latestVersion;
+  final bool isStale;
 }
 
 class UpdateFailed extends UpdateResult {
@@ -248,8 +257,11 @@ class UpdateService {
         'with the latest release.',
       );
     }
+    // Hoisted out of the try so the failure handlers below can reach it: an
+    // outage with an earlier answer on disk gets that answer, not a failure.
+    _CachedRelease? cached;
     try {
-      final cached = await _loadCache();
+      cached = await _loadCache();
       final now = DateTime.now();
       // Fresh enough: answer from disk, make no request at all. This is the
       // case that keeps the app under the rate limit in normal use.
@@ -291,9 +303,11 @@ class UpdateService {
         );
       }
       if (response.statusCode == 403 || response.statusCode == 429) {
-        return const UpdateFailed(
-          'GitHub is rate-limiting update checks right now. Try again later.',
-        );
+        return _staleOr(cached, installed, () {
+          return const UpdateFailed(
+            'GitHub is rate-limiting update checks right now. Try again later.',
+          );
+        });
       }
       if (response.statusCode != 200) {
         return UpdateFailed(
@@ -311,26 +325,36 @@ class UpdateService {
       );
       return _interpret(response.body, installed);
     } on TimeoutException {
-      return const UpdateFailed(
-        'The update check timed out. Elara works the same offline.',
-        isOffline: true,
-      );
+      return _staleOr(cached, installed, () {
+        return const UpdateFailed(
+          'The update check timed out. Elara works the same offline.',
+          isOffline: true,
+        );
+      });
     } on FormatException {
       return const UpdateFailed('The update response could not be parsed.');
     } catch (error) {
-      return UpdateFailed(
-        'Could not reach GitHub: $error. Elara works the same offline.',
-        isOffline: true,
-      );
+      return _staleOr(cached, installed, () {
+        return UpdateFailed(
+          'Could not reach GitHub: $error. Elara works the same offline.',
+          isOffline: true,
+        );
+      });
     }
   }
 
   /// Parses a release payload and decides what it means for [installed].
   ///
   /// Split out of [check] because the same payload now reaches this point from
-  /// three places - a fresh cache, a 304, and a 200 - and all three must reach
-  /// the same verdict.
-  UpdateResult _interpret(String body, SemanticVersion installed) {
+  /// four places — a fresh cache, a 304, a 200, and a stale cache served when
+  /// the network cannot be asked — and all must reach the same verdict. The
+  /// last group arrives with [isStale] set: the verdict is honest, but it is
+  /// labelled as an earlier answer rather than a fresh check.
+  UpdateResult _interpret(
+    String body,
+    SemanticVersion installed, {
+    bool isStale = false,
+  }) {
     final Object? decoded;
     try {
       decoded = jsonDecode(body);
@@ -367,11 +391,29 @@ class UpdateService {
       assets: _parseAssets(decoded['assets']),
     );
 
-    if (isPreRelease) return UpdateCurrent(latest);
+    if (isPreRelease) return UpdateCurrent(latest, isStale: isStale);
     if (latest > installed) {
-      return UpdateAvailable(release, isNewerThanInstalled: true);
+      return UpdateAvailable(
+        release,
+        isNewerThanInstalled: true,
+        isStale: isStale,
+      );
     }
-    return UpdateCurrent(latest);
+    return UpdateCurrent(latest, isStale: isStale);
+  }
+
+  /// When the network will not answer but an earlier answer is on disk, that
+  /// answer is the best truth available — marked stale so nobody mistakes it
+  /// for a fresh check. It used to be thrown away: an outage turned a
+  /// perfectly good last-known release into "Check failed", and the cache
+  /// only ever helped while the network was up.
+  UpdateResult _staleOr(
+    _CachedRelease? cached,
+    SemanticVersion installed,
+    UpdateResult Function() ifEmpty,
+  ) {
+    if (cached == null) return ifEmpty();
+    return _interpret(cached.body, installed, isStale: true);
   }
 
   // --- Cache -------------------------------------------------------------

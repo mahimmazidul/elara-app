@@ -406,6 +406,14 @@ class _UpdateResultSheet extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(title, style: type.displayHeading(tokens.textPrimary)),
+            if (updates.answeredFromStaleCache) ...[
+              const SizedBox(height: ElaraSpacing.xs),
+              Text(
+                'GitHub could not be reached just now — this is the last '
+                'answer, from an earlier check.',
+                style: type.caption(tokens.textSecondaryStrong),
+              ),
+            ],
             const SizedBox(height: ElaraSpacing.xs),
             ..._body(context, tokens, type),
           ],

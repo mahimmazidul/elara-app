@@ -44,6 +44,19 @@ class BackupService {
   static const int _keyBits = 256;
   static const int _saltBytes = 16;
   static const int _nonceBytes = 12;
+  static const int _macBytes = 16; // The AES-GCM auth tag (128 bits).
+
+  /// The ceiling on a backup's self-declared PBKDF2 cost.
+  ///
+  /// Key derivation runs before the passphrase can be checked — that is the
+  /// whole point of a KDF — so the iteration count is the one field a
+  /// crafted file can use to pin the CPU with no knowledge of anything else.
+  /// The app writes 210,000 iterations; 1,000,000 leaves generous room for
+  /// future raises (or a restore from a slower device's export) while making
+  /// "keep the phone busy for a week" not a supported backup feature.
+  static const int maxPbkdf2Iterations = 1000000;
+  static const int _minSaltBytes = 16;
+  static const int _maxSaltBytes = 64;
 
   static const int minPassphraseLength = 10;
   AesGcm get _algorithm => AesGcm.with256bits();
@@ -206,16 +219,35 @@ class BackupService {
       throw BackupException('This backup has no key derivation settings.');
     }
     final iterations = kdf['iterations'];
-    if (iterations is! int || iterations < 10000) {
+    // Bounded at both ends. The lower bound rejects nonsense; the upper
+    // bound is the security fix: PBKDF2 runs *before* the passphrase can be
+    // checked, so without it a crafted file could demand an unbounded
+    // derivation workload and pin the CPU during restore, passphrase or no.
+    if (iterations is! int ||
+        iterations < 10000 ||
+        iterations > maxPbkdf2Iterations) {
       throw BackupException('This backup has implausible key settings.');
     }
     try {
+      final salt = base64Decode(kdf['salt']! as String);
+      final nonce = base64Decode(json['nonce']! as String);
+      final cipherText = base64Decode(json['ciphertext']! as String);
+      final mac = base64Decode(json['mac']! as String);
+      // Field shapes are checked here rather than left to fail deep inside
+      // AES-GCM with a confusing error: a wrong nonce or MAC length is a
+      // damaged or crafted file, not a passphrase problem.
+      if (salt.length < _minSaltBytes ||
+          salt.length > _maxSaltBytes ||
+          nonce.length != _nonceBytes ||
+          mac.length != _macBytes) {
+        throw const FormatException('unexpected field length');
+      }
       return _Envelope(
-        salt: base64Decode(kdf['salt']! as String),
+        salt: salt,
         iterations: iterations,
-        nonce: base64Decode(json['nonce']! as String),
-        cipherText: base64Decode(json['ciphertext']! as String),
-        mac: base64Decode(json['mac']! as String),
+        nonce: nonce,
+        cipherText: cipherText,
+        mac: mac,
       );
     } catch (_) {
       throw BackupException('This backup is damaged and cannot be read.');

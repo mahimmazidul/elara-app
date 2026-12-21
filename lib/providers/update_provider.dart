@@ -24,12 +24,18 @@ class UpdateProvider extends ChangeNotifier {
   ReleaseInfo? _release;
   String? _message;
   bool _isOffline = false;
+  bool _answeredFromStaleCache = false;
   DateTime? _lastCheckedAt;
   UpdateStatus get status => _status;
   ReleaseInfo? get release => _release;
   String? get message => _message;
 
   bool get isOffline => _isOffline;
+
+  /// Whether the last answer was served from an earlier check's cache because
+  /// the network could not be asked. The answer is still true as far as
+  /// anyone knows — it just is not freshly known, and the UI says so.
+  bool get answeredFromStaleCache => _answeredFromStaleCache;
   DateTime? get lastCheckedAt => _lastCheckedAt;
 
   String get displayVersion {
@@ -50,20 +56,27 @@ class UpdateProvider extends ChangeNotifier {
     _status = UpdateStatus.checking;
     _message = null;
     _isOffline = false;
+    _answeredFromStaleCache = false;
     notifyListeners();
     final result = await _service.check(installedVersion: installedVersion);
     _lastCheckedAt = _clock();
     switch (result) {
-      case UpdateAvailable(:final release, :final isNewerThanInstalled):
+      case UpdateAvailable(
+          :final release,
+          :final isNewerThanInstalled,
+          :final isStale,
+        ):
         _release = release;
         _status = isNewerThanInstalled
             ? UpdateStatus.available
             : UpdateStatus.current;
         _message = null;
-      case UpdateCurrent(:final latestVersion):
+        _answeredFromStaleCache = isStale;
+      case UpdateCurrent(:final latestVersion, :final isStale):
         _release = null;
         _status = UpdateStatus.current;
         _message = latestVersion.toString();
+        _answeredFromStaleCache = isStale;
       case UpdateFailed(:final reason, :final isOffline):
         _release = null;
         _status = UpdateStatus.failed;
@@ -82,12 +95,15 @@ class UpdateProvider extends ChangeNotifier {
       case UpdateStatus.checking:
         return 'Checking…';
       case UpdateStatus.current:
-        return 'Up to date';
+        return _answeredFromStaleCache
+            ? 'Up to date, checked earlier'
+            : 'Up to date';
       case UpdateStatus.available:
         final version = _release?.version.toString();
+        final tail = _answeredFromStaleCache ? ', checked earlier' : '';
         return version == null
-            ? 'A newer release is out'
-            : 'Version $version is out';
+            ? 'A newer release is out$tail'
+            : 'Version $version is out$tail';
       case UpdateStatus.failed:
         return _isOffline ? 'Could not check — offline' : 'Check failed';
     }

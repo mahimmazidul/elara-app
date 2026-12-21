@@ -236,6 +236,96 @@ void main() {
     );
   });
 
+  /// A syntactically valid envelope with knobbed field shapes — no real
+  /// encryption needed, because the parse is what these tests are about.
+  String craft({
+    int iterations = 210000,
+    int saltBytes = 16,
+    int nonceBytes = 12,
+    int macBytes = 16,
+    int cipherBytes = 32,
+  }) =>
+      jsonEncode({
+        'format': 'elara-backup',
+        'version': 1,
+        'kdf': {
+          'name': 'pbkdf2-hmac-sha256',
+          'iterations': iterations,
+          'salt': base64Encode(List.filled(saltBytes, 7)),
+        },
+        'nonce': base64Encode(List.filled(nonceBytes, 7)),
+        'ciphertext': base64Encode(List.filled(cipherBytes, 7)),
+        'mac': base64Encode(List.filled(macBytes, 7)),
+      });
+
+  test('an absurd key-derivation workload is refused before any derivation',
+      () async {
+    // PBKDF2 runs before the passphrase can be checked, so the iteration
+    // count is the one field a crafted file can use to pin the CPU. This
+    // envelope asks for a billion rounds; the refusal must come back in the
+    // time a parse takes, not the time a derivation takes.
+    final backup = service();
+    final watch = Stopwatch()..start();
+    await expectLater(
+      backup.preview(
+        contents: craft(iterations: 1000000000),
+        passphrase: 'a long passphrase',
+      ),
+      throwsA(
+        isA<BackupException>().having(
+          (e) => e.message,
+          'message',
+          contains('implausible'),
+        ),
+      ),
+    );
+    watch.stop();
+    expect(
+      watch.elapsedMilliseconds,
+      lessThan(1500),
+      reason: 'a billion rounds would take minutes; a parse takes a moment',
+    );
+  });
+
+  test('the documented workload itself is still accepted past the parser',
+      () async {
+    // Sanity for the ceiling: 210,000 (what Elara writes) must not trip the
+    // bound. It fails later — the ciphertext is garbage — but not with
+    // "implausible key settings".
+    final backup = service();
+    await expectLater(
+      backup.preview(
+        contents: craft(),
+        passphrase: 'a long passphrase',
+      ),
+      throwsA(
+        isA<BackupException>().having(
+          (e) => e.message,
+          'message',
+          isNot(contains('implausible')),
+        ),
+      ),
+    );
+  });
+
+  test('field shapes are checked before derivation, not inside AES-GCM',
+      () async {
+    final backup = service();
+    Future<void> refused(String contents, Matcher message) async {
+      await expectLater(
+        backup.preview(contents: contents, passphrase: 'a long passphrase'),
+        throwsA(isA<BackupException>().having((e) => e.message, 'message', message)),
+      );
+    }
+
+    await refused(craft(saltBytes: 8), contains('damaged'));
+    await refused(craft(saltBytes: 128), contains('damaged'));
+    await refused(craft(nonceBytes: 16), contains('damaged'));
+    await refused(craft(macBytes: 32), contains('damaged'));
+    // And the shapes Elara actually writes sail past this gate.
+    await refused(craft(), isNot(contains('damaged')));
+  });
+
   test('duplicate dates in a backup are refused', () async {
     final backup = service();
     final hostile = await backup.encryptPayload(
