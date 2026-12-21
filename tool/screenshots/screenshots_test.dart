@@ -505,9 +505,13 @@ void main() {
     for (var attempt = 0; attempt < 3; attempt++) {
       final delta = tester.getRect(finder).top - target;
       if (delta.abs() <= 1) break;
-      final scrollable = tester.state<ScrollableState>(
-        find.byType(Scrollable).first,
-      );
+      final scrollable = tester
+          .stateList<ScrollableState>(
+            find.ancestor(of: finder, matching: find.byType(Scrollable)),
+          )
+          .firstWhere(
+            (state) => state.widget.axisDirection == AxisDirection.down,
+          );
       final position = scrollable.position;
       final next = (position.pixels + delta)
           .clamp(position.minScrollExtent, position.maxScrollExtent)
