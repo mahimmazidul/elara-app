@@ -409,7 +409,7 @@ class _UpdateResultSheet extends StatelessWidget {
             if (updates.answeredFromStaleCache) ...[
               const SizedBox(height: ElaraSpacing.xs),
               Text(
-                'GitHub could not be reached just now — this is the last '
+                'GitHub could not be reached just now. This is the last '
                 'answer, from an earlier check.',
                 style: type.caption(tokens.textSecondaryStrong),
               ),

@@ -91,7 +91,7 @@ keeps the voice even in system dialogs.
 
 **Did this pass:** the permission rationale dialog was written in this
 voice ("one phone, no accounts, nothing sent anywhere") and the stale-update
-note refuses drama ("GitHub could not be reached just now — this is the
+note refuses drama ("GitHub could not be reached just now. This is the
 last answer, from an earlier check").
 
 ---

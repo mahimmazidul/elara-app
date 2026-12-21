@@ -209,7 +209,7 @@ class _PermissionRationaleDialog extends StatelessWidget {
       ),
       content: Text(
         'Android asks before any app may show notifications. Elara uses '
-        'them only for the reminders you turn on here — one phone, no '
+        'them only for the reminders you turn on here. One phone, no '
         'accounts, nothing sent anywhere.',
         style: type.body(tokens.textSecondaryStrong),
       ),
