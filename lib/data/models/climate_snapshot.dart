@@ -179,6 +179,12 @@ class ClimateSnapshot {
       pm25: readDouble('pm25'),
       aqiCategory: (map['aqi_category'] as String?) ?? 'Unknown',
       fetchedAt: DateTime.parse(map['fetched_at']! as String),
+      // Provenance is persisted with the numbers. It used to be dropped by
+      // this round trip, so a partially estimated snapshot reloaded from the
+      // cache claimed to be live measurements for up to three hours —
+      // seasonal PM2.5 presented as if an instrument had read it.
+      isFallback: (map['is_fallback'] as int? ?? 0) != 0,
+      seasonNote: map['season_note'] as String?,
     );
   }
   Map<String, Object?> toMap({bool includeId = false}) => {
@@ -191,6 +197,8 @@ class ClimateSnapshot {
     'pm25': pm25,
     'aqi_category': aqiCategory,
     'fetched_at': timestampKey(fetchedAt),
+    'is_fallback': isFallback ? 1 : 0,
+    'season_note': seasonNote,
   };
   @override
   String toString() =>

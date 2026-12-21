@@ -13,7 +13,7 @@ class DatabaseHelper {
   DatabaseHelper._();
   static final DatabaseHelper instance = DatabaseHelper._();
 
-  static const int schemaVersion = 4;
+  static const int schemaVersion = 5;
   static const String databaseFileName = 'elara.db';
   static const String cyclesTable = 'cycles';
   static const String climateCacheTable = 'climate_cache';
@@ -83,7 +83,10 @@ class DatabaseHelper {
         'value': entry.value,
       }, conflictAlgorithm: ConflictAlgorithm.ignore);
     }
-    batch2.commit(noResult: true);
+    // Awaited. Fire-and-forget meant the open callback could return before
+    // the default rows existed, and a failed write was never observed — the
+    // caller's first read of a default then raced the insert.
+    await batch2.commit(noResult: true);
   }
 
   static const List<Future<void> Function(Database db)?> _migrations = [
@@ -91,6 +94,7 @@ class DatabaseHelper {
     _migrateToV2,
     _migrateToV3,
     _migrateToV4,
+    _migrateToV5,
   ];
 
   static Future<void> _migrateToV2(Database db) async {
@@ -121,6 +125,21 @@ class DatabaseHelper {
     _remindersTableStatement,
     'CREATE INDEX idx_reminders_date ON $remindersTable (date)',
   ];
+
+  static Future<void> _migrateToV5(Database db) async {
+    // Climate provenance: the cache forgot how its numbers were produced on
+    // the way through toMap/fromMap, so a partially estimated snapshot came
+    // back from disk claiming to be live for up to three hours. Rows written
+    // before this migration were presented as live at the time; the default
+    // keeps that reading rather than mislabelling old data as estimated.
+    await db.execute(
+      'ALTER TABLE $climateCacheTable '
+      'ADD COLUMN is_fallback INTEGER NOT NULL DEFAULT 0',
+    );
+    await db.execute(
+      'ALTER TABLE $climateCacheTable ADD COLUMN season_note TEXT',
+    );
+  }
   static const List<String> _v3Statements = [
     _preferencesTableStatement,
     _symptomsTableStatement,
@@ -167,7 +186,9 @@ class DatabaseHelper {
       sunshine_hours REAL,
       pm25 REAL,
       aqi_category TEXT,
-      fetched_at TEXT NOT NULL
+      fetched_at TEXT NOT NULL,
+      is_fallback INTEGER NOT NULL DEFAULT 0,
+      season_note TEXT
     )
     ''',
     '''

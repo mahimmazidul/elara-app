@@ -169,6 +169,34 @@ void main() {
   });
 
   group('cache', () {
+    test('a partially estimated snapshot keeps its marker when reloaded',
+        () async {
+      // Weather answers, air quality does not: half live numbers, half
+      // seasonal estimates. The cache used to drop the marker on the way to
+      // disk, so the reload presented seasonal PM2.5 as a measurement for up
+      // to three hours.
+      final client = mockNetwork(aqStatus: 500);
+      final service = serviceWith(client);
+
+      final first = await service.getTodayClimate(date: fixedNow);
+      expect(first.isFallback, isTrue);
+      expect(first.seasonNote, isNotNull);
+
+      final cached = await db.getClimateFor(fixedNow);
+      expect(cached, isNotNull);
+      expect(
+        cached!.isFallback,
+        isTrue,
+        reason: 'the reloaded row must still say these are estimates',
+      );
+      expect(cached.seasonNote, first.seasonNote);
+
+      // And the cache read returns the same honest marker.
+      final fromCache = await service.getTodayClimate(date: fixedNow);
+      expect(fromCache.isFallback, isTrue);
+      expect(fromCache.seasonNote, first.seasonNote);
+    });
+
     test('a second call inside three hours does not hit the network', () async {
       final calls = <Uri>[];
       final service = serviceWith(mockNetwork(calls: calls));

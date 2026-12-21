@@ -74,6 +74,8 @@ void main() {
         'pm25',
         'aqi_category',
         'fetched_at',
+        'is_fallback',
+        'season_note',
       ]);
     });
 
@@ -236,6 +238,30 @@ void main() {
       expect(fetched.pm25, 62);
       expect(fetched.aqiCategory, 'Unhealthy');
       expect(fetched.fetchedAt, DateTime(2026, 6, 1, 9));
+      expect(fetched.isFallback, isFalse);
+      expect(fetched.seasonNote, isNull);
+    });
+
+    test('provenance survives the round trip', () async {
+      // A partially estimated snapshot must still say so after a reload —
+      // the cache used to drop the marker and the seasonal numbers came
+      // back dressed as live measurements.
+      final estimated = ClimateSnapshot(
+        date: DateTime(2026, 6, 1),
+        temperature: 29,
+        humidity: 90,
+        heatIndex: 34,
+        sunshineHours: 3.5,
+        pm25: 35,
+        aqiCategory: 'Moderate',
+        fetchedAt: DateTime(2026, 6, 1, 9),
+        isFallback: true,
+        seasonNote: 'Monsoon',
+      );
+      await db.upsertClimate(estimated);
+      final fetched = await db.getClimateFor(DateTime(2026, 6, 1));
+      expect(fetched!.isFallback, isTrue);
+      expect(fetched.seasonNote, 'Monsoon');
     });
 
     test('upsert replaces the row for the same date', () async {
@@ -373,10 +399,83 @@ void main() {
       expect(await database.getVersion(), DatabaseHelper.schemaVersion);
 
       // Simulate a database written by a newer version of the app.
-      await database.setVersion(5);
+      await database.setVersion(DatabaseHelper.schemaVersion + 1);
       await db.close();
 
       await expectLater(db.database, throwsA(isA<StateError>()));
+      await dir.delete(recursive: true);
+    });
+
+    test('v4 climate rows migrate and stay readable', () async {
+      // A database written by the last build before provenance was stored:
+      // no is_fallback or season_note columns at all. Opening it must add
+      // them, keep the cached row readable, and default the marker the way
+      // the old code presented it (as live data) rather than mislabelling
+      // history as estimates.
+      final dir = await Directory.systemTemp.createTemp('elara_db_v4');
+      final filePath = p.join(dir.path, 'elara.db');
+      final legacy = await databaseFactory.openDatabase(
+        filePath,
+        options: OpenDatabaseOptions(
+          version: 4,
+          onCreate: (database, version) async {
+            await database.execute('''
+              CREATE TABLE climate_cache (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                date TEXT UNIQUE NOT NULL,
+                temperature REAL,
+                humidity REAL,
+                heat_index REAL,
+                sunshine_hours REAL,
+                pm25 REAL,
+                aqi_category TEXT,
+                fetched_at TEXT NOT NULL
+              )
+            ''');
+          },
+        ),
+      );
+      await legacy.insert('climate_cache', {
+        'date': '2026-06-01',
+        'temperature': 31.5,
+        'humidity': 74.0,
+        'heat_index': 38.2,
+        'sunshine_hours': 6.5,
+        'pm25': 62.0,
+        'aqi_category': 'Unhealthy',
+        'fetched_at': '2026-06-01 09:00:00.000',
+      });
+      await legacy.close();
+
+      db.overridePath = filePath;
+      await db.close();
+      final migrated = await db.getClimateFor(DateTime(2026, 6, 1));
+      expect(migrated, isNotNull);
+      expect(migrated!.temperature, 31.5);
+      expect(migrated.isFallback, isFalse);
+      expect(migrated.seasonNote, isNull);
+
+      // And new provenance writes work on the migrated database.
+      await db.upsertClimate(
+        ClimateSnapshot(
+          date: DateTime(2026, 6, 2),
+          temperature: 29,
+          humidity: 90,
+          heatIndex: 34,
+          sunshineHours: 3.5,
+          pm25: 35,
+          aqiCategory: 'Moderate',
+          fetchedAt: DateTime(2026, 6, 2, 9),
+          isFallback: true,
+          seasonNote: 'Monsoon',
+        ),
+      );
+      final fresh = await db.getClimateFor(DateTime(2026, 6, 2));
+      expect(fresh!.isFallback, isTrue);
+      expect(fresh.seasonNote, 'Monsoon');
+
+      await db.close();
+      db.overridePath = inMemoryDatabasePath;
       await dir.delete(recursive: true);
     });
 
@@ -432,11 +531,13 @@ void main() {
       expect(read, isNotNull);
       expect(read!.temperature, 30);
       expect(dateKey(read.date), '2026-06-15');
-      // isFallback and seasonNote are derived at fetch time and are deliberately
-      // not columns: a row in this table is a live reading by definition, since
-      // the service never caches an estimate.
+      // isFallback and seasonNote are provenance, and they are persisted.
+      // The service does cache estimates — a partially estimated snapshot is
+      // written to this table — so the row must keep saying which it was.
+      // (The old schema dropped both fields, and this test used to pin that
+      // loss as if it were the design.)
       expect(read.isFallback, isFalse);
-      expect(read.seasonNote, isNull);
+      expect(read.seasonNote, 'Monsoon');
 
       // The same date is an update, not a second row: the table is keyed by day.
       await db.upsertClimate(snapshot(34));
