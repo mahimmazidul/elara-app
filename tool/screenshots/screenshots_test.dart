@@ -29,6 +29,7 @@ import 'package:elara_app/providers/reminders_provider.dart';
 import 'package:elara_app/providers/update_provider.dart';
 import 'package:elara_app/providers/symptoms_provider.dart';
 import 'package:elara_app/screens/root_scaffold.dart';
+import 'package:elara_app/widgets/elara_screen.dart';
 import 'package:elara_app/utils/phase_timeline.dart';
 import 'package:elara_app/services/backup_service.dart';
 import 'package:elara_app/services/climate_service.dart';
@@ -479,7 +480,11 @@ void main() {
   /// wrong: a hardcoded drag is only correct for the card height it was tuned
   /// at, and the committed screenshot stopped being a picture of the guidance
   /// section the moment a card got shorter.
-  Future<void> frameSection(WidgetTester tester, String label) async {
+  Future<void> frameSection(
+    WidgetTester tester,
+    String label, {
+    bool atTop = false,
+  }) async {
     final finder = find.text(label);
     if (finder.evaluate().isEmpty) return;
     await tester.ensureVisible(finder);
@@ -489,7 +494,21 @@ void main() {
     final barTop = tester.getRect(bar).top;
     // A third of the clear height: the heading lands high enough that a whole
     // card fits under it and above the bar.
-    final target = barTop / 3;
+    //
+    // `atTop` frames the section as the subject of the shot instead: the
+    // heading sits just under the compact top bar, so everything above it is
+    // page colour and the hero is fully out of frame. The third-down framing
+    // kept a half-cut hero under the transparent bar title, and the committed
+    // guidance shot read as a broken card rather than as the guidance
+    // section. A phone box on the landing page shows one screen per feature;
+    // that frame was the one that did not match its neighbours.
+    double target = barTop / 3;
+    if (atTop) {
+      final topBar = find.byType(ElaraCompactBar);
+      final topClear =
+          topBar.evaluate().isEmpty ? 0.0 : tester.getRect(topBar).bottom;
+      target = topClear + 12;
+    }
     final delta = tester.getRect(finder).top - target;
     if (delta.abs() > 2) {
       await tester.dragFrom(
@@ -755,7 +774,7 @@ void main() {
     // offset is now measured: scroll until "Ways to help" sits a third of the
     // way down the clear area above the bar, which is a framing decision, not a
     // number that goes stale the next time a card's height changes.
-    await frameSection(tester, 'Ways to help');
+    await frameSection(tester, 'Ways to help', atTop: true);
     await capture(tester, 'today-action');
   });
 
@@ -767,7 +786,7 @@ void main() {
     final graph = await buildGraph(tester);
     await pumpApp(tester, graph, dark: true);
 
-    await frameSection(tester, 'Ways to help');
+    await frameSection(tester, 'Ways to help', atTop: true);
     await capture(tester, 'today-action-dark');
   });
 

@@ -1,22 +1,44 @@
 name: Screenshots
 
-# Screenshots are generated here, not on a developer machine. Any push that can
-# change what the app looks like regenerates them and commits the result, so the
-# README and the landing page are never showing yesterday's UI.
+# One pathway for every picture of this app.
 #
-# The paths filter deliberately excludes docs/screenshots: the commit this
-# workflow makes touches only those files, so it cannot retrigger itself.
+# This file replaces four workflows that each spun up their own checkout,
+# toolchain and render to photograph the same app: screenshots.yml (widget
+# renders for the README and the site), screenshots-device.yml (renders at
+# the reporter's phone size and ten other windows), device-screenshots.yml
+# (the installed APK on an emulator) and screenshot-drift.yml (a check that
+# the pictures the copy names exist). On any push that touched lib/, two of
+# those ran in parallel and rendered the app twice.
+#
+# Now the work happens once, in one run:
+#
+#   render   the widget-tree renders: docs/screenshots/ for the README and
+#            the landing page, plus the phone-size and multi-window set with
+#            its geometry and pixel-size assertions. One checkout, one
+#            toolchain, both harnesses. It then rebuilds the contact sheet,
+#            regenerates the README's Screens gallery (the manifest in
+#            tool/screenshots/readme_screens.py holds the captions), and
+#            commits what changed -- pictures and page together, so the
+#            README can never show yesterday's UI.
+#   device   the compiled app on an emulator: build the APK, install it,
+#            drive it, commit what screencap produced. Evidence about the
+#            real system bars and platform insets. Two jobs inside itself,
+#            because the emulator cannot follow the APK build in one job
+#            (adb and libX11 break; the split is known to work).
+#   verify   the contract the other two are held to: every screenshot the
+#            README or the landing page names exists. Cheap, and it runs on
+#            pull requests too, where the committing jobs must not.
+#
+# The render and device jobs gate themselves on the paths that can change
+# their output, checked in the `changes` job, so a copy edit does not spend
+# twenty minutes re-photographing the app and a manifest tweak does not boot
+# an emulator.
+
 on:
   push:
     branches:
       - main
-    paths:
-      - 'lib/**'
-      - 'assets/**'
-      - 'tool/screenshots/**'
-      - 'android/app/src/main/res/**'
-      - 'pubspec.yaml'
-      - '.github/workflows/screenshots.yml'
+  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -26,18 +48,77 @@ concurrency:
   group: screenshots
   cancel-in-progress: true
 
-# One toolchain, declared once, here and in ci.yml. These images are pictures of the app the
-# tests ran against, so they are rendered on the toolchain the tests use.
-# Floating on stable meant the README could show a build no test job had run.
 env:
   FLUTTER_VERSION: 3.47.9
-
+  JAVA_VERSION: '21'
 
 jobs:
-  regenerate:
-    name: Regenerate and commit
+  # ---------------------------------------------------------------------------
+  # What did this push actually touch? One git diff answers for every job
+  # below, instead of each workflow re-deriving it from its own paths filter.
+  # ---------------------------------------------------------------------------
+  changes:
+    name: What changed
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 5
+    outputs:
+      render: ${{ steps.diff.outputs.render }}
+      device: ${{ steps.diff.outputs.device }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Diff the push
+        id: diff
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" != "push" ]; then
+            # Pull requests: verify only, so nothing here needs rendering.
+            echo "render=false" >> "$GITHUB_OUTPUT"
+            echo "device=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          before="${{ github.event.before }}"
+          if [ "$before" = "0000000000000000000000000000000000000000" ] \
+              || ! git cat-file -e "$before" 2>/dev/null; then
+            # A first push or a rewritten past: treat everything as changed.
+            echo "render=true" >> "$GITHUB_OUTPUT"
+            echo "device=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git diff --name-only "$before" "${{ github.sha }}" > changed.txt
+          cat changed.txt
+
+          render=false
+          device=false
+          while IFS= read -r f; do
+            case "$f" in
+              lib/*|assets/*|tool/screenshots/*|android/app/src/main/res/*|pubspec.yaml|pubspec.lock)
+                render=true ;;
+            esac
+            case "$f" in
+              lib/theme/*|assets/*|android/*|pubspec.yaml|pubspec.lock|tool/android_ui/*|third_party/*)
+                device=true ;;
+            esac
+          done < changed.txt
+          echo "render=$render" >> "$GITHUB_OUTPUT"
+          echo "device=$device" >> "$GITHUB_OUTPUT"
+
+  # ---------------------------------------------------------------------------
+  # The widget-tree renders: published pictures and multi-window evidence in
+  # one harness run, then the README refreshed from the manifest and one
+  # commit for the lot.
+  # ---------------------------------------------------------------------------
+  render:
+    name: Render once, publish once
+    needs: changes
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && needs.changes.outputs.render == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     steps:
       - name: Check out
@@ -53,40 +134,126 @@ jobs:
         run: flutter pub get
 
       - name: Render the screens
-        # The renderer writes PNGs into docs/screenshots/. It needs no emulator:
-        # the widget tree is laid out and rasterised headlessly.
+        # The renderer writes PNGs into docs/screenshots/. It needs no
+        # emulator: the widget tree is laid out and rasterised headlessly.
         run: flutter test tool/screenshots/screenshots_test.dart --timeout 120s
 
-      # The contact sheet is a committed artefact that nothing regenerated. It
-      # still showed version 1.2.0+6 and the pre-redesign Today page, so the
-      # repo's own overview of its screens was months out of date. Rebuilt from
-      # whatever the renderer just produced.
+      - name: Render the phone and window sizes
+        # The same widget tree at the reporter's 1080x2400 and nine other
+        # windows, written into docs/screenshots-device/ (not committed;
+        # the artifact below is the way out).
+        #
+        # One retry, not `continue-on-error`: a finder that no longer
+        # matches should stay red, and a test that throws after twelve
+        # minutes of captures often clears on a second pass. The retry
+        # distinguishes the two without pretending a real failure is green.
+        run: |
+          flutter test tool/screenshots/device_screenshots_test.dart --timeout 120s \
+            || flutter test tool/screenshots/device_screenshots_test.dart --timeout 120s
+
+      - name: Measure the page instead of photographing it
+        # Rects, not opinions: the assertions print the real numbers (card
+        # rect, bar top, gap) and fail when the numbers are wrong.
+        run: |
+          flutter test tool/screenshots/device_screenshots_test.dart \
+            --reporter expanded --plain-name 'GEOMETRY:'
+
+      - name: Check every render is the size it claims
+        # A render that is not the size it was asked for proves nothing
+        # about that device. Fail loudly.
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import sys, struct, pathlib, math
+
+          # name -> the exact pixel size the PNG must be.
+          phone = (1080, 2400)
+          # name -> (logical width, logical height, dpr): the same table the
+          # harness renders from (`_windows` in device_screenshots_test.dart),
+          # kept here so a new window has to declare its own size rather than
+          # slip through as "unknown". The PNG comes out at each side times
+          # the dpr rounded *up*.
+          windows = {
+              'small-phone': (360, 640, 3.0),
+              'iphone-se': (320, 568, 2.0),
+              'android-mid': (360, 800, 2.0),
+              'android-large': (412, 915, 2.625),
+              'iphone-pro-max': (428, 926, 3.0),
+              'tablet-portrait': (768, 1024, 2.0),
+              'tablet': (800, 1280, 2.0),
+              'tablet-landscape': (1024, 768, 2.0),
+              'landscape': (873, 470, 2.7515),
+          }
+          root = pathlib.Path('docs/screenshots-device')
+          pngs = sorted(root.glob('*.png'))
+          if not pngs:
+              sys.exit('no phone PNGs were rendered')
+
+          bad = []
+          for p in pngs:
+              with p.open('rb') as fh:
+                  head = fh.read(33)
+              w, h = struct.unpack('>II', head[16:24])
+              if (w, h) != phone:
+                  bad.append(f'{p.name}: {w}x{h}')
+          print(f'{len(pngs)} phone renders, all 1080x2400' if not bad else '')
+
+          sized = sorted((root / 'sizes').glob('*.png'))
+          for p in sized:
+              with p.open('rb') as fh:
+                  head = fh.read(33)
+              w, h = struct.unpack('>II', head[16:24])
+              label = p.stem.split('-', 1)[-1]
+              want = windows.get(label)
+              if want is None:
+                  bad.append(f'{p.name}: unknown size class')
+              else:
+                  exp = (
+                      math.ceil(want[0] * want[2]),
+                      math.ceil(want[1] * want[2]),
+                  )
+                  if (w, h) != exp:
+                      bad.append(
+                          f'{p.name}: {w}x{h}, expected {exp[0]}x{exp[1]}'
+                      )
+          print(f'{len(sized)} other-window renders')
+
+          if bad:
+              sys.exit('wrong size:\n  ' + '\n  '.join(bad))
+          PY
+
       - name: Rebuild the contact sheet
         run: |
           python3 -m pip install --quiet --disable-pip-version-check pillow
           python3 tool/screenshots/contact_sheet.py
 
+      - name: Refresh the README's Screens gallery
+        # The gallery between the markers is generated from the manifest in
+        # readme_screens.py. This is the step that "updates the README too":
+        # pictures and the page that shows them change in the same commit,
+        # and a render the manifest does not name fails here instead of
+        # drifting into an orphan.
+        run: python3 tool/screenshots/readme_screens.py
+
       - name: Commit anything that changed
         run: |
           set -euo pipefail
-          if [ -z "$(git status --porcelain docs/screenshots)" ]; then
-            echo "Screenshots unchanged; nothing to commit."
+          if [ -z "$(git status --porcelain docs/screenshots README.md)" ]; then
+            echo "Screenshots and README unchanged; nothing to commit."
             exit 0
           fi
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/screenshots
-          git commit -m "chore: refresh screenshots [skip ci]"
+          git add docs/screenshots README.md
+          git commit -m "chore: refresh screenshots and the README gallery [skip ci]"
 
-          # A commit that lands on the remote between this workflow's
-          # checkout and its push makes the push a non-fast-forward. The
-          # screenshots are in a directory nobody else writes to, so the
-          # race is retried against the new head rather than reported as a
-          # failure.
+          # The screenshots and the gallery live in directories nothing else
+          # writes mid-run, so a rejected push is a race against the remote
+          # head, not a conflict: retry against the new head.
           for attempt in 1 2 3 4 5; do
             if git push; then
-              echo "Committed refreshed screenshots."
+              echo "Committed refreshed screenshots and README."
               exit 0
             fi
             echo "::notice::The push was rejected (attempt ${attempt}); rebasing onto the remote head."
@@ -96,3 +263,259 @@ jobs:
 
           echo "::error::Could not push the refreshed screenshots after five attempts."
           exit 1
+
+      - name: Upload the window-size evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots-all-sizes
+          path: docs/screenshots-device/
+          if-no-files-found: warn
+          retention-days: 30
+
+  # ---------------------------------------------------------------------------
+  # The compiled app on an emulator. Skipped unless this push touched the look
+  # of the Android shell; the pictures the README shows come from the render
+  # job above. Two jobs, because the emulator cannot follow the APK build in
+  # one job (adb port unreachable, libX11 missing; the split is known to work).
+  # ---------------------------------------------------------------------------
+  device-apk:
+    name: Build the APK for capture
+    needs: changes
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && needs.changes.outputs.device == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Cache the Gradle dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('android/**/*.gradle*', 'android/gradle/wrapper/**', 'android/app/build.gradle.kts') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Build the debug APK
+        run: |
+          set -uo pipefail
+          for attempt in 1 2 3; do
+            echo "::group::assembleDebug attempt ${attempt}"
+            if flutter build apk --debug \
+                --target-platform android-arm64,android-arm,android-x64; then
+              echo "::endgroup::"
+              exit 0
+            fi
+            echo "::endgroup::"
+            if [ "${attempt}" = 3 ]; then
+              echo "::error::The APK build failed on all three attempts."
+              exit 1
+            fi
+            sleep $((attempt * 20))
+          done
+
+      - name: Upload the APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: elara-debug-apk
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          retention-days: 14
+          if-no-files-found: error
+
+  device-capture:
+    name: Capture from the installed APK
+    needs: device-apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Download the APK built above
+        uses: actions/download-artifact@v4
+        with:
+          name: elara-debug-apk
+          path: artifact
+
+      - name: Enable the KVM device the emulator needs
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Drive the app on the emulator and capture it
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: >-
+            -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+            -camera-back none -camera-front none -no-snapshot
+          script: tool/android_ui/capture_screens.sh
+
+      # A job's log needs an account to read; its annotations do not. A
+      # failed capture publishes the tail of its own log and the logcat as
+      # annotations, and repeats it in the job summary.
+      - name: Report why the capture failed
+        if: failure()
+        run: |
+          set -uo pipefail
+          found=0
+          for file in evidence/capture-script.log evidence/logcat-capture.txt; do
+            if [ ! -f "$file" ]; then
+              continue
+            fi
+            found=1
+            echo "::group::The last 60 lines of $file"
+            tail -n 60 "$file"
+            echo "::endgroup::"
+            while IFS= read -r line; do
+              [ -n "$line" ] || continue
+              echo "::error file=$file::$line"
+            done < <(tail -n 20 "$file")
+          done
+
+          {
+            echo "## The device capture failed"
+            echo
+            if [ "$found" = 0 ]; then
+              echo "No script log or logcat reached the evidence directory, so the"
+              echo "run died before the harness could write anything. That points at"
+              echo "the emulator or at adb, not at the app."
+            else
+              echo '```'
+              tail -n 60 evidence/capture-script.log 2>/dev/null || true
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the raw evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: device-screenshots-raw
+          path: evidence
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Copy the captures into docs/device-screenshots
+        run: |
+          set -euo pipefail
+          mkdir -p docs/device-screenshots
+          count=0
+          for png in evidence/[0-9]*.png; do
+            [ -e "$png" ] || continue
+            name="$(basename "$png")"
+            cp "$png" "docs/device-screenshots/$name"
+            count=$((count + 1))
+          done
+          echo "Copied ${count} capture(s)."
+          if [ "$count" -eq 0 ]; then
+            echo "::error::The emulator produced no captures. The app may not have started."
+            exit 1
+          fi
+
+          # A capture this run did not produce is stale, and a stale capture
+          # is worse than a missing one.
+          echo "Removing captures this run did not produce."
+          for old_png in docs/device-screenshots/[0-9]*.png; do
+            [ -e "$old_png" ] || continue
+            name="$(basename "$old_png")"
+            if [ ! -e "evidence/$name" ]; then
+              echo "  removing stale $name"
+              rm -f "$old_png"
+            fi
+          done
+
+          ls -la docs/device-screenshots
+
+      - name: Commit anything that changed
+        run: |
+          set -euo pipefail
+          if [ -z "$(git status --porcelain docs/device-screenshots)" ]; then
+            echo "The device captures are unchanged; nothing to commit."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/device-screenshots
+          git commit -m "chore: refresh the device screenshots [skip ci]"
+
+          for attempt in 1 2 3 4 5; do
+            if git push; then
+              echo "Committed refreshed device screenshots."
+              exit 0
+            fi
+            echo "::notice::The push was rejected (attempt ${attempt}); rebasing onto the remote head."
+            git pull --rebase origin main || git rebase FETCH_HEAD || true
+            sleep $((attempt * 5))
+          done
+
+          echo "::error::Could not push the refreshed device screenshots after five attempts."
+          exit 1
+
+  # ---------------------------------------------------------------------------
+  # The contract: whatever the README or the landing page names exists.
+  # Runs everywhere, including pull requests, where the committing jobs stop.
+  # ---------------------------------------------------------------------------
+  verify:
+    name: Every named screenshot exists
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Check the README gallery against the renders
+        # readme_screens.py knows both sides: the manifest and the folder.
+        # A missing render or an unnamed render fails here.
+        run: python3 tool/screenshots/readme_screens.py
+
+      - name: Check the landing page's imports
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, sys
+
+          assets = pathlib.Path('web/src/assets.ts')
+          if not assets.exists():
+              print('no web/src/assets.ts; nothing to check')
+              sys.exit(0)
+          text = assets.read_text(encoding='utf-8')
+          names = re.findall(r'from "\./assets/shots/([^"]+)"', text)
+          missing = [
+              n for n in names
+              if not pathlib.Path('docs/screenshots', n).exists()
+          ]
+          if missing:
+              for m in missing:
+                  print(f'::error file=web/src/assets.ts::the site imports a screenshot that does not exist: docs/screenshots/{m}')
+              sys.exit(f'{len(missing)} missing screenshot(s)')
+          print(f'site: {len(names)} imported screenshot(s), all present')
+          PY
