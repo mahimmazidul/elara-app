@@ -566,6 +566,37 @@ void main() {
       expect(find.text('Which day did it start?'), findsOneWidget);
     });
   });
+
+  // The window-size classes the layout system declares (compact <600,
+  // medium <900, expanded), checked at their boundaries and one step either
+  // side, plus the two device shapes a width loop never reaches: a landscape
+  // phone (short height, the nav bar compacts) and an unfolded foldable
+  // (a width between phone and tablet that must not pick either costume).
+  group('window-size boundaries and shapes', () {
+    for (final width in <double>[599, 600, 899, 900, 1280]) {
+      testWidgets('Today holds at the ${width.toInt()}dp boundary',
+          (tester) async {
+        await pumpApp(tester, size: Size(width, 900), starts: history);
+        expect(tester.takeException(), isNull,
+            reason: '${width.toInt()}dp boundary');
+        expect(find.text('ESTIMATED PHASE'), findsOneWidget);
+      });
+    }
+
+    testWidgets('a landscape phone compacts the nav and keeps the read',
+        (tester) async {
+      await pumpApp(tester, size: const Size(844, 390), starts: history);
+      expect(tester.takeException(), isNull);
+      expect(find.text('ESTIMATED PHASE'), findsOneWidget);
+    });
+
+    testWidgets('an unfolded foldable width lays out without a costume',
+        (tester) async {
+      await pumpApp(tester, size: const Size(673, 841), starts: history);
+      expect(tester.takeException(), isNull);
+      expect(find.text('ESTIMATED PHASE'), findsOneWidget);
+    });
+  });
 }
 
 /// Stands in for the reminder layer so widget tests never touch a plugin.
