@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'elara_layout.dart';
-import 'package:flutter/services.dart';
+import 'system_overlay_style.dart';
 
 class ElaraPalette {
   const ElaraPalette({
@@ -1023,21 +1023,7 @@ class ElaraTheme {
         centerTitle: false,
         titleTextStyle: tokens.typography.headline(palette.textPrimary),
 
-        systemOverlayStyle: SystemUiOverlayStyle(
-          statusBarColor: Colors.transparent,
-          statusBarIconBrightness: brightness == Brightness.dark
-              ? Brightness.light
-              : Brightness.dark,
-          statusBarBrightness: brightness == Brightness.dark
-              ? Brightness.dark
-              : Brightness.light,
-          systemNavigationBarColor: Colors.transparent,
-          systemNavigationBarIconBrightness: brightness == Brightness.dark
-              ? Brightness.light
-              : Brightness.dark,
-          systemNavigationBarDividerColor: Colors.transparent,
-          systemNavigationBarContrastEnforced: false,
-        ),
+        systemOverlayStyle: ElaraSystemUiOverlayStyle.forBrightness(brightness),
       ),
       cardTheme: CardThemeData(
         color: palette.bgCard,

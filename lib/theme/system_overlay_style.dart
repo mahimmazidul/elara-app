@@ -39,8 +39,18 @@ class ElaraSystemUiRegion extends StatelessWidget {
   final Widget child;
   @override
   Widget build(BuildContext context) {
+    // One source of truth, read at the same instant the AppBar reads its own
+    // region: the ambient theme's [AppBarTheme.systemOverlayStyle], which the
+    // app sets to [ElaraSystemUiOverlayStyle.forBrightness] in `elara_theme`.
+    // Deriving the value here instead of from a resolved brightness keeps this
+    // region and the AppBar's region byte-identical at every frame, including
+    // the 200ms `AnimatedTheme` window around a theme change — the window
+    // where an instant root value and a lerping AppBar value used to
+    // disagree, and the bars flipped while they did. [brightness] is the
+    // fallback for trees built without the app's theme.
+    final styled = Theme.of(context).appBarTheme.systemOverlayStyle;
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: ElaraSystemUiOverlayStyle.forBrightness(brightness),
+      value: styled ?? ElaraSystemUiOverlayStyle.forBrightness(brightness),
       child: child,
     );
   }

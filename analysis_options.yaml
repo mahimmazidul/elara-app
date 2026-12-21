@@ -14,6 +14,10 @@ analyzer:
     - build/**
     - android/**
     - web/**
+    # Vendored third-party sources (material_ui, patched; see
+    # third_party/material_ui/PATCHES.md). They carry their own upstream
+    # style; this app's lints are for this app's code.
+    - third_party/**
 
 linter:
   # The lint rules applied to this project can be customized in the

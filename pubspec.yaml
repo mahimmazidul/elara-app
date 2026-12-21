@@ -114,6 +114,18 @@ dev_dependencies:
   # dependency is test-only and is not part of the shipped app.
   sqflite_common_ffi: ">=2.3.0 <2.4.0"
 
+dependency_overrides:
+  # material_ui 1.12.0, vendored in third_party/material_ui with one hunk
+  # removed: `_themeBuilder` used to call `SystemChrome.setSystemUIOverlayStyle`
+  # with the platform defaults on every rebuild, which fought the app's own
+  # AnnotatedRegion and strobed the status and navigation bars on real phones.
+  # The delta is documented in third_party/material_ui/PATCHES.md, and
+  # test/widgets/system_ui_stability_test.dart fails if the writers ever
+  # disagree again. Remove this override only when upstream ships the same
+  # fix (Flutter's own MaterialApp dropped the call for the same reason).
+  material_ui:
+    path: third_party/material_ui
+
 flutter:
   uses-material-design: true
 
