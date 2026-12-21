@@ -430,9 +430,6 @@ void main() {
           ChangeNotifierProvider<RemindersProvider>(
             create: (_) => RemindersProvider(database: db)..load(),
           ),
-          ChangeNotifierProvider<RemindersProvider>(
-            create: (_) => RemindersProvider(database: db)..load(),
-          ),
           ChangeNotifierProvider<UpdateProvider>(
             create: (_) => UpdateProvider(),
           ),
@@ -492,33 +489,43 @@ void main() {
     final bar = find.byType(ElaraNavBar);
     if (bar.evaluate().isEmpty) return;
     final barTop = tester.getRect(bar).top;
-    // A third of the clear height: the heading lands high enough that a whole
-    // card fits under it and above the bar.
-    //
-    // `atTop` frames the section as the subject of the shot instead: the
-    // heading sits just under the compact top bar, so everything above it is
-    // page colour and the hero is fully out of frame. The third-down framing
-    // kept a half-cut hero under the transparent bar title, and the committed
-    // guidance shot read as a broken card rather than as the guidance
-    // section. A phone box on the landing page shows one screen per feature;
-    // that frame was the one that did not match its neighbours.
-    double target = barTop / 3;
-    if (atTop) {
-      final topBar = find.byType(ElaraCompactBar);
-      final topClear =
-          topBar.evaluate().isEmpty ? 0.0 : tester.getRect(topBar).bottom;
-      target = topClear + 12;
-    }
-    final delta = tester.getRect(finder).top - target;
-    if (delta.abs() > 2) {
-      await tester.dragFrom(
-        Offset(_logicalSize.width / 2, _logicalSize.height * 0.5),
-        Offset(0, -delta),
+    final topBar = find.byType(ElaraCompactBar);
+    final topClear = topBar.evaluate().isEmpty
+        ? 0.0
+        : tester.getRect(topBar).bottom;
+    // The sections are separated by 28dp. At the top framing, the preceding
+    // section ends at the bottom of the compact bar and the heading clears it
+    // by that same gap. The compact bar's fade has therefore done its job
+    // instead of leaving a cropped card beneath the title.
+    final target = atTop ? topClear + 28 : barTop / 3;
+
+    // A drag can finish with ballistic momentum, so measuring once and
+    // capturing afterwards leaves the heading at a different offset. Jump the
+    // measured scroll position and verify the resulting rectangle instead.
+    for (var attempt = 0; attempt < 3; attempt++) {
+      final delta = tester.getRect(finder).top - target;
+      if (delta.abs() <= 1) break;
+      final scrollable = tester.state<ScrollableState>(
+        find.byType(Scrollable).first,
       );
+      final position = scrollable.position;
+      final next = (position.pixels + delta)
+          .clamp(position.minScrollExtent, position.maxScrollExtent)
+          .toDouble();
+      if ((next - position.pixels).abs() < 0.5) break;
+      position.jumpTo(next);
+      await tester.pump();
       await settle(tester);
     }
     await tester.pump(const Duration(seconds: 1));
     await settle(tester);
+
+    final actual = tester.getRect(finder).top;
+    if ((actual - target).abs() > 2) {
+      throw StateError(
+        'Could not frame "$label": heading is at $actual, target is $target.',
+      );
+    }
   }
 
   /// Rasterises the framed app at 3x and writes it to docs/screenshots.
@@ -790,13 +797,10 @@ void main() {
     await capture(tester, 'today-action-dark');
   });
 
-  /// The avoid row, framed whole.
-  ///
-  /// It has only ever appeared at the bottom edge of the guidance capture, where
-  /// a single unbroken stretch of page colour below the heading is ambiguous:
-  /// it reads as an empty section whether the row rendered or not. This scrolls
-  /// to "Ways to avoid" itself and shows the row in the middle of the frame, so
-  /// "there is a card there" is something the picture can actually answer.
+  /// The avoid row, framed whole with the same clean top edge as the guidance
+  /// capture. A separate scroll here used to leave the previous card's text
+  /// behind the compact title; sharing the measured framing keeps both images
+  /// consistent.
   testWidgets('screenshots the avoid row', (tester) async {
     addTearDown(tester.view.reset);
     setViewport(tester, _logicalSize);
@@ -805,27 +809,7 @@ void main() {
     final graph = await buildGraph(tester);
     await pumpApp(tester, graph);
 
-    await tester.scrollUntilVisible(
-      find.text('Ways to avoid'),
-      220,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await settle(tester);
-    final heading = find.text('Ways to avoid');
-    await tester.ensureVisible(heading);
-    await settle(tester);
-    // A quarter of the way down: the heading, the whole first card and the dots
-    // under it.
-    final navBar = tester.getRect(find.byType(ElaraNavBar));
-    final target = navBar.top / 4;
-    final delta = tester.getRect(heading).top - target;
-    await tester.dragFrom(
-      Offset(_logicalSize.width / 2, _logicalSize.height * 0.5),
-      Offset(0, -delta),
-    );
-    await settle(tester);
-    await tester.pump(const Duration(seconds: 1));
-    await settle(tester);
+    await frameSection(tester, 'Ways to avoid', atTop: true);
     await capture(tester, 'today-avoid-row');
   });
 

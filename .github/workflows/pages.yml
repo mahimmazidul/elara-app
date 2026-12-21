@@ -3,10 +3,12 @@ name: Pages
 # The landing page is a Vite + React + Tailwind app under web/. It is built
 # here and deployed to GitHub Pages.
 #
-# The page has two ways to reach it:
+# The page has three ways to reach it:
 #
 #   * a push to main that touches web/ or docs/screenshots/, which rebuilds
 #     the page from the current source;
+#   * a completed Screenshots run on main, which rebuilds the page after the
+#     screenshot workflow's [skip ci] refresh commit;
 #   * a call from release.yml, which passes the freshly published version and
 #     APK links so the page advertises exactly what was just released.
 #
@@ -21,6 +23,13 @@ on:
       - 'web/**'
       - 'docs/screenshots/**'
       - '.github/workflows/pages.yml'
+  # The screenshot refresh commit uses [skip ci], so a push event cannot carry
+  # it to Pages. workflow_run still fires when that workflow completes, and the
+  # checkout then reads the refreshed default branch.
+  workflow_run:
+    workflows: ["Screenshots"]
+    types:
+      - completed
   workflow_call:
     inputs:
       version:
@@ -54,6 +63,12 @@ concurrency:
 jobs:
   deploy:
     name: Build and deploy the landing page
+    if: >-
+      github.event_name != 'workflow_run' ||
+      ((github.event.workflow_run.event == 'push' ||
+        github.event.workflow_run.event == 'workflow_dispatch') &&
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 15
 

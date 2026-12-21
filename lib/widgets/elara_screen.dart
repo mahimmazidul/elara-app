@@ -1,13 +1,14 @@
 import 'package:material_ui/material_ui.dart';
+
 import '../theme/elara_motion.dart';
 import '../theme/elara_theme.dart';
 import '../widgets/icons.dart';
 
 /// The compact bar's own measurements, kept together because they have to agree
-/// with each other: the band is `top + line + bottom` tall, and the opaque part
-/// of its gradient ends at `top + line`. They were three separate literals
-/// inside the widget before, and drifted - which is how the title ended up
-/// half on the ramp.
+/// with each other: the band is `top + line + bottom` tall, and its gradient
+/// stays opaque through the title and bottom padding before the final fade.
+/// They were three separate literals inside the widget before, and drifted -
+/// which is how the title ended up half on the ramp.
 const double _compactBarTitleTop = 6;
 const double _compactBarTitleBottom = 10;
 
@@ -37,8 +38,8 @@ const double _compactBarContentHeight =
 /// block's height - which is how the date line came to be drawn across the hero
 /// card. Using this widget instead means there is one implementation of "the
 /// title stays at the top and can never be half cut": the band's height is
-/// `content` tall by construction and the opaque part of its gradient ends at
-/// the title's own last line.
+/// `content` tall by construction, and its gradient covers the title and
+/// padding before the fade below them.
 class ElaraCompactBar extends StatelessWidget {
   const ElaraCompactBar({
     super.key,
@@ -58,28 +59,12 @@ class ElaraCompactBar extends StatelessWidget {
     final tokens = context.elara;
     final type = context.type;
     final safeTop = MediaQuery.paddingOf(context).top;
-    // The band is the content plus a ramp of page colour below it, and the
-    // ramp starts *above* the title's baseline, not below its line box.
-    //
-    // The title sits `_compactBarTitleTop` below the status bar, and the hero
-    // scrolls up behind it. Ending the ramp at the title's own line box left
-    // the whole strip of hero that was level with the word "Today" showing at
-    // full strength - on the phone that was a band of gold card with its round
-    // top edge and its own centred dot, floating above "Ways to help", with
-    // "Today" sitting on the left of it. That is the red box in the report.
-    //
-    // A ramp that begins at the top of the band and only becomes opaque at the
-    // title's baseline covers that strip, so content disappears under the
-    // heading instead of peeking out beside it.
+    // The band is the content plus a ramp of page colour below it. The title
+    // sits `_compactBarTitleTop` below the status bar and scrolls over the
+    // page, so the fill must remain opaque through the title and its bottom
+    // padding. Only the final `_compactBarFadeDepth` is transparent.
     final barHeight = safeTop + _compactBarContentHeight + _compactBarFadeDepth;
-    // The opaque part of the fill ends at the title's own last line, computed
-    // from the numbers that place it - not at a guessed fraction of the band.
-    // That is what "half bottom of Y of today / top gone" was: the glyphs were
-    // straddling the ramp, so their bottom or their top sat on a fading surface.
-    // Opaque from the very top of the band down to the bottom of the title's
-    // own line box, then a ramp to nothing over the fade depth. Below that the
-    // page shows through untouched.
-    final opaqueTo = (safeTop + _compactBarTitleTop) / barHeight;
+    final opaqueTo = (safeTop + _compactBarContentHeight) / barHeight;
     return IgnorePointer(
       ignoring: opacity < 0.01,
       child: Container(

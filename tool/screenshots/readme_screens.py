@@ -54,15 +54,16 @@ SCREENS: list[dict[str, object]] = [
     # -- Bodies on their own terms ------------------------------------------
     {"section": "Bodies that follow their own calendar", "file":
      "today-hormonal-contraception.png", "width": 200,
-     "caption": "On hormonal contraception: forecasting rests, and the "
-                "screen says why."},
+     "caption": "On hormonal contraception: the home screen explains the "
+                "cycle mode and keeps daily guidance in view."},
     {"section": "Bodies that follow their own calendar", "file":
      "today-paused-after-birth.png", "width": 200,
-     "caption": "After a birth: no countdowns invented, one thing to do "
-                "today."},
+     "caption": "After a birth: the home screen keeps the day's guidance "
+                "and records in view."},
     {"section": "Bodies that follow their own calendar", "file":
      "today-paused-after-loss.png", "width": 200,
-     "caption": "After a loss: the screen holds space and asks nothing."},
+     "caption": "After a loss: a quiet home screen with the day's guidance "
+                "and records."},
     # -- Guidance ------------------------------------------------------------
     {"section": "Guidance", "file": "today-action.png", "width": 200,
      "caption": "Ways to help: what she asked for leads, the general "

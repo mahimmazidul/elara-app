@@ -4,12 +4,9 @@
 
 # Elara
 
-**A quiet Android companion for understanding a menstrual cycle, and for caring
-about the person living it.**
+**A quiet Android companion for understanding a menstrual cycle and supporting the person living it.**
 
 [![Android](https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white)](#install)
-[![Flutter](https://img.shields.io/badge/Flutter-3.47-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
-[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
 [![Latest release](https://img.shields.io/github/v/release/mahimmazidul/elara-app?label=release&color=D4956A)](https://github.com/mahimmazidul/elara-app/releases/latest)
 [![CI](https://github.com/mahimmazidul/elara-app/actions/workflows/ci.yml/badge.svg)](https://github.com/mahimmazidul/elara-app/actions/workflows/ci.yml)
 
@@ -19,24 +16,18 @@ about the person living it.**
 
 ---
 
-Elara reads a cycle from the dates it is given and turns it into two things:
-a clear picture of where the cycle is, and specific, kind things a partner
-can do this week. The home screen answers the question the evening actually
-asks: what would help tonight.
+Elara turns recorded period dates into a clear view of the cycle, an estimate
+with its range, and practical suggestions for the day. The home screen brings
+those together: where she is in the cycle, what is coming, and what would help
+tonight.
 
-The estimate comes with its own honesty. Three estimators run over the
-recorded dates and agree on a window, so a steady history gives a day or two
-and an irregular one gives a range you can see. Where the app knows nothing,
-it says so and stays useful.
-
-Everything stays on one phone, in the app's own storage. There is no account
-and no analytics.
+Your history stays in the app's storage on your phone. An encrypted export
+moves it to another device when you choose.
 
 ## Screens
 
-Every screen below comes out of the running Flutter build over a fixed
-fictional dataset. One [contact sheet](docs/screenshots/contact-sheet.png)
-shows all of them at once.
+These are captures of the running app with a fixed fictional history. The
+gallery is generated from the same screenshot manifest used by CI.
 
 <!-- screens:start -->
 
@@ -56,9 +47,9 @@ shows all of them at once.
 ### Bodies that follow their own calendar
 
 <p align="center">
-<img src="docs/screenshots/today-hormonal-contraception.png" width="200" alt="On hormonal contraception: forecasting rests, and the screen says why.">
-<img src="docs/screenshots/today-paused-after-birth.png" width="200" alt="After a birth: no countdowns invented, one thing to do today.">
-<img src="docs/screenshots/today-paused-after-loss.png" width="200" alt="After a loss: the screen holds space and asks nothing.">
+<img src="docs/screenshots/today-hormonal-contraception.png" width="200" alt="On hormonal contraception: the home screen explains the cycle mode and keeps daily guidance in view.">
+<img src="docs/screenshots/today-paused-after-birth.png" width="200" alt="After a birth: the home screen keeps the day's guidance and records in view.">
+<img src="docs/screenshots/today-paused-after-loss.png" width="200" alt="After a loss: a quiet home screen with the day's guidance and records.">
 </p>
 
 ### Guidance
@@ -117,178 +108,119 @@ shows all of them at once.
 
 <!-- screens:end -->
 
-<sub>Every image regenerates in CI on the same toolchain the tests run on, in
-one pass that also refreshes this page: `.github/workflows/screenshots.yml`.</sub>
+<sub>The gallery and its pictures refresh together in
+[`.github/workflows/screenshots.yml`](.github/workflows/screenshots.yml).</sub>
 
 ## What it does
 
-- **A phase, with its window.** Three estimators run on recorded period starts:
-  recent mean, recency-weighted mean, dispersion-aware. They agree on a date
-  range, and the range is shown. Cycles from 30 to 120 days are handled.
-- **Advice in two layers.** Personal first: what she said she likes, what she
-  reported feeling, what you noticed, what the weather is doing. Then general
-  guidance for the phase, each item carrying its source: WHO on iron and
-  fluids, NICE and NHS on cramps and PMS, BIRDEM on what a Bangladeshi plate
-  contains. What she said always leads.
-- **One screen a day.** Hero dial with tonight's real moon, the countdown,
-  the guidance, then three rows of detail: notes, weather, moon and calendars.
-  Tabs move by swipe as well as tap.
-- **A calendar that shows its work.** Filled days are recorded, dashed days
-  are projected, and each day's panel says which is which.
-- **Care for every situation.** Hormonal contraception, pregnancy, loss and
-  a deliberate pause each get their own written state with the reason on the
-  home screen. "Rather not say" is a real state with its own guidance.
-- **Health information on a separate shelf.** Period pain, heavy bleeding,
-  irregular periods, PMS, PMDD, PCOS, endometriosis and pain relief, each
-  card dated and sourced, labelled as general information on every page.
-- **Built for Bangladesh, usable anywhere.** Heat index instead of air
-  temperature, PM2.5, four local seasons, Hijri and nakshatra beside the
-  Gregorian date, Bangla typeset with shaped conjuncts, and reminder text
-  that stays off the lock screen.
+- **A clear daily view.** The home screen shows the estimated phase, the cycle
+  day, the next-period window, and useful guidance for the day.
+- **Guidance with a source.** Personal preferences and observations come first;
+  general care information follows with its source attached.
+- **A calendar that shows its work.** Recorded days, projected days, and the
+  estimated phase are visible together, and each day opens into its own details.
+- **Support for different circumstances.** Hormonal contraception, pregnancy,
+  loss, and a deliberate pause each have a cycle mode with appropriate guidance.
+- **Bangla and local context.** Bangla type, local seasons, heat index, and
+  Hijri or nakshatra dates sit alongside the Gregorian calendar.
 
 ## Privacy
 
-One cycle history, on one phone, in the app's own sandbox. Auto Backup is off
-at the manifest level, so the history stays where it was written. Export is a
-passphrase-encrypted file containing the dates. One control withdraws consent
-and deletes everything. Detail: [`docs/PRIVACY_MODEL.md`](docs/PRIVACY_MODEL.md).
+Elara keeps cycle history in the app's own storage on your phone. Export creates
+a passphrase-encrypted file containing the dates. The privacy control withdraws
+consent and deletes the stored history. See the [privacy model](docs/PRIVACY_MODEL.md)
+for the storage and network details.
 
-Elara makes two kinds of network request: a weather forecast for the district
-you pick, and an update check you switch on yourself.
+Weather and update checks use the network when they are enabled.
 
 ## Install
 
-Android 7.0 or newer. Take the APK from
-[releases](https://github.com/mahimmazidul/elara-app/releases/latest) and open it;
-Play Protect may ask once about installing from outside the store.
+Android 7.0 or newer. Download the APK from
+[releases](https://github.com/mahimmazidul/elara-app/releases/latest) and open it.
+Android may ask you to confirm installation from outside the Play Store.
 
 | File | Use |
 | --- | --- |
-| `elara-<version>-universal.apk` | The one to choose if you are unsure |
-| `elara-<version>-arm64-v8a.apk` | 64-bit phones, including your current one |
+| `elara-<version>-universal.apk` | The choice when you want one package for the device |
+| `elara-<version>-arm64-v8a.apk` | 64-bit phones, including most current devices |
 | `elara-<version>-armeabi-v7a.apk` | Older 32-bit phones |
 
-## Limits
+## Using Elara well
 
-Elara is a record and an estimate built from it. Its input is the dates you
-log. Where contraception or a diagnosis is the question, it points you to a
-clinician: a fertile window guessed from a calendar makes no day safe, and
-the app says so where it matters.
+Elara's estimates support everyday planning. A clinician should guide
+contraception or a diagnosis. The app explains when there is too little history
+for a useful estimate and keeps the recorded days available while that changes.
 
 ## Questions
 
 **Where is my data kept?**
-On this phone, in the app's own storage. Two requests leave it: a weather
-forecast for the district you pick, and an update check you switch on
-yourself. Moving to a new phone is the encrypted export you run.
+
+In the app's own storage on your phone. The encrypted export is the way to move
+it to another device.
 
 **How accurate is the estimate?**
-It depends entirely on the history. Three estimators run on your recorded
-period starts and the app shows the window they agree on: a steady history
-gives a day or two, an irregular one gives a week, and a history too short
-to say anything gets an explanation. Method and calibration:
-[`docs/PREDICTION.md`](docs/PREDICTION.md).
+
+It depends on the recorded history. Elara shows the range its estimators agree
+on and explains when the history is too short for a useful answer. The method
+and calibration are in [`docs/PREDICTION.md`](docs/PREDICTION.md).
 
 **What if I am on the pill, pregnant, or have just given birth?**
-You tell it once and it stops forecasting, with the reason on the home
-screen. Pills, implants, injections and hormonal IUDs stop ovulation, so
-there is no cycle to estimate. Notes, reminders and health information keep
-working.
 
-**Is it only for couples?**
-It works for one person. The partner-facing suggestions sit on top as a
-layer: alone, it is a cycle log with honest estimates; together, the
-suggestions are a way of being useful without asking someone to explain
-herself every evening.
+Choose the corresponding cycle mode. Elara keeps the daily records and guidance
+in view while the forecast for that situation is held.
+
+**Does Elara work for one person?**
+
+Yes. The partner-facing suggestions add a layer of practical support when two
+people are sharing the care.
 
 **Can I get my data out?**
-As one encrypted file under a passphrase you choose, containing the dates
-and nothing else. Restore puts it back on the same or a new phone. One
-button withdraws consent and deletes everything on this one.
 
-**Why Bangla fonts and Hijri dates?**
-The phone it is written for is in Bangladesh. Heat index matters more than
-air temperature for most of the year here, and a calendar showing Hijri and
-nakshatra beside the Gregorian date is normal here.
-
-**Why is it an APK and the Play Store costs $25?**
-A Play listing would need a developer account at 25 dollars one time, a
-review queue, and a data-safety form to say what this page says. The APK is
-built from the same source, signed, and published on the releases page.
-
-## The name
-
-Elara is a mortal woman in Greek myth: daughter of Orchomenus, mother of the
-giant Tityos, who carried her child hidden beneath the earth. A moon of
-Jupiter carries her name. The classical material says nothing about moons,
-fertility or the body, and the name here is a modern reading of one thing the
-two share: something carried quietly, for a long time, by someone else. The
-moon in the interface is a motif for that rhythm.
+Use the encrypted export under a passphrase you choose. Restore puts the dates
+back on the same phone or a new one. The privacy control can also delete the
+stored history.
 
 ## For developers
 
+<details>
+<summary>Commands, architecture, and QA</summary>
+
 ```bash
 flutter pub get
-flutter test                 # the whole suite, no device needed
+flutter test
 flutter analyze
 flutter run
 ```
 
-| Path | What lives there |
+| Path | Contents |
 | --- | --- |
-| `lib/screens/` | One folder per tab, plus the sub-pages behind them |
-| `lib/widgets/` | `ElaraGlass`, `ElaraSubPage`, `PhaseDial`, `ElaraListRow`, primitives |
-| `lib/theme/` | Palettes, type scale, spacing, motion, the system-bar style |
-| `lib/data/` | Schema, models, the health content shelf, `ways_copy.dart` |
-| `lib/services/` | Prediction bridge, backup, notifications, care recommender |
-| `elara-core/` | The prediction engine, a separate Dart package, pinned to a commit |
-| `test/` | The suites, the renderers, the text-scale and window-size sweeps |
-| `tool/` | Screenshot renderer, device capture scripts, manifest and pin checks |
-| `third_party/material_ui/` | The UI kit, vendored with one patch ([why](third_party/material_ui/PATCHES.md)) |
+| `lib/screens/` | Tabs and the pages behind them |
+| `lib/widgets/` | Shared screens, bars, cards, and UI primitives |
+| `lib/theme/` | Palettes, type, spacing, motion, and system-bar styling |
+| `lib/data/` | Storage models and health content |
+| `lib/services/` | Prediction, backup, notifications, and recommendations |
+| `test/` | Widget, provider, responsive, and regression suites |
+| `tool/` | Screenshot renderers, device capture, and workflow checks |
+| `third_party/material_ui/` | Vendored UI kit and its documented patch |
 
-CI runs the whole suite on every push in four shards, plus the calendar suite
-in four timezones (`.github/workflows/date-zones.yml`), plus three emulators
-(API 29, 33, 35) that install the debug APK and drive it. A few suites earn
-their names:
+CI runs the test shards, calendar checks across time zones, and Android device
+jobs. The [QA scenario matrix](docs/QA_SCENARIOS.md) records what each scenario
+pins automatically and what needs a device session. Screenshot generation and
+the README gallery have one workflow; the [testing policy](docs/TESTING_POLICY.md)
+and [prediction method](docs/PREDICTION.md) hold the implementation detail.
 
-| Suite | What it pins |
-| --- | --- |
-| `test/screens/move_date_test.dart` | Move date end to end: it opens the sheet, taps a day, and asserts the **database row** moved, in light and dark |
-| `test/widgets/ways_to_avoid_test.dart` | All ten states have help and avoid copy, and the contraception and loss sets say the things they exist for |
-| `test/content/claims_test.dart` | Screen copy makes no promise the engine cannot deliver, and keeps the house voice |
-| `test/widgets/system_ui_stability_test.dart` | One writer for the status and navigation bars, so they cannot strobe again |
-| `test/data/consent_schema_test.dart` | The consent log survives a schema upgrade without duplicating a cycle |
-
-What belongs in the suite: [`docs/TESTING_POLICY.md`](docs/TESTING_POLICY.md).
-Prediction methodology: [`docs/PREDICTION.md`](docs/PREDICTION.md) and
-[`docs/PREDICTION_CALIBRATION.md`](docs/PREDICTION_CALIBRATION.md).
-
-### Where the content comes from
-
-Every card that makes a claim carries the source it came from.
-
-| Source | Used for |
-| --- | --- |
-| **NHS** | Period pain and warmth, PMS and PMDD, iron and anaemia, pregnancy food rules, sickness, hyperemesis, bleeding after birth, postnatal depression, vulval care |
-| **ACOG** | The fertile window and trying to conceive, mittelschmerz, what to say after a loss |
-| **WHO** | Contraceptive effectiveness, emergency contraception |
-| **CDC** | The 24-hour missed-pill clock and the backup rule |
-| **Tommy's** | Supporting someone after a loss |
-| **NICE** | Cramps and premenstrual symptoms |
-| **BIRDEM** | What a Bangladeshi plate contains |
-| **The 200-women thread** | The attributed first-person source for the "ask, then follow her answer" cards |
+</details>
 
 ## Credits
 
-Built by [Md. Mazidul Islam Mahim](https://github.com/mahimmazidul).
-Typeface: [Hind Siliguri](https://fonts.google.com/specimen/Hind+Siliguri) (SIL OFL),
-with [Newsreader](https://fonts.google.com/specimen/Newsreader) for display.
-Ideas and prior art: OpenCiclo (Apache-2.0), Flowlytics (AGPL-3.0), DRIP. The
-prediction engine, `elara-core`, was developed from OpenCiclo and Flowlytics as
-upstream sources.
+Built by [Md. Mazidul Islam Mahim](https://github.com/mahimmazidul). Typefaces:
+[Hind Siliguri](https://fonts.google.com/specimen/Hind+Siliguri) and
+[Newsreader](https://fonts.google.com/specimen/Newsreader), both under the SIL
+Open Font License. Ideas and prior art: OpenCiclo, Flowlytics, and DRIP. The
+prediction engine, `elara-core`, uses those upstream sources.
 
-The suggestions are written from reading, and the author has no partner to
-test them on. If you use it with someone, tell me what the screen got right
-and what it missed.
+Elara is named for a figure in Greek myth; the moon in the interface is a motif
+for the cycle. The care suggestions are written from published reading and
+feedback from people using the app.
 
 Licensed [AGPL-3.0](LICENSE).

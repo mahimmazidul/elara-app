@@ -2,15 +2,11 @@ name: Screenshots
 
 # One pathway for every picture of this app.
 #
-# This file replaces four workflows that each spun up their own checkout,
-# toolchain and render to photograph the same app: screenshots.yml (widget
-# renders for the README and the site), screenshots-device.yml (renders at
-# the reporter's phone size and ten other windows), device-screenshots.yml
-# (the installed APK on an emulator) and screenshot-drift.yml (a check that
-# the pictures the copy names exist). On any push that touched lib/, two of
-# those ran in parallel and rendered the app twice.
+# The render, emulator, and verification jobs share one run and one checkout.
+# A refresh commit uses [skip ci]; pages.yml listens for a completed Screenshots
+# run on main so the landing page is rebuilt after that commit lands.
 #
-# Now the work happens once, in one run:
+# The work happens once, in one run:
 #
 #   render   the widget-tree renders: docs/screenshots/ for the README and
 #            the landing page, plus the phone-size and multi-window set with

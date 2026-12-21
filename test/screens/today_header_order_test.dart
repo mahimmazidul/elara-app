@@ -61,9 +61,16 @@ void main() {
       reason: 'Today must reuse the shared bar rather than roll its own',
     );
     // And the bar it reuses must size its opaque span from the title's own line
-    // box, which is the fix for "broken in half / top gone".
+    // box and bottom padding, which is the fix for "broken in half / top gone".
     final bar = File('lib/widgets/elara_screen.dart').readAsStringSync();
     expect(bar.contains('_compactBarTitleTop + _titleLineHeight'), isTrue);
+    expect(
+      bar.contains(
+        'final opaqueTo = (safeTop + _compactBarContentHeight) / barHeight;',
+      ),
+      isTrue,
+      reason: 'The compact title and its padding need an opaque background',
+    );
   });
 
   test('the header clears the status bar', () {

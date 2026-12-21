@@ -60,7 +60,7 @@ contraception/loss/pregnancy/pause states say the things they exist for:
 | Withdraw consent | Every schedule cancelled **before** the data dies | `test/widgets/privacy_data_section_test.dart` |
 | Theme change / keyboard / rotation | The status and navigation bars keep one style, no strobe | `test/widgets/system_ui_stability_test.dart` |
 | App resumed from background | Reminders reschedule; no permission ask | `main.dart` `_refreshSchedule` contract |
-| Flickering bars + app exiting after seconds on mid-range phones | Fixed 2026-12-21 (one writer for the bars; see the fix commit) | **Device session**: install on a Redmi-class phone, leave the app open through a keyboard open/close, theme flip and one screen rotation |
+| Flickering bars + app exiting after seconds on mid-range phones | Bar style has one writer; the exit report still needs device confirmation | Bar style: `test/widgets/system_ui_stability_test.dart`. Exit: **Device session** — install on a Redmi-class phone, leave the app open through a keyboard open/close, theme flip and one screen rotation |
 | Boot completed broadcast | Scheduled reminders survive reboot | **Device session** (the receiver is registered; the alarm firing is not automatable here) |
 
 ## 5. Backup, restore and data lifecycle
@@ -89,6 +89,8 @@ by the Screenshots workflow (`docs/screenshots-device` artifact).
 | Landscape phone (short height) | Nav compacts; the read stays | `responsive_test.dart` › shapes |
 | Unfolded foldable width (673 dp) | Lays out as its own size class | same |
 | The hero on a 1080×2400 phone | The countdown clears the floating bar | **Device session** on the reporter's Redmi (the capture in `docs/device-screenshots/` shows the hero clipped under the bar at 320×640; confirm the scroll reaches the countdown and consider leading the hero with it) |
+| Scrolled Today with the compact title | The title stays readable and the guidance captures have a clean top edge | `tool/screenshots/screenshots_test.dart` measures the heading frame; inspect the refreshed light and dark renders |
+| Landing page after a screenshot refresh | The site builds with the refreshed PNGs | `pages.yml` runs after a successful Screenshots run on main; inspect the Pages deployment |
 
 ## 7. Network and services
 

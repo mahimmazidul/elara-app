@@ -112,6 +112,8 @@ retouched.
 | The "Check on start-up" switch overflowed its row by 60 px at 1.5× text | replaced with the same shape as the notification switches: an `Expanded` label column and a `Switch.adaptive` |
 | The version header overflowed at 320 dp and 1.5× text | the row became a `Wrap` |
 | The status bar was a grey band detached from the app | the window drew edge to edge but Flutter painted its own default bar style over it; the style now comes from an `AnnotatedRegion` around the whole app, and the emulator script samples the top strip of the screenshot to check it |
+| Scrolled content showed through the compact title | the shared bar now stays opaque through the title and its padding, with the fade below them |
+| Guidance and avoid captures caught a cropped hero or previous card at the top | the renderer uses measured scroll positioning and checks the heading frame before writing the PNG |
 
 ## The device set
 
