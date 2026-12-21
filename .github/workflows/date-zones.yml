@@ -1,0 +1,82 @@
+# The calendar, in every zone a phone can be in.
+#
+# CI runs in TZ=UTC — which is the one zone where the date bugs this suite
+# exists for cannot happen. A phase classification that answered "yesterday"
+# in Asia/Dhaka before the UTC offset hour, a countdown off by one under a
+# correctly rendered date in every non-UTC zone, a daylight-saving day
+# counting as zero days in America/New_York: all three were invisible to the
+# regular suite because it only ever ran where local time and UTC agree.
+#
+# This workflow runs the date-sensitive tests in the timezones where those
+# bugs live, on every push. The list of zones is a list of the failure
+# shapes, not a random sample: UTC (the control), Asia/Dhaka (fixed +6, the
+# audience), America/New_York (DST), Pacific/Chatham (+12:45, the wildest
+# offset a zone database carries).
+
+name: Date zones
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: date-zones-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: 3.47.9
+
+jobs:
+  zones:
+    name: TZ=${{ matrix.zone }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    strategy:
+      # One zone failing must not hide the others' results: the point of the
+      # matrix is to say *which* zones are broken.
+      fail-fast: false
+      matrix:
+        zone:
+          - UTC
+          - Asia/Dhaka
+          - America/New_York
+          - Pacific/Chatham
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Show the zone under test
+        run: |
+          date
+          TZ=${{ matrix.zone }} date
+
+      # The date-sensitive files, named explicitly: the calendar helpers, the
+      # prediction boundary, the timeline math, and the regression tests that
+      # pin the wall-clock contract. The full suite runs in ci.yml (in UTC);
+      # this job exists purely to run the calendar where the calendar is hard.
+      - name: Run the calendar suite in this zone
+        env:
+          TZ: ${{ matrix.zone }}
+        run: |
+          flutter test --reporter compact \
+            test/data/date_keys_test.dart \
+            test/widgets/date_key_lookup_test.dart \
+            test/services/prediction_calendar_test.dart \
+            test/services/prediction_service_test.dart \
+            test/utils/phase_timeline_history_test.dart \
+            test/utils/history_quality_test.dart

@@ -5,6 +5,45 @@
 - **Review base:** `da7b54e` (`main`, audit snapshot from 2026-12-10)
 - **Review state:** findings only; no app behavior fixes are included.
 
+## Resolution: 2026-12-21 hardening pass
+
+Every finding in the register below has been **fixed and regression-tested**
+on `main`. The findings are kept as written for the record. The summary:
+
+| # | Finding | Fixed in | Regression test |
+| --- | --- | --- | --- |
+| 1 | P1 · Consent withdrawal left reminders scheduled | `fix(notifications)` — withdrawal cancels everything first (`cancelEverything`), reschedules nothing after; call order asserted | `privacy_data_section_test` › withdrawal-order contract |
+| 2 | P2 · Prediction classified yesterday in the early morning (+offset zones) | `fix(dates)` — the requested day crosses the isolate boundary as a whole calendar day (`utcCalendarDay`), both paths | `prediction_calendar_test` › 02:00 and 21:00 wall-clock cases (production `compute()` path) |
+| 3 | P2 · Partial climate fallbacks lost their "estimated" marker in cache | `fix(climate)` — schema v5 persists `is_fallback`/`season_note`, with a migration that keeps old rows' old meaning | `climate_service_test` › partial-fallback reload; `database_helper_test` › provenance round-trip + real v4→v5 file migration |
+| 4 | P2 · Committed lockfile did not resolve under the pinned toolchain | `fix(dates)` — `pubspec.lock` regenerated under 3.47.9; `flutter pub get --enforce-lockfile` passes | CI `Resolve dependencies` + the committed lock |
+| 5 | P2 · `daysBetween` wrong across DST transitions | `fix(dates)` — days counted as UTC ordinals | `date_keys_test` › 23-hour and 25-hour days count as 1 |
+| 6 | P2 · Backup accepted an unbounded PBKDF2 workload | `fix(hardening)` — `maxPbkdf2Iterations` bound + field-shape checks at parse | `backup_service_test` › billion-round refusal in parse time |
+| 7 | P2 · Notification permission requested without opt-in | `fix(notifications)` — ask only at explicit "Enable notifications", after in-app rationale; denial keeps intent and names the way back | `notifications_permission_test` › 4 cases (ask-after-consent, denial, grant, teardown) |
+| 8 | P3 · Database open did not await the default-settings batch | `fix(climate)` — awaited | covered by the cold-start schema tests |
+| 9 | P3 · Update checker discarded its stale cache when offline | `fix(hardening)` — stale cache served on outage/rate-limit, marked `isStale`, labelled "checked earlier" in the UI | `update_service_test` › stale fallback ×2 + no-cache failure + provider summary |
+| 10 | P2 hardening · Declared SDK floor below the patched floor | `fix(hardening)` — floors raised to Dart 3.13.7 / Flutter 3.47.8 | `tool/check_workflows.py` keeps every workflow on the pin |
+
+**Also changed beyond the register (owner's multi-device directive):**
+
+- The register's #2 was the tip of a deeper defect class: engine calendar
+  dates (UTC midnights) were read as instants by the shared date helpers,
+  so `daysUntilNextPeriod` could disagree with the rendered date in every
+  non-UTC zone. `ElaraResult` now normalizes every date it hands the UI.
+- New CI workflow `date-zones.yml` runs the calendar suite under
+  `TZ=UTC`, `Asia/Dhaka`, `America/New_York` and `Pacific/Chatham` — the
+  zones where these bugs lived — on every push. UTC-only CI was the reason
+  the register existed.
+
+**Verification run in this pass:** targeted suites green locally under the
+pinned 3.47.9 toolchain (dates ×5 zones, prediction incl. the production
+isolate path, notifications, privacy/withdrawal, database + migration,
+climate, backup, update, about/settings ripple checks); `dart analyze` on
+every touched file; `tool/check_workflows.py`, `tool/check_manifest.py`,
+`tool/check_pins.py` green. Full suite + Android emulator matrix run in
+GitHub Actions after push, per `docs/TESTING_POLICY.md`.
+
+---
+
 ## Instructions for the next agent
 
 Please read this review before changing code. Address the findings in priority order, add/retain focused regression tests, and update this handoff with what was fixed and what verification ran. Do not treat this document as permission to change or delete user data. Verify the Android permission, notification, and calendar-date behavior on the relevant Android/timezone paths.
