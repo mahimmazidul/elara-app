@@ -14,7 +14,11 @@ void main() {
     var cursor = from ?? day(1, 1);
     final out = <DateTime>[cursor];
     for (final gap in gaps) {
-      cursor = cursor.add(Duration(days: gap));
+      // Calendar days, not 24-hour steps: a recorded start is always a
+      // midnight, and plain duration arithmetic drifts off the midnight grid
+      // across a daylight-saving change (it reported 58 days where the record
+      // said 59 in Pacific/Chatham on the first date-zones run).
+      cursor = DateTime(cursor.year, cursor.month, cursor.day + gap);
       out.add(cursor);
     }
     return out;

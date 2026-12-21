@@ -176,7 +176,7 @@ class RemindersScreen extends StatelessWidget {
   ];
   static String _upcomingLabel(DateTime date, DateTime today) {
     if (date == today) return 'Today';
-    if (date == today.add(const Duration(days: 1))) return 'Tomorrow';
+    if (date == addCalendarDays(today, 1)) return 'Tomorrow';
     return '${date.day} ${_months[date.month - 1]}';
   }
 

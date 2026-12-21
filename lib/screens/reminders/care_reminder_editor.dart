@@ -313,7 +313,7 @@ class _CareReminderEditorState extends State<CareReminderEditor> {
   static String _formatDate(DateTime date) {
     final today = dateOnly(DateTime.now());
     if (date == today) return 'Today, ${date.day} ${_months[date.month - 1]}';
-    if (date == today.add(const Duration(days: 1))) {
+    if (date == addCalendarDays(today, 1)) {
       return 'Tomorrow, ${date.day} ${_months[date.month - 1]}';
     }
     return '${date.day} ${_months[date.month - 1]} ${date.year}';

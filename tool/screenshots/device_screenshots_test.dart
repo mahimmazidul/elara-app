@@ -1948,4 +1948,10 @@ class _Graph {
 class _NoopRescheduler implements NotificationRescheduler {
   @override
   Future<void> reschedule() async {}
+
+  @override
+  Future<bool> requestPermission() async => false;
+
+  @override
+  Future<void> cancelEverything() async {}
 }

@@ -25,6 +25,21 @@ DateTime dateOnly(DateTime value) {
   return DateTime(local.year, local.month, local.day);
 }
 
+/// [days] calendar days away from [date]'s day, landing on that day's local
+/// midnight.
+///
+/// `Duration(days: n)` is exactly n×24 hours, but a calendar day is not —
+/// daylight saving days are 23 or 25 hours long. Adding plain durations to
+/// local midnights across a transition lands on 23:00 or 01:00 of a
+/// neighboring day, and every day-level comparison made against it is off
+/// by one. That off-by-one hid in a gap counter in Pacific/Chatham (+12:45)
+/// on the first run of the date-zones CI matrix; this helper is the
+/// arithmetic the day grid actually means.
+DateTime addCalendarDays(DateTime date, int days) {
+  final day = dateOnly(date);
+  return DateTime(day.year, day.month, day.day + days);
+}
+
 /// Calendar days from [start] to [end], counted on the calendar, not the
 /// clock.
 ///

@@ -258,7 +258,7 @@ class CycleProvider extends ChangeNotifier {
       final start = dateOnly(cycle.startDate);
       // A start with no length recorded still owns its own day.
       final span = (cycle.duration ?? 1) - 1;
-      final end = start.add(Duration(days: span));
+      final end = addCalendarDays(start, span);
       if (!day.isBefore(start) && !day.isAfter(end)) return cycle;
     }
     return null;

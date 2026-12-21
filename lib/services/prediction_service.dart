@@ -328,19 +328,18 @@ class PredictionService {
   PredictionService({
     DatabaseHelper? database,
     ClimateService? climateService,
-    core.ElaraFusion? fusion,
+    this.fusion,
     DateTime Function()? clock,
   })  : _database = database ?? DatabaseHelper.instance,
        _climateService = climateService ?? ClimateService(),
-       _fusion = fusion,
        _clock = clock ?? DateTime.now;
   final DatabaseHelper _database;
   final ClimateService _climateService;
 
   /// A custom fusion can only run on the isolate that injected it, so when
   /// one is supplied (tests) the CPU core runs on the main isolate. In
-  /// production `_fusion` is null and [predict] uses `compute()`.
-  final core.ElaraFusion? _fusion;
+  /// production [fusion] is null and [predict] uses `compute()`.
+  final core.ElaraFusion? fusion;
   final DateTime Function() _clock;
 
   static const int minimumClassifiableCycleLength = 15;
@@ -394,7 +393,7 @@ class PredictionService {
           record.periodDuration,
         );
     _PredictionSnapshot? snapshot;
-    if (_fusion == null) {
+    if (fusion == null) {
       final payload = _PredictionPayload(
         history: history.map(toRow).toList(growable: false),
         dateMillis: today.millisecondsSinceEpoch,
@@ -409,7 +408,7 @@ class PredictionService {
       );
       snapshot = await compute(_computePrediction, payload);
     } else {
-      snapshot = _computeSnapshot(history, today, conditions, _fusion);
+      snapshot = _computeSnapshot(history, today, conditions, fusion!);
     }
     if (snapshot == null) return null;
     return _fromSnapshot(snapshot, environment, now);

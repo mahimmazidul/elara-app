@@ -35,7 +35,7 @@ class RemindersProvider extends ChangeNotifier {
 
   List<CareReminder> upcoming({DateTime? from, int days = 7}) {
     final start = dateOnly(from ?? DateTime.now());
-    final end = start.add(Duration(days: days));
+    final end = addCalendarDays(start, days);
     return _window
         .where((r) => !r.done)
         .where((r) => !dateOnly(r.date).isBefore(start))
@@ -59,8 +59,8 @@ class RemindersProvider extends ChangeNotifier {
     try {
       final today = dateOnly(DateTime.now());
       _window = await _database.getRemindersBetween(
-        today.subtract(const Duration(days: windowDays)),
-        today.add(const Duration(days: horizonDays)),
+        addCalendarDays(today, -windowDays),
+        addCalendarDays(today, horizonDays),
       );
       _isLoaded = true;
       _lastError = null;
@@ -85,8 +85,8 @@ class RemindersProvider extends ChangeNotifier {
     }
     final day = dateOnly(date);
     final today = dateOnly(DateTime.now());
-    if (day.isBefore(today.subtract(const Duration(days: windowDays))) ||
-        day.isAfter(today.add(const Duration(days: horizonDays)))) {
+    if (day.isBefore(addCalendarDays(today, -windowDays)) ||
+        day.isAfter(addCalendarDays(today, horizonDays))) {
       _lastError = 'That date is outside the range Elara keeps.';
       notifyListeners();
       return false;

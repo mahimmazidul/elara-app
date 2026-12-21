@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import '../../data/date_keys.dart';
 import '../../data/models/climate_snapshot.dart';
 import '../../models/elara_result.dart';
 import '../../providers/cycle_provider.dart';
@@ -27,7 +28,7 @@ class InsightsStats {
   }) {
     final snapshots = history ?? const <ClimateSnapshot>[];
     if (snapshots.isEmpty) return const [];
-    final cutoff = (today ?? DateTime.now()).subtract(Duration(days: days));
+    final cutoff = addCalendarDays(today ?? DateTime.now(), -days);
     return [
       for (final snapshot in snapshots)
         if (!snapshot.date.isBefore(cutoff))

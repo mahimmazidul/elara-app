@@ -10,14 +10,13 @@ class UpdateProvider extends ChangeNotifier {
     String? installedVersion,
     DateTime Function()? clock,
 
-    void Function(DateTime checkedAt)? onChecked,
+    this.onChecked,
   }) : _service = service ?? UpdateService(),
        installedVersion = installedVersion ?? AppInfo.version,
-       _clock = clock ?? DateTime.now,
-       _onChecked = onChecked;
+       _clock = clock ?? DateTime.now;
   final UpdateService _service;
   final DateTime Function() _clock;
-  final void Function(DateTime checkedAt)? _onChecked;
+  final void Function(DateTime checkedAt)? onChecked;
 
   final String installedVersion;
   UpdateStatus _status = UpdateStatus.idle;
@@ -84,7 +83,7 @@ class UpdateProvider extends ChangeNotifier {
         _isOffline = isOffline;
     }
 
-    _onChecked?.call(_lastCheckedAt!);
+    onChecked?.call(_lastCheckedAt!);
     notifyListeners();
   }
 
