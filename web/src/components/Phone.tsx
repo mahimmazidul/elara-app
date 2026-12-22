@@ -23,16 +23,23 @@ export function Phone({ screens, index = 0, mode = "auto", eager = false, classN
       <div className="phone-screen">
         {screens.map((s, i) => {
           const active = i === index;
+          const pinned = mode !== "auto";
 
-          if (mode !== "auto") {
-            const src = mode === "dark" && s.dark ? s.dark : s.light;
+          if (pinned) {
+            // A pinned phone is a deliberate light/dark comparison, not an
+            // auto-theme phone. Keep the selected variant on the element so
+            // the root theme cannot hide it or accidentally reveal its pair.
+            const variant = mode === "dark" && s.dark ? "dark" : "light";
+            const src = variant === "dark" ? s.dark! : s.light;
             return (
               <img
                 key={i}
                 className="shot"
                 data-active={active}
-                data-variant="light"
-                data-has-dark="false"
+                data-mode={mode}
+                data-variant={variant}
+                data-has-dark={Boolean(s.dark)}
+                data-pinned="true"
                 src={src}
                 alt={active ? s.alt : ""}
                 aria-hidden={!active}
@@ -48,9 +55,10 @@ export function Phone({ screens, index = 0, mode = "auto", eager = false, classN
               <img
                 className="shot"
                 data-active={active}
+                data-mode="auto"
                 data-variant="light"
                 data-has-dark={Boolean(s.dark)}
-                data-dim={!s.dark}
+                data-dim={!s.dark ? "true" : undefined}
                 src={s.light}
                 alt={active ? s.alt : ""}
                 aria-hidden={!active}
@@ -62,6 +70,7 @@ export function Phone({ screens, index = 0, mode = "auto", eager = false, classN
                 <img
                   className="shot"
                   data-active={active}
+                  data-mode="auto"
                   data-variant="dark"
                   src={s.dark}
                   alt=""

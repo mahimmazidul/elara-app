@@ -5,7 +5,7 @@ import 'models/cycle_mode.dart';
 /// The ten states Elara can be in, and the hand-written "Ways to help" and
 /// "Ways to avoid" copy for each one.
 ///
-/// Ten, not four: the four cycle phases (menstrual, follicular, ovulation,
+/// Ten, not four: the four cycle phases (menstrual, follicular, ovulatory,
 /// luteal) plus the six modes the app can be sitting in - predicting is the
 /// phase system, and then hormonal contraception, a pregnancy, a loss, the
 /// weeks after a birth, and "rather not say". The rows used to be generic in
@@ -82,7 +82,7 @@ String waysKeyFor({
 const List<String> waysKeys = [
   'menstrual',
   'follicular',
-  'ovulation',
+  'ovulatory',
   'luteal',
   'contraception',
   'pregnancy',
@@ -254,7 +254,7 @@ const Map<String, WaysCopy> _sets = {
       ),
     ],
   ),
-  'ovulation': WaysCopy(
+  'ovulatory': WaysCopy(
     source: 'ACOG · WHO',
     help: [
       WaysItem(
@@ -637,9 +637,14 @@ const Map<String, WaysCopy> _sets = {
   'unsure': _unsure,
 };
 
+/// The app calls this phase [ovulatory]. Accept the older [ovulation] spelling
+/// at the content boundary too, so an existing caller cannot silently fall back
+/// to the generic set.
+String _canonicalWaysKey(String key) => key == 'ovulation' ? 'ovulatory' : key;
+
 /// Look up the set for a key, defaulting to "rather not say" - the honest
 /// answer when the app does not know her state.
-WaysCopy waysCopyFor(String key) => _sets[key] ?? _unsure;
+WaysCopy waysCopyFor(String key) => _sets[_canonicalWaysKey(key)] ?? _unsure;
 
 /// The "Ways to help" cards as the row's own type, so the widget that renders
 /// them does not need to know whether the copy came from a phase or a mode.
@@ -656,7 +661,7 @@ List<CareSuggestion> waysHelpSuggestions(String key) => [
     CareSuggestion(
       title: item.title,
       body: item.body,
-      basis: CareBasis.phase,
+      basis: _isPhaseKey(key) ? CareBasis.phase : CareBasis.general,
       kind: CareKind.comfort,
       // Two different lines, doing two different jobs.
       //
@@ -676,11 +681,11 @@ List<CareSuggestion> waysHelpSuggestions(String key) => [
 const Set<String> _phaseKeys = {
   'menstrual',
   'follicular',
-  'ovulation',
+  'ovulatory',
   'luteal',
 };
 
-bool _isPhaseKey(String key) => _phaseKeys.contains(key);
+bool _isPhaseKey(String key) => _phaseKeys.contains(_canonicalWaysKey(key));
 
 /// The avoid row's own type, built from the same list.
 List<PartnerAvoid> waysAvoidItems(String key) => [

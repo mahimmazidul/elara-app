@@ -19,6 +19,8 @@ import '../../widgets/primitives.dart';
 /// the bottom edge of the panel itself. Everything else on the screen is
 /// paper and ink.
 class ProtoHero extends StatelessWidget {
+  static const Key countdownKey = Key('hero-countdown');
+
   const ProtoHero({
     super.key,
     required this.result,
@@ -202,6 +204,7 @@ class ProtoHero extends StatelessWidget {
                 );
 
                 final footer = Column(
+                  key: countdownKey,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [

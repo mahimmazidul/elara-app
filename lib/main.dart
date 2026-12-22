@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -134,6 +136,7 @@ class _ElaraRootState extends State<_ElaraRoot> with WidgetsBindingObserver {
   late final NotificationService _notifications;
   late final ValueNotifier<double> _shellProgress;
   late final ShellNavigatorObserver _shellObserver;
+  Timer? _dayTimer;
   @override
   void initState() {
     super.initState();
@@ -143,6 +146,12 @@ class _ElaraRootState extends State<_ElaraRoot> with WidgetsBindingObserver {
     _shellObserver = ShellNavigatorObserver(progress: _shellProgress);
 
     WidgetsBinding.instance.addPostFrameCallback((_) => _refreshSchedule());
+    // Resume refreshes a forecast, but a phone left open does not necessarily
+    // receive a lifecycle event at midnight. Check the provider's calendar day
+    // once a minute so an open Today screen also rolls over to the new date.
+    _dayTimer = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (mounted) context.read<PredictionProvider>().checkCalendarDay();
+    });
   }
 
   @override
@@ -225,6 +234,8 @@ class _ElaraRootState extends State<_ElaraRoot> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _dayTimer?.cancel();
+    _dayTimer = null;
     _shellProgress.dispose();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();

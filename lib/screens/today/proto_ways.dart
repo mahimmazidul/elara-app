@@ -476,37 +476,37 @@ class _ProtoWaysState extends State<ProtoWays> {
                     // is fed the pitch the builder laid the cards out with, so
                     // "one swipe, one whole card" is exact rather than close.
                     physics: CardSnapPhysics(pitch: _pitch),
-                    // `bleed` in from the display edge on both sides: a card
-                    // scrolled to the end now stops with air around it instead
-                    // of its last word running into the bezel.
-                    padding: EdgeInsets.only(
-                      left: bleed * 2,
-                      right: bleed * 2 + kWaysCardGap,
-                    ),
+                    // The row has already cancelled the parent's gutter with
+                    // the transform above. Add that gutter back exactly once:
+                    // the heading and the first card then share the same left
+                    // edge, while the last card keeps the same right margin.
+                    padding: EdgeInsets.symmetric(horizontal: bleed),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        for (final suggestion in _items)
-                          Padding(
-                            padding: const EdgeInsets.only(right: kWaysCardGap),
-                            // [MeasuredAtWidth]: a card is a fraction of the
-                            // row, but `IntrinsicHeight` measures each child at
-                            // the row's width - so without this every paragraph
-                            // counts as one line and the row is sized too
-                            // short. That is what sliced a card's last line in
-                            // half. See the class for the whole story.
-                            child: MeasuredAtWidth(
+                        for (var i = 0; i < _items.length; i++) ...[
+                          // [MeasuredAtWidth]: a card is a fraction of the
+                          // row, but `IntrinsicHeight` measures each child at
+                          // the row's width - so without this every paragraph
+                          // counts as one line and the row is sized too short.
+                          // That is what sliced a card's last line in half.
+                          MeasuredAtWidth(
+                            width: cardWidth,
+                            child: SizedBox(
                               width: cardWidth,
-                              child: SizedBox(
-                                width: cardWidth,
-                                child: _WayCard(
-                                  suggestion: suggestion,
-                                  phaseKey: widget.phaseKey,
-                                  onTap: () => _openSheet(context),
-                                ),
+                              child: _WayCard(
+                                suggestion: _items[i],
+                                phaseKey: widget.phaseKey,
+                                onTap: () => _openSheet(context),
                               ),
                             ),
                           ),
+                          // Only the gaps between cards belong to the row.
+                          // A trailing gap would make the final card stop one
+                          // gap short of the right gutter after the last swipe.
+                          if (i < _items.length - 1)
+                            const SizedBox(width: kWaysCardGap),
+                        ],
                       ],
                     ),
                   ),
@@ -1014,6 +1014,11 @@ class _ProtoAvoidState extends State<ProtoAvoid> {
   final _controller = ScrollController();
   int _index = 0;
 
+  /// The pitch used by both the layout and the snap physics. The avoid row
+  /// previously snapped from the viewport with the old 84% ratio while its
+  /// cards were laid out at 78%, so a swipe could stop between cards.
+  double _pitch = 0;
+
   @override
   void dispose() {
     _controller.dispose();
@@ -1023,7 +1028,9 @@ class _ProtoAvoidState extends State<ProtoAvoid> {
   void _onScroll() {
     if (!_controller.hasClients) return;
     final position = _controller.position;
-    final width = waysCardPitch(position.viewportDimension);
+    final width = _pitch > 0
+        ? _pitch
+        : waysCardPitch(position.viewportDimension);
     final items = waysAvoidItems(widget.phaseKey);
     if (items.isEmpty) return;
     final next = (position.pixels / width).round().clamp(0, items.length - 1);
@@ -1046,31 +1053,23 @@ class _ProtoAvoidState extends State<ProtoAvoid> {
           onAction: widget.onSeeAll,
         ),
         const SizedBox(height: ElaraSpacing.md),
-        Builder(
-          builder: (context) {
+        LayoutBuilder(
+          builder: (context, constraints) {
             final bleed = ElaraSpacing.pageInsets(context).left;
-            // Same row allowance and the same card arithmetic as the help row,
-            // so the two rows stay identical in geometry at every window size -
-            // which is what "ways to avoid is totally okay" was comparing.
+            // Use the row's actual allowance, just like the help row. On a
+            // wide window `rowMaxWidth` caps the card, not the viewport; using
+            // it for the viewport as well made the avoid row wider than its
+            // parent and pushed its first card away from the heading.
             final fullWidth = ElaraLayout.of(context).rowMaxWidth;
             final cardWidth = rowCardWidth(
               fullWidth,
               ratio: kWaysCardReadableRatio,
             );
+            _pitch = cardWidth + kWaysCardGap;
             return Transform.translate(
               offset: Offset(-bleed, 0),
-              // The scroll view is `fullWidth + bleed * 2` wide, because it
-              // carries that much padding so a card can rest clear of the
-              // display edge. Sizing this box to `fullWidth` gave the row LESS
-              // width than its own horizontal padding, so the first card was
-              // laid out entirely outside the viewport: one card's worth of
-              // empty space on the left (the orange box in the report), the
-              // card cut off at the right, and the height computed from a card
-              // nobody could see - which is the other orange box, the empty
-              // row. The help row above already used `constraints.maxWidth +
-              // bleed * 2`; these two rows are supposed to be identical.
               child: SizedBox(
-                width: fullWidth + bleed * 2,
+                width: constraints.maxWidth + bleed * 2,
                 // Same intrinsic-height approach as ProtoWays: the tallest
                 // card decides, no arithmetic.
                 child: IntrinsicHeight(
@@ -1085,37 +1084,31 @@ class _ProtoAvoidState extends State<ProtoAvoid> {
                       key: avoidRowKey,
                       controller: _controller,
                       scrollDirection: Axis.horizontal,
-                      // Same snap as the help row - this row is the one the
-                      // user says behaves correctly, and the only difference
-                      // was the card count, so it keeps identical physics.
-                      physics: const CardSnapPhysics(
+                      // The same pitch as the help row. Supplying it here is
+                      // essential: the default fallback still used the old
+                      // 84% viewport ratio and could disagree with the cards.
+                      physics: CardSnapPhysics(
+                        pitch: _pitch,
                         parent: ClampingScrollPhysics(),
                       ),
-                      padding: EdgeInsets.only(
-                        left: bleed * 2,
-                        right: bleed * 2 + kWaysCardGap,
-                      ),
+                      padding: EdgeInsets.symmetric(horizontal: bleed),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          for (final item in items)
-                            Padding(
-                              padding: const EdgeInsets.only(
-                                right: kWaysCardGap,
-                              ),
-                              // Same measurement fix as the help row: measure a
-                              // card at its own width, not the row's.
-                              child: MeasuredAtWidth(
+                          for (var i = 0; i < items.length; i++) ...[
+                            MeasuredAtWidth(
+                              width: cardWidth,
+                              child: SizedBox(
                                 width: cardWidth,
-                                child: SizedBox(
-                                  width: cardWidth,
-                                  child: _AvoidCard(
-                                    item: item,
-                                    phaseKey: widget.phaseKey,
-                                  ),
+                                child: _AvoidCard(
+                                  item: items[i],
+                                  phaseKey: widget.phaseKey,
                                 ),
                               ),
                             ),
+                            if (i < items.length - 1)
+                              const SizedBox(width: kWaysCardGap),
+                          ],
                         ],
                       ),
                     ),
@@ -1169,6 +1162,7 @@ class _AvoidCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final type = context.type;
+    final isPhase = ElaraTheme.isCyclePhase(phaseKey);
 
     return ProtoCard(
       tone: ProtoCardTone.raised,
@@ -1232,7 +1226,7 @@ class _AvoidCard extends StatelessWidget {
                 const SizedBox(width: ElaraSpacing.xs),
                 Expanded(
                   child: Text(
-                    'From the phase guide',
+                    isPhase ? 'From the phase guide' : 'Written for this mode',
                     style: type.caption(tokens.textSecondaryStrong, size: 12),
                   ),
                 ),
