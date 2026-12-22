@@ -69,6 +69,8 @@ jobs:
       # prediction boundary, the timeline math, and the regression tests that
       # pin the wall-clock contract. The full suite runs in ci.yml (in UTC);
       # this job exists purely to run the calendar where the calendar is hard.
+      # The provider files also cover midnight rollover and future-date guards
+      # with an injected running clock, so those checks run in every zone too.
       - name: Run the calendar suite in this zone
         env:
           TZ: ${{ matrix.zone }}
@@ -79,4 +81,6 @@ jobs:
             test/services/prediction_calendar_test.dart \
             test/services/prediction_service_test.dart \
             test/utils/phase_timeline_history_test.dart \
-            test/utils/history_quality_test.dart
+            test/utils/history_quality_test.dart \
+            test/providers/providers_test.dart \
+            test/providers/edge_date_scenarios_test.dart
