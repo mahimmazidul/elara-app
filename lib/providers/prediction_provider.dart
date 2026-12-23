@@ -1,13 +1,20 @@
 import 'package:flutter/widgets.dart';
+import '../data/date_keys.dart';
 import '../models/elara_result.dart';
 import '../services/prediction_service.dart';
 
 class PredictionProvider extends ChangeNotifier with WidgetsBindingObserver {
-  PredictionProvider({PredictionService? predictionService})
-    : _service = predictionService ?? PredictionService() {
+  PredictionProvider({
+    PredictionService? predictionService,
+    DateTime Function()? clock,
+  }) : _service = predictionService ?? PredictionService(),
+       _clock = clock ?? DateTime.now {
     WidgetsBinding.instance.addObserver(this);
+    _visibleDay = dateOnly(_clock());
   }
   final PredictionService _service;
+  final DateTime Function() _clock;
+  late DateTime _visibleDay;
   ElaraResult? _result;
   bool _isLoading = false;
   String? _lastError;
@@ -44,7 +51,7 @@ class PredictionProvider extends ChangeNotifier with WidgetsBindingObserver {
     try {
       final result = await _service.predict();
       _result = result;
-      _lastUpdated = DateTime.now();
+      _lastUpdated = _clock();
       _lastError = null;
       return result;
     } catch (error) {
@@ -73,9 +80,24 @@ class PredictionProvider extends ChangeNotifier with WidgetsBindingObserver {
     });
   }
 
+  /// Recomputes when the local calendar day changes, not merely when the app
+  /// is resumed. The immediate notification also repaints a date-only header
+  /// if the prediction service has no history or cannot produce a result.
+  /// Public so the running-clock behavior can be tested without waiting for a
+  /// real midnight.
+  void checkCalendarDay() {
+    if (_disposed) return;
+    final today = dateOnly(_clock());
+    if (today == _visibleDay) return;
+    _visibleDay = today;
+    refresh(force: true);
+    notifyListeners();
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      checkCalendarDay();
       refresh();
     }
   }

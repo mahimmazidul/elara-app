@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+
 import 'app_info.dart';
 import 'data/database_helper.dart';
 import 'providers/climate_provider.dart';
@@ -20,6 +21,7 @@ import 'services/notification_service.dart';
 import 'utils/phase_timeline.dart';
 import 'theme/elara_theme.dart';
 import 'theme/system_overlay_style.dart';
+import 'widgets/calendar_day_ticker.dart';
 import 'widgets/shell_observer.dart';
 
 void main() {
@@ -209,13 +211,19 @@ class _ElaraRootState extends State<_ElaraRoot> with WidgetsBindingObserver {
         // values, the style is re-sent alternately, and the status-bar and
         // navigation-bar icons strobe — light icons over a page that never
         // changed colour.
-        builder: (context, child) => ElaraSystemUiRegion(
-          brightness: switch (themeMode) {
-            ThemeMode.dark => Brightness.dark,
-            ThemeMode.light => Brightness.light,
-            ThemeMode.system => MediaQuery.platformBrightnessOf(context),
-          },
-          child: child ?? const SizedBox.shrink(),
+        builder: (_, child) => CalendarDayTicker(
+          // A phone left open does not necessarily receive a lifecycle event
+          // at midnight. The shell owns this minute timer, not the provider.
+          onCalendarDayChanged: () =>
+              context.read<PredictionProvider>().checkCalendarDay(),
+          child: ElaraSystemUiRegion(
+            brightness: switch (themeMode) {
+              ThemeMode.dark => Brightness.dark,
+              ThemeMode.light => Brightness.light,
+              ThemeMode.system => MediaQuery.platformBrightnessOf(context),
+            },
+            child: child ?? const SizedBox.shrink(),
+          ),
         ),
         navigatorObservers: [_shellObserver],
         home: const ConsentGate(),

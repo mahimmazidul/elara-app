@@ -18,6 +18,7 @@ Last recorded pass: 2026-12-21; device-session items remain queued.
 | Dec 31 → Jan 1 starts | Count as one day apart; refused as the same period | same |
 | A start in the future (tomorrow, next year) | Refused: "A period cannot start in the future." | same |
 | Today as a start | Accepted (today is the last acceptable day) | same |
+| Open Today across local midnight | The provider refreshes cycle day 1 → 2; the shell ticker checks every minute and cancels on disposal | `test/providers/providers_test.dart`, `test/widgets/calendar_day_ticker_test.dart`; provider files also run in the four-zone CI matrix |
 | Two starts one day apart | Refused as the same period, with the earlier date named | same |
 | Ten days apart | The first accepted gap | same |
 | Duration 0 | Refused | same |
@@ -40,7 +41,8 @@ Last recorded pass: 2026-12-21; device-session items remain queued.
 
 ## 3. States and modes
 
-All ten states (four phases × six modes) have help and avoid copy, and the
+All nine hand-written states (four phases plus five non-predicting modes) have
+help and avoid copy; predicting uses the phase-specific set. The
 contraception/loss/pregnancy/pause states say the things they exist for:
 `test/widgets/ways_to_avoid_test.dart`, `test/content/claims_test.dart`.
 
@@ -88,8 +90,9 @@ by the Screenshots workflow (`docs/screenshots-device` artifact).
 | 200% text | Every tab survives; calendar cells grow | `responsive_test.dart`, `s12_text_scale_test.dart` |
 | Landscape phone (short height) | Nav compacts; the read stays | `responsive_test.dart` › shapes |
 | Unfolded foldable width (673 dp) | Lays out as its own size class | same |
-| The hero on a 1080×2400 phone | The countdown clears the floating bar | **Device session** on the reporter's Redmi (the capture in `docs/device-screenshots/` shows the hero clipped under the bar at 320×640; confirm the scroll reaches the countdown and consider leading the hero with it) |
+| The hero at 320×640 | A normal vertical scroll reveals the whole countdown above the navigation fade and capsule; the initial capture may still place it behind the bar | `test/widgets/responsive_test.dart` › `the countdown scrolls clear of the navigation bar`; refreshed device capture and physical Redmi session remain queued |
 | Scrolled Today with the compact title | The title stays readable and the guidance captures have a clean top edge | `tool/screenshots/screenshots_test.dart` measures the heading frame; inspect the refreshed light and dark renders |
+| Landing page phones and small-screen navigation | Pinned light/dark variants stay pinned, AUTO follows the root theme, captures are not cropped, and anchored content clears the fixed header | `web/src/components/Phone.tsx`, `web/src/index.css`; local Playwright at 320, 390 and 1440px plus `npm run build`. Direct external preview fetch still requires the sandbox traffic-access token |
 | Landing page after a screenshot refresh | The site builds with the refreshed PNGs | `pages.yml` runs after a successful Screenshots run on main; inspect the Pages deployment |
 
 ## 7. Network and services

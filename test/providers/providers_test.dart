@@ -258,19 +258,20 @@ void main() {
   });
 
   group('PredictionProvider', () {
-    PredictionProvider build({DateTime? now}) {
-      DateTime clock() => now ?? DateTime(2026, 4, 10, 9);
+    PredictionProvider build({DateTime? now, DateTime Function()? clock}) {
+      final readClock = clock ?? (() => now ?? DateTime(2026, 4, 10, 9));
       return PredictionProvider(
         predictionService: PredictionService(
           database: db,
           climateService: ClimateService(
             database: db,
             httpClient: MockClient((_) async => http.Response('down', 500)),
-            clock: clock,
+            clock: readClock,
             timeout: const Duration(seconds: 2),
           ),
-          clock: clock,
+          clock: readClock,
         ),
+        clock: readClock,
       );
     }
 
@@ -358,6 +359,25 @@ void main() {
 
       // Let the in-flight run finish so the test does not leak it.
       await provider.refresh();
+    });
+
+    test('an open provider refreshes when the calendar day changes', () async {
+      var now = DateTime(2026, 4, 10, 23, 59);
+      await seed(now: now);
+      final provider = build(clock: () => now);
+      addTearDown(provider.dispose);
+
+      await provider.refresh();
+      expect(provider.result!.phase!.cycleDay, 1);
+
+      // No lifecycle event and no dependency revision: the running provider
+      // must notice the new local day by itself.
+      now = DateTime(2026, 4, 11, 0, 1);
+      provider.checkCalendarDay();
+      await provider.refresh();
+
+      expect(provider.result!.phase!.cycleDay, 2);
+      expect(provider.lastUpdated, now);
     });
 
     test('notifies listeners while loading', () async {

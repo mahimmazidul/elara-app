@@ -149,4 +149,28 @@ void main() {
       expect(cycles.cycles.single.duration, 5);
     });
   });
+
+  group('a running clock', () {
+    test('a period logged after the date changes is really counted', () async {
+      var now = DateTime(2026, 4, 10, 23, 59);
+      final provider = CycleProvider(database: db, clock: () => now);
+      await provider.load();
+      await provider.addCycle(startDate: DateTime(2026, 4, 1));
+
+      now = DateTime(2026, 4, 20, 0, 1);
+      final saved = await provider.addCycle(
+        startDate: DateTime(2026, 4, 20),
+        duration: 5,
+      );
+      expect(saved, isNotNull);
+      await provider.load();
+      expect(provider.count, 2);
+      expect(provider.latest!.startDate, DateTime(2026, 4, 20));
+
+      // The new clock, not the clock from provider construction, also drives
+      // the future-date guardrail.
+      expect(await provider.addCycle(startDate: DateTime(2026, 4, 21)), isNull);
+      expect(provider.lastError, 'A period cannot start in the future.');
+    });
+  });
 }

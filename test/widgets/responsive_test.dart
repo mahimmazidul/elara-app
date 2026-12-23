@@ -12,10 +12,12 @@ import 'package:elara_app/providers/update_provider.dart';
 import 'package:elara_app/providers/symptoms_provider.dart';
 import 'package:elara_app/providers/settings_provider.dart';
 import 'package:elara_app/screens/root_scaffold.dart';
+import 'package:elara_app/screens/today/proto_hero.dart';
 import 'package:elara_app/services/climate_service.dart';
 import 'package:elara_app/services/backup_service.dart';
 import 'package:elara_app/services/notification_service.dart';
 import 'package:elara_app/services/prediction_service.dart';
+import 'package:elara_app/theme/elara_layout.dart';
 import 'package:elara_app/theme/elara_theme.dart';
 import 'package:elara_app/utils/phase_timeline.dart';
 import 'package:elara_app/widgets/prototype_ui.dart';
@@ -313,6 +315,39 @@ void main() {
         await tester.pump();
         expect(tester.takeException(), isNull, reason: 'tab: $tab');
       }
+    });
+
+    testWidgets('the countdown scrolls clear of the navigation bar',
+        (tester) async {
+      await pumpApp(
+        tester,
+        size: const Size(320, 640),
+        starts: history,
+      );
+
+      final countdown = find.byKey(ProtoHero.countdownKey);
+      expect(countdown, findsOneWidget);
+      final bar = tester.getRect(find.byKey(ElaraNavBar.cardKey));
+      final fadeTop =
+          bar.top - ElaraNavBar.addButtonRise - ElaraLayout.navFadeRamp;
+
+      // The hero is taller than the clear viewport on the reported 320x640
+      // screen. The requirement is not to shrink it into an unreadable card:
+      // a normal vertical scroll must reveal the whole countdown above the
+      // navigation fade and capsule.
+      await tester.drag(
+        find.byType(CustomScrollView).first,
+        const Offset(0, -260),
+      );
+      // Do not use pumpAndSettle here: the hero's count-up and the scroll
+      // ballistics are separate animations, and a suite must be able to fail
+      // on geometry rather than hang waiting for every animation to finish.
+      for (var frame = 0; frame < 4; frame++) {
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+
+      expect(tester.getRect(countdown).bottom, lessThanOrEqualTo(fadeTop));
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('no cycle history still renders on a small screen',

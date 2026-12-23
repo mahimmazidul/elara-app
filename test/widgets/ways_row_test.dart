@@ -110,17 +110,18 @@ void main() {
         reason: 'the card must be the width the pitch is computed from',
       );
 
-      // 2. It rests inside the gutter, not against the glass. The row now pads
-      //    by two gutters at each end (see ProtoWays), so the first card starts
-      //    one gutter further in than the page gutter - which is what keeps a
-      //    card's own text off the bezel.
+      // 2. The first card and its heading share the page gutter. The row
+      //    cancels the parent's padding for the bleed, then adds that gutter
+      //    back once; adding it twice indented the card by another full gutter.
+      final heading = tester.getRect(find.text('Ways to help'));
       expect(
         card.left,
-        closeTo(gutter * 2, 1),
+        closeTo(heading.left, 1),
         reason:
-            'the selected card starts at the page gutter - a clipped card on '
-            'the left is what "half broken" described',
+            'the selected card must align with the section heading, not sit '
+            'one gutter farther in',
       );
+      expect(card.left, closeTo(gutter, 1));
 
       // 3. The whole card is on screen.
       expect(card.right, lessThanOrEqualTo(width));
@@ -272,8 +273,18 @@ void _gestureSuite() {
             matching: find.byType(ProtoCard),
           ),
         );
-        // 2. A card at rest is a whole card: no part of it is cut by the
-        //    display edge in either direction.
+        // 2. A card at rest is a whole card and, except for the final card
+        //    clamped by the right edge, rests on the same gutter as its heading.
+        final gutter = ElaraSpacing.pageInsets(
+          tester.element(find.byType(ProtoWays)),
+        ).left;
+        if (atRest < suggestions.length - 1) {
+          expect(
+            card.left,
+            closeTo(gutter, 1),
+            reason: 'swipe $swipe did not align the card with the gutter',
+          );
+        }
         expect(
           card.left,
           greaterThanOrEqualTo(-1),

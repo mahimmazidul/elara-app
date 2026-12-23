@@ -1,6 +1,9 @@
 import 'package:elara_app/data/ways_copy.dart';
 import 'package:elara_app/screens/today/proto_ways.dart';
+import 'package:elara_app/services/care_recommender.dart';
+import 'package:elara_app/theme/elara_layout.dart';
 import 'package:elara_app/theme/elara_theme.dart';
+import 'package:elara_app/widgets/primitives.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -19,11 +22,19 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: ElaraTheme.light(),
-        home: Scaffold(
-          body: SingleChildScrollView(
-            child: Padding(
-              padding: const EdgeInsets.all(ElaraSpacing.xl),
-              child: ProtoAvoid(phaseKey: phase),
+        home: MediaQuery(
+          data: MediaQueryData(size: Size(width, 900), devicePixelRatio: 1),
+          child: Scaffold(
+            body: Builder(
+              builder: (context) {
+                final gutter = ElaraSpacing.pageInsets(context).left;
+                return SingleChildScrollView(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: gutter),
+                    child: ProtoAvoid(phaseKey: phase),
+                  ),
+                );
+              },
             ),
           ),
         ),
@@ -33,9 +44,10 @@ void main() {
   }
 
   test('every state has a skip list to draw from', () {
-    // All ten - four phases and six modes. The rows used to draw their avoid
-    // cards from the phase guide, which only knew about the four phases, so in
-    // a pregnancy or on contraception this row had nothing to say at all.
+    // All nine hand-written sets - four phases and five non-predicting modes.
+    // Predicting uses the phase sets. The rows used to draw their avoid cards
+    // from the phase guide, which only knew about the four phases, so in a
+    // pregnancy or on contraception this row had nothing to say at all.
     for (final key in waysKeys) {
       final items = waysAvoidItems(key);
       expect(items, isNotEmpty, reason: '$key has no avoid items');
@@ -58,6 +70,56 @@ void main() {
         expect(card.source, isNotNull, reason: '${card.title} has no source');
         expect(card.detail, isNotNull, reason: '${card.title} has no chip');
       }
+    }
+  });
+
+  test('the app phase keys select phase-specific rows', () {
+    for (final key in ['menstrual', 'follicular', 'ovulatory', 'luteal']) {
+      final help = waysHelpSuggestions(key);
+      expect(
+        help.map((suggestion) => suggestion.detail),
+        everyElement('Written for this phase'),
+        reason: '$key was treated as a mode instead of a phase',
+      );
+      expect(
+        help.first.title,
+        isNot(waysHelpSuggestions('unsure').first.title),
+        reason: '$key silently fell back to the generic set',
+      );
+    }
+
+    expect(
+      waysHelpSuggestions('ovulatory').first.title,
+      'Treat the window as a guess',
+    );
+    expect(
+      waysAvoidItems('ovulatory').first.title,
+      "Don't use it as a diagnosis",
+    );
+    // Keep the old spelling working at the content boundary as well.
+    expect(
+      waysHelpSuggestions('ovulation').first.title,
+      waysHelpSuggestions('ovulatory').first.title,
+    );
+  });
+
+  test('mode rows are not labelled as phase estimates', () {
+    for (final key in [
+      'contraception',
+      'pregnancy',
+      'loss',
+      'postpartum',
+      'unsure',
+    ]) {
+      final help = waysHelpSuggestions(key);
+      expect(
+        help.map((suggestion) => suggestion.basis),
+        everyElement(CareBasis.general),
+      );
+      expect(
+        help.map((suggestion) => suggestion.detail),
+        everyElement('Written for this mode'),
+      );
     }
   });
 
@@ -89,8 +151,15 @@ void main() {
     await pump(tester, 'menstrual');
     expect(find.text('Ways to avoid'), findsOneWidget);
     expect(find.text('Avoid'), findsWidgets);
+    expect(find.text('From the phase guide'), findsWidgets);
     final first = waysAvoidItems('menstrual').first;
     expect(find.text(first.title), findsOneWidget);
+  });
+
+  testWidgets('a mode avoid row does not cite the phase guide', (tester) async {
+    await pump(tester, 'contraception');
+    expect(find.text('Written for this mode'), findsWidgets);
+    expect(find.text('From the phase guide'), findsNothing);
   });
 
   testWidgets('an unknown key falls back to the "rather not say" set', (
@@ -105,9 +174,60 @@ void main() {
     expect(find.text(waysAvoidItems('unsure').first.title), findsOneWidget);
   });
 
-  for (final width in <double>[320, 393, 800]) {
+  for (final width in <double>[320, 393, 800, 1200]) {
     testWidgets('lays out at ${width.toInt()}dp', (tester) async {
       await pump(tester, 'luteal', width: width);
+      final first = waysAvoidItems('luteal').first;
+      final card = tester.getRect(
+        find.ancestor(
+          of: find.text(first.title),
+          matching: find.byType(ProtoCard),
+        ),
+      );
+      final heading = tester.getRect(find.text('Ways to avoid'));
+      expect(card.left, closeTo(heading.left, 1));
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final width in <double>[320, 393, 800]) {
+    testWidgets('swipes settle on whole cards at ${width.toInt()}dp', (
+      tester,
+    ) async {
+      await pump(tester, 'loss', width: width);
+      final layout = ElaraLayout.fromMedia(
+        MediaQueryData(size: Size(width, 900), devicePixelRatio: 1),
+      );
+      final cardWidth = rowCardWidth(
+        layout.rowMaxWidth,
+        ratio: kWaysCardReadableRatio,
+      );
+      final pitch = cardWidth + kWaysCardGap;
+      final controller = tester
+          .widget<SingleChildScrollView>(find.byKey(avoidRowKey))
+          .controller!;
+
+      for (var swipe = 1; swipe <= 2; swipe++) {
+        await tester.fling(
+          find.byKey(avoidRowKey),
+          Offset(-cardWidth * 0.86, 0),
+          900,
+        );
+        await tester.pumpAndSettle();
+        final index = controller.offset / pitch;
+        expect(index, closeTo(swipe, 0.02));
+
+        final first = waysAvoidItems('loss')[swipe];
+        final card = tester.getRect(
+          find.ancestor(
+            of: find.text(first.title),
+            matching: find.byType(ProtoCard),
+          ),
+        );
+        final heading = tester.getRect(find.text('Ways to avoid'));
+        expect(card.left, closeTo(heading.left, 1));
+        expect(card.right, lessThanOrEqualTo(width));
+      }
       expect(tester.takeException(), isNull);
     });
   }

@@ -4,8 +4,9 @@ import '../data/date_keys.dart';
 import '../data/models/cycle_entry.dart';
 
 class CycleProvider extends ChangeNotifier {
-  CycleProvider({DatabaseHelper? database})
-    : _database = database ?? DatabaseHelper.instance;
+  CycleProvider({DatabaseHelper? database, DateTime Function()? clock})
+    : _database = database ?? DatabaseHelper.instance,
+      _clock = clock ?? DateTime.now;
 
   /// A provider holding [cycles] and touching no database.
   ///
@@ -13,10 +14,14 @@ class CycleProvider extends ChangeNotifier {
   /// what the latest start was - so those can be tested without spinning up
   /// sqlite. It does not load, save or notify; anything that writes must use the
   /// real constructor.
-  CycleProvider.forTesting({List<CycleEntry> cycles = const []})
-    : _database = DatabaseHelper.instance,
-      _cycles = List<CycleEntry>.from(cycles);
+  CycleProvider.forTesting({
+    List<CycleEntry> cycles = const [],
+    DateTime Function()? clock,
+  }) : _database = DatabaseHelper.instance,
+       _cycles = List<CycleEntry>.from(cycles),
+       _clock = clock ?? DateTime.now;
   final DatabaseHelper _database;
+  final DateTime Function() _clock;
   List<CycleEntry> _cycles = const [];
   bool _isLoading = false;
   String? _lastError;
@@ -96,7 +101,7 @@ class CycleProvider extends ChangeNotifier {
       return null;
     }
     final day = dateOnly(startDate);
-    if (day.isAfter(dateOnly(DateTime.now()))) {
+    if (day.isAfter(dateOnly(_clock()))) {
       _lastError = 'A period cannot start in the future.';
       notifyListeners();
       return null;
@@ -208,7 +213,7 @@ class CycleProvider extends ChangeNotifier {
 
   Future<bool> moveStartDate(int id, DateTime newStartDate) async {
     final day = dateOnly(newStartDate);
-    if (day.isAfter(dateOnly(DateTime.now()))) {
+    if (day.isAfter(dateOnly(_clock()))) {
       _lastError = 'A period cannot start in the future.';
       notifyListeners();
       return false;
