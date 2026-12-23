@@ -18,6 +18,7 @@ import 'package:elara_app/data/models/cycle_mode.dart';
 import 'package:elara_app/data/models/cycle_entry.dart';
 import 'package:elara_app/data/models/preference.dart';
 import 'package:elara_app/data/models/symptom.dart';
+import 'package:elara_app/data/ways_copy.dart';
 import 'package:elara_app/providers/climate_provider.dart';
 import 'package:elara_app/data/models/consent_record.dart';
 import 'package:elara_app/providers/consent_provider.dart';
@@ -1081,7 +1082,7 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('Avoid').first,
       200,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: find.byType(CustomScrollView).first,
     );
     await tester.ensureVisible(heading);
     await settle(tester);
@@ -1657,11 +1658,14 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('Ways to avoid'),
       220,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: find.byType(CustomScrollView).first,
     );
     await settle(tester);
 
-    final firstCard = find.textContaining('explain her body').first;
+    // Assert the content the app actually selected. Hard-coding the old
+    // generic "explain her body" card hid the ovulatory/ovulation key bug.
+    final phaseKey = phaseKeyOfResult(graph.prediction.result) ?? 'unsure';
+    final firstCard = find.text(waysAvoidItems(phaseKey).first.title);
     expect(
       firstCard,
       findsOneWidget,
