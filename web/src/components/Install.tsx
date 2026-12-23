@@ -21,8 +21,8 @@ export function Install() {
 
   return (
     <section id="install" aria-labelledby="install-title" className="border-t border-rule py-24 sm:py-32">
-      <div className="wrap grid gap-14 lg:grid-cols-[1fr_1fr] lg:gap-20">
-        <div>
+      <div className="wrap grid grid-cols-[minmax(0,1fr)] gap-14 lg:grid-cols-[1fr_1fr] lg:gap-20">
+        <div className="min-w-0">
           <Reveal>
             <p className="eyebrow">Install</p>
             <h2 id="install-title" className="display mt-4 text-[clamp(2.1rem,4.4vw,3.4rem)]">
@@ -48,23 +48,22 @@ export function Install() {
           </ol>
         </div>
 
-        <Reveal delay={100}>
-          <div className="rounded-[1.5rem] border border-rule bg-card p-7 sm:p-9">
-            <div className="flex items-baseline justify-between gap-4">
+        <Reveal delay={100} className="min-w-0">
+          <div className="rounded-[1.5rem] border border-rule bg-card p-5 sm:p-9">
+            <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
               <p className="display text-[1.9rem] leading-none">Elara {RELEASE.version}</p>
               <p className="text-[0.85rem] tabular-nums text-muted">Android {RELEASE.minAndroid}+</p>
             </div>
 
             <a
               href={downloadUrl(PRIMARY_BUILD.file)}
-              className="btn btn-primary mt-7 w-full py-4 text-[1.02rem]"
+              className="btn btn-primary mt-7 w-full whitespace-normal px-4 py-4 text-center text-[0.98rem] leading-tight sm:px-[1.4rem] sm:text-[1.02rem]"
             >
-              <IconDownload />
-              Download for Android
-              <span className="font-normal opacity-70">· {PRIMARY_BUILD.size}</span>
+              <IconDownload className="shrink-0" />
+              <span>Download for Android</span>
             </a>
             <p className="mt-3 text-center text-[0.84rem] text-muted">
-              {PRIMARY_BUILD.label} — {PRIMARY_BUILD.note.toLowerCase()}
+              {PRIMARY_BUILD.label} · {PRIMARY_BUILD.size} — {PRIMARY_BUILD.note.toLowerCase()}
             </p>
 
             <div className="mt-8 border-t border-rule pt-5">
@@ -78,7 +77,7 @@ export function Install() {
                       href={downloadUrl(b.file)}
                       className="group flex items-baseline justify-between gap-4 border-b border-rule py-3 last:border-b-0"
                     >
-                      <span>
+                      <span className="min-w-0">
                         <span className="font-medium transition-colors duration-300 group-hover:text-accent-ink">
                           {b.label}
                         </span>

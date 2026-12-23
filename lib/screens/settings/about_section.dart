@@ -264,66 +264,31 @@ class _DetailRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final type = context.type;
-    // The prototype's Row: min-h-[68px], py-[17px], a 17px title and a 15px
-    // value that sits on one line.
-    //
-    // The bug was `Expanded` on the label. `Expanded` takes ALL the remaining
-    // space, so the value was squeezed into whatever was left over after the
-    // label had claimed everything - which is why "Developer" broke to
-    // "Develope / r" and "Typefaces" to "Typeface / s" while the value beside
-    // it had plenty of room. The label is now bounded by what it needs
-    // (`Flexible` with `mainAxisSize.min`, so a short label stays short) and
-    // the value takes the rest.
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 68),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 17),
-        // Label at its natural width, value taking the rest and right-aligned.
-        // Not `Expanded` on the label: that claims every spare pixel and
-        // squeezed the value into the leftover, which is what broke
-        // "Developer" into "Develope / r". Not percentage caps either - at 42%
-        // the label clipped "Prediction engine" on a 360dp phone. The labels
-        // here are a handful of short fixed strings, so letting the label size
-        // itself and giving the remainder to the value is both simpler and
-        // correct at every width.
-        // Label, then the value pushed to the right edge of the card.
-        //
-        // The value used to be `Expanded`, which is what opened the label-value
-        // gap: `Expanded` fills every pixel between the two, so even a short
-        // value like "MIT" was flung to the far edge and the row read as two
-        // columns with a hole between them. `Spacer` does the same job without
-        // wrapping the text in a box that stretches - the value now sets its own
-        // width and sits against the edge, so the gap is the row's, not the
-        // text's, and 1.3 text scales cannot change where it lands.
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          children: [
-            Text(
-              label,
-              maxLines: 1,
-              softWrap: false,
-              overflow: TextOverflow.ellipsis,
-              style: type.body(tokens.textPrimary, size: 17),
+    // ProtoGroupRow owns the 68dp minimum and 17dp vertical padding. The row
+    // itself only lays out its two text columns; adding either here would
+    // double the spacing and push the next hairline far down the card.
+    return ProtoGroupRow(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
+          Text(
+            label,
+            maxLines: 1,
+            softWrap: false,
+            overflow: TextOverflow.ellipsis,
+            style: type.body(tokens.textPrimary, size: 17),
+          ),
+          const SizedBox(width: ElaraSpacing.md),
+          Expanded(
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              maxLines: 2,
+              style: type.body(tokens.textSecondaryStrong, size: 15),
             ),
-            // The row's minimum breathing space. `Expanded`/`Spacer` fill the
-            // rest, but this is the floor when the two sides would otherwise
-            // touch on a narrow screen.
-            const SizedBox(width: ElaraSpacing.md),
-            Expanded(
-              child: Text(
-                value,
-                textAlign: TextAlign.end,
-                // The developer's name is the longest value here and was being
-                // ellipsised mid-word. Two lines lets it finish instead of
-                // reading "Md. Mazidul Islam Mah…", and every other value in
-                // this section is short enough to stay on one.
-                maxLines: 2,
-                style: type.body(tokens.textSecondaryStrong, size: 15),
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -338,41 +303,36 @@ class _LinkRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final type = context.type;
-    return ElaraPressable(
+    return ProtoGroupRow(
+      // Links deliberately remain lighter than the detail rows above.
+      minHeight: 54,
+      padding: const EdgeInsets.symmetric(vertical: 10),
       onTap: () => openLink(context, url),
-      child: ConstrainedBox(
-        // Links are the lightest rows on the page; the 68px/17px row metric
-        // that suits a titled detail row made four links fill a whole screen.
-        constraints: const BoxConstraints(minHeight: 54),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          child: Row(
-            children: [
-              Container(
-                width: 30,
-                height: 30,
-                decoration: BoxDecoration(
-                  color: tokens.divider.withValues(alpha: 0.28),
-                  borderRadius: BorderRadius.circular(9),
-                ),
-                child: Icon(icon, size: 15, color: tokens.textSecondaryStrong),
-              ),
-              const SizedBox(width: ElaraSpacing.md),
-              Expanded(
-                child: Text(
-                  label,
-                  style: type.body(tokens.textPrimary, size: 17),
-                ),
-              ),
-              const SizedBox(width: ElaraSpacing.sm),
-              Icon(
-                ElaraIcons.disclosure,
-                size: 18,
-                color: tokens.textSecondaryStrong,
-              ),
-            ],
+      child: Row(
+        children: [
+          Container(
+            width: 30,
+            height: 30,
+            decoration: BoxDecoration(
+              color: tokens.divider.withValues(alpha: 0.28),
+              borderRadius: BorderRadius.circular(9),
+            ),
+            child: Icon(icon, size: 15, color: tokens.textSecondaryStrong),
           ),
-        ),
+          const SizedBox(width: ElaraSpacing.md),
+          Expanded(
+            child: Text(
+              label,
+              style: type.body(tokens.textPrimary, size: 17),
+            ),
+          ),
+          const SizedBox(width: ElaraSpacing.sm),
+          Icon(
+            ElaraIcons.disclosure,
+            size: 18,
+            color: tokens.textSecondaryStrong,
+          ),
+        ],
       ),
     );
   }

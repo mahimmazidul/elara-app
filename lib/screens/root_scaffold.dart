@@ -575,7 +575,7 @@ class _CentreAction extends StatelessWidget {
                 height: size,
                 child: AnimatedRotation(
                   turns: isOpen ? 0.375 : 0, // 135°
-                  duration: ElaraMotion.medium,
+                  duration: ElaraMotion.duration(context, ElaraMotion.medium),
                   curve: ElaraMotion.curve,
                   child: Icon(
                     ElaraIcons.plus,

@@ -43,11 +43,15 @@ class MedicalScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Icon(
-                              ElaraIcons.medical,
-                              size: 18,
-                              color: tokens.textSecondaryStrong,
+                            Padding(
+                              padding: const EdgeInsets.only(top: 2),
+                              child: Icon(
+                                ElaraIcons.medical,
+                                size: 18,
+                                color: tokens.textSecondaryStrong,
+                              ),
                             ),
                             const SizedBox(width: ElaraSpacing.sm),
                             Expanded(
@@ -98,6 +102,8 @@ class MedicalScreen extends StatelessWidget {
                           title: source.name,
                           subtitle: source.usedFor,
                           icon: ElaraIcons.medical,
+                          // ProtoGroup supplies the row's vertical geometry.
+                          padding: EdgeInsets.zero,
                         ),
                     ],
                   ),

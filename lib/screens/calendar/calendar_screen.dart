@@ -515,29 +515,33 @@ class _MonthGrid extends StatelessWidget {
     for (var i = 0; i < cells.length; i += 7) {
       final week = cells.sublist(i, (i + 7).clamp(0, cells.length));
       rows.add(
-        Row(
-          children: [
-            for (final cell in week)
-              Expanded(
-                child: cell == null
-                    ? SizedBox(height: _cellHeight(context))
-                    : _DayCell(
-                        day: cell,
-                        hasTimeline: hasTimeline,
-                        isStart: starts.contains(dateOnly(cell.date)),
-                        hasSymptom: symptomDays.contains(dateOnly(cell.date)),
-                        hasReminder: reminderDays.contains(dateOnly(cell.date)),
-                        // Compare like with like: `selectedDate` arrives
-                        // date-only from the screen, but a PhaseDay built off
-                        // a stored start keeps that start's time, so the ==
-                        // on a DateTime with a non-zero time was always false
-                        // and the selected pill never moved.
-                        isSelected:
-                            dateOnly(cell.date) == dateOnly(selectedDate),
-                        onTap: () => onTapDay(cell),
-                      ),
-              ),
-          ],
+        Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: Row(
+            children: [
+              for (final cell in week)
+                Expanded(
+                  child: cell == null
+                      ? SizedBox(height: _cellHeight(context))
+                      : _DayCell(
+                          day: cell,
+                          hasTimeline: hasTimeline,
+                          isStart: starts.contains(dateOnly(cell.date)),
+                          hasSymptom: symptomDays.contains(dateOnly(cell.date)),
+                          hasReminder:
+                              reminderDays.contains(dateOnly(cell.date)),
+                          // Compare like with like: `selectedDate` arrives
+                          // date-only from the screen, but a PhaseDay built off
+                          // a stored start keeps that start's time, so the ==
+                          // on a DateTime with a non-zero time was always false
+                          // and the selected pill never moved.
+                          isSelected:
+                              dateOnly(cell.date) == dateOnly(selectedDate),
+                          onTap: () => onTapDay(cell),
+                        ),
+                ),
+            ],
+          ),
         ),
       );
     }
@@ -588,9 +592,15 @@ class _DayCell extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(18),
         child: SizedBox(
+          width: double.infinity,
           height: _cellHeight(context),
-          child: Stack(
-            children: [
+          // Keep the InkWell's hit area at the full cell width. Only the
+          // painted day surface is inset, so adjacent estimates no longer
+          // touch while the tap target stays as large as the grid allows.
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 3),
+            child: Stack(
+              children: [
               // The tinted day itself: hero fill for a recorded start, a soft
               // oklab tint for a recorded phase day, a dashed tint for a
               // projected day.
@@ -698,7 +708,8 @@ class _DayCell extends StatelessWidget {
                     ),
                   ),
                 ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

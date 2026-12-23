@@ -145,47 +145,40 @@ class _ToggleRow extends StatelessWidget {
     final tokens = context.elara;
     final type = context.type;
     final isOn = enabled && value;
-    return ProtoCard(
-      tone: ProtoCardTone.flat,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: ElaraSpacing.md,
-          vertical: ElaraSpacing.sm,
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    label,
-                    style: type.subtitle(
-                      enabled ? tokens.textPrimary : tokens.textSecondaryStrong,
-                      size: 14,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: type.caption(tokens.textSecondaryStrong),
-                  ),
-                ],
+    // The group supplies the row surface and spacing. A second ProtoCard here
+    // produced a card inside a card, with another layer of padding.
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: type.subtitle(
+                  enabled ? tokens.textPrimary : tokens.textSecondaryStrong,
+                  size: 14,
+                ),
               ),
-            ),
-            const SizedBox(width: ElaraSpacing.md),
-            Switch.adaptive(
-              value: isOn,
-              onChanged: enabled ? (v) => onChanged(v) : null,
-              activeTrackColor: tokens.accent,
-              activeThumbColor: tokens.bgCard,
-              inactiveTrackColor: tokens.track,
-              inactiveThumbColor: tokens.textSecondary,
-            ),
-          ],
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                style: type.caption(tokens.textSecondaryStrong),
+              ),
+            ],
+          ),
         ),
-      ),
+        const SizedBox(width: ElaraSpacing.md),
+        Switch.adaptive(
+          value: isOn,
+          onChanged: enabled ? (v) => onChanged(v) : null,
+          activeTrackColor: tokens.accent,
+          activeThumbColor: tokens.bgCard,
+          inactiveTrackColor: tokens.track,
+          inactiveThumbColor: tokens.textSecondary,
+        ),
+      ],
     );
   }
 }

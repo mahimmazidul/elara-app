@@ -41,6 +41,16 @@ void main() {
       await pump(tester, const MedicalScreen());
 
       expect(tester.takeException(), isNull);
+      // The icon belongs to the first line, not the vertical centre of a
+      // multi-line disclaimer.
+      final disclaimerRow = find.ancestor(
+        of: find.text(medicalDisclaimer),
+        matching: find.byType(Row),
+      ).first;
+      expect(
+        tester.widget<Row>(disclaimerRow).crossAxisAlignment,
+        CrossAxisAlignment.start,
+      );
       // ProtoSectionHeader headline.
       expect(find.text('Health information'), findsOneWidget);
       // The ProtoGroup label (ElaraOverline uppercases it).

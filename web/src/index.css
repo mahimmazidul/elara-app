@@ -323,6 +323,22 @@
   .btn .down {
     transition: transform 300ms var(--ease);
   }
+  .nav-download-icon {
+    display: block;
+    flex-shrink: 0;
+  }
+  @media (max-width: 359px) {
+    /* Keep the menu, theme control and download reachable at 320px without
+       squeezing the wordmark or hiding the primary action. */
+    .nav-download {
+      width: 2.5rem;
+      height: 2.5rem;
+      padding: 0;
+    }
+    .nav-download-label {
+      display: none;
+    }
+  }
 
   .link {
     color: var(--accent-ink);
@@ -429,7 +445,14 @@
     width: min(18rem, 70vw);
   }
   .phone-pair {
-    width: min(15.5rem, 42vw);
+    /* Stacked phones get a readable width; the side-by-side comparison keeps
+       its compact width once there is enough room for both frames. */
+    width: min(18rem, 76vw);
+  }
+  @media (min-width: 640px) {
+    .phone-pair {
+      width: min(15.5rem, 42vw);
+    }
   }
   .phone-inline {
     width: min(15rem, 62vw);
@@ -478,6 +501,30 @@
   .seg button[aria-selected="true"],
   .seg button[aria-checked="true"] {
     color: var(--paper);
+  }
+
+  /* On a narrow phone, equal-width tabs squeeze “On contraception” into a
+     two-line label and make the sliding thumb a different height. Use full-
+     width rows instead; the desktop segmented control keeps its thumb. */
+  @media (max-width: 639px) {
+    .seg {
+      grid-template-columns: 1fr !important;
+      gap: 2px;
+      border-radius: 1rem;
+    }
+    .seg-thumb {
+      display: none;
+    }
+    .seg button {
+      padding: 0.65rem 0.9rem;
+      border-radius: 0.75rem;
+      text-align: left;
+      white-space: nowrap;
+    }
+    .seg button[aria-selected="true"] {
+      background: var(--ink);
+      color: var(--paper);
+    }
   }
 
   /* Accordion -------------------------------------------------------- */

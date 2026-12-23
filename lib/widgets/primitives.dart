@@ -447,6 +447,7 @@ class ElaraListRow extends StatelessWidget {
     this.trailing,
     this.onTap,
     this.destructive = false,
+    this.padding = const EdgeInsets.symmetric(vertical: ElaraSpacing.md),
   });
   final String title;
   final String? subtitle;
@@ -455,13 +456,14 @@ class ElaraListRow extends StatelessWidget {
   final Widget? trailing;
   final VoidCallback? onTap;
   final bool destructive;
+  final EdgeInsetsGeometry padding;
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final type = context.type;
     final titleColour = destructive ? tokens.dangerText : tokens.textPrimary;
     final row = Padding(
-      padding: const EdgeInsets.symmetric(vertical: ElaraSpacing.md),
+      padding: padding,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -763,8 +765,54 @@ class DashedRoundedRectPainter extends CustomPainter {
       strokeWidth != oldDelegate.strokeWidth;
 }
 
+/// The vertical geometry of one row inside a [ProtoGroup].
+///
+/// The group owns the card and its horizontal inset. Keeping the vertical
+/// padding and minimum height here makes the ownership explicit: a row cannot
+/// accidentally receive the group's 17dp padding a second time. The minimum
+/// includes the padding, so the default is the prototype's 68dp row rather
+/// than 68dp of content plus another 34dp.
+class ProtoGroupRow extends StatelessWidget {
+  const ProtoGroupRow({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.symmetric(vertical: 17),
+    this.minHeight = 68,
+    this.onTap,
+  });
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final double minHeight;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final row = ConstrainedBox(
+      constraints: BoxConstraints(minHeight: minHeight),
+      child: Padding(
+        padding: padding,
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: child,
+        ),
+      ),
+    );
+    // Keep the press target around the row's vertical padding as well as its
+    // content. Putting ElaraPressable inside Padding would make only the text
+    // row tappable.
+    return onTap == null ? row : ElaraPressable(onTap: onTap, child: row);
+  }
+}
+
 /// The prototype's `Group`: an overline, a card holding rows separated by
 /// hairlines, and an optional footer note.
+///
+/// Children are responsible for their own vertical row geometry, normally by
+/// using [ProtoGroupRow]. A `SizedBox` child is an explicit spacer, not a row;
+/// it is preserved and the next real row still receives one divider. This
+/// keeps deliberate spacing without dropping content or drawing a pair of
+/// rules around an empty band.
 class ProtoGroup extends StatelessWidget {
   const ProtoGroup({
     super.key,
@@ -780,51 +828,33 @@ class ProtoGroup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
-    // A `SizedBox` inside `children` is not a row: it is a spacer someone
-    // reached for while laying the group out. Because every child gets the
-    // row padding (py 17) and a hairline above it, a 8px spacer rendered as a
-    // ~42px empty band bounded by two rules — the "space in the updating
-    // place" on About's Updates group. Spacers are dropped instead, and the
-    // row padding alone separates the rows.
     final rows = <Widget>[];
-    final content = [
-      for (final child in children)
-        if (child is! SizedBox) child,
-    ];
-    for (var i = 0; i < content.length; i++) {
-      if (i > 0) {
+    var hasRow = false;
+    for (final child in children) {
+      if (child is SizedBox) {
         rows.add(
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: ElaraSpacing.lg),
-            child: Container(
-              height: 1,
-              // No vertical margin: the prototype's rows already carry their
-              // own py-[17px] above and below the hairline. Adding 8px here
-              // made every row 16px taller than the reference.
-              color: tokens.divider,
-            ),
+            child: child,
+          ),
+        );
+        continue;
+      }
+      if (hasRow) {
+        rows.add(
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: ElaraSpacing.lg),
+            child: Container(height: 1, color: tokens.divider),
           ),
         );
       }
       rows.add(
         Padding(
-          // The prototype's `Row` is `px-5 py-[17px] min-h-[68px]`: the
-          // padding belongs to the row, not the group. This group applied the
-          // horizontal half only, so every row that did not bring its own
-          // vertical padding — a plain `Row` with a toggle, a text block, an
-          // icon row — sat flush against the card's 28px rounded edge and the
-          // text visibly collided with it.
-          //
-          // 17px is `ElaraSpacing.lg + 1`, so a row with a single line clears
-          // the 68px minimum and a two-line row grows by exactly the
-          // prototype's amount.
-          padding: const EdgeInsets.symmetric(
-            horizontal: ElaraSpacing.lg,
-            vertical: 17,
-          ),
-          child: content[i],
+          padding: const EdgeInsets.symmetric(horizontal: ElaraSpacing.lg),
+          child: child is ProtoGroupRow ? child : ProtoGroupRow(child: child),
         ),
       );
+      hasRow = true;
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

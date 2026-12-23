@@ -1,33 +1,33 @@
 {
-  "version": "0.0.0",
+  "version": "3.5.21",
   "minAndroid": "7.0",
   "builds": [
     {
       "id": "arm64",
       "label": "64-bit ARM",
-      "file": "elara-v0.0.0-arm64-v8a.apk",
-      "size": "—",
+      "file": "elara-v3.5.21-arm64-v8a.apk",
+      "size": "22.8 MB",
       "note": "Almost every phone made since 2015"
     },
     {
       "id": "armv7",
       "label": "32-bit ARM",
-      "file": "elara-v0.0.0-armeabi-v7a.apk",
-      "size": "—",
+      "file": "elara-v3.5.21-armeabi-v7a.apk",
+      "size": "20.5 MB",
       "note": "Older, 32-bit phones"
     },
     {
       "id": "x86",
       "label": "x86_64",
-      "file": "elara-v0.0.0-x86_64.apk",
-      "size": "—",
+      "file": "elara-v3.5.21-x86_64.apk",
+      "size": "24.3 MB",
       "note": "Emulators on a PC"
     },
     {
       "id": "universal",
       "label": "Universal",
-      "file": "elara-v0.0.0-universal.apk",
-      "size": "—",
+      "file": "elara-v3.5.21-universal.apk",
+      "size": "58.6 MB",
       "note": "Fits everything, and is the biggest"
     }
   ]

@@ -377,7 +377,8 @@ class _DivisionField extends StatelessWidget {
     final tokens = context.elara;
     final type = context.type;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      // ProtoGroup supplies the standard row padding.
+      padding: EdgeInsets.zero,
       child: DropdownButtonFormField<String>(
         key: ValueKey(value),
         initialValue: value,
@@ -423,7 +424,8 @@ class _DistrictField extends StatelessWidget {
     final districts = districtsOf(division);
     final selected = districts.any((d) => d.name == value?.name) ? value : null;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      // Match _DivisionField: ProtoGroup owns the vertical row geometry.
+      padding: EdgeInsets.zero,
       child: DropdownButtonFormField<District>(
         key: ValueKey('$division:${selected?.name ?? ''}'),
         initialValue: selected,

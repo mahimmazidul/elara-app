@@ -52,14 +52,17 @@ export function Appearance() {
           </Reveal>
         </div>
 
-        <Reveal delay={120} className="flex items-start justify-center gap-4 sm:gap-8">
+        <Reveal
+          delay={120}
+          className="flex flex-col items-center gap-10 sm:flex-row sm:items-start sm:justify-center sm:gap-8"
+        >
           <figure className="m-0 flex flex-col items-center">
             <Phone screens={defs} index={i} mode="light" className="phone-pair" />
             <figcaption className="mt-5 text-[0.82rem] font-semibold uppercase tracking-[0.12em] text-muted">
               Light
             </figcaption>
           </figure>
-          <figure className="m-0 mt-10 flex flex-col items-center sm:mt-16">
+          <figure className="m-0 flex flex-col items-center sm:mt-16">
             <Phone screens={defs} index={i} mode="dark" className="phone-pair" />
             <figcaption className="mt-5 text-[0.82rem] font-semibold uppercase tracking-[0.12em] text-muted">
               Dark

@@ -268,6 +268,51 @@ void main() {
       );
     });
 
+    testWidgets('day surfaces have a gap without shrinking the hit area', (
+      tester,
+    ) async {
+      final graph = await tester.runAsync(() => buildGraph(starts: const []));
+      await pumpScreen(tester, graph!, const CalendarScreen());
+
+      final surfaces = <Rect>[];
+      for (final element in find
+          .descendant(
+            of: find.byType(CalendarScreen),
+            matching: find.byType(Stack),
+          )
+          .evaluate()) {
+        var parent = element.parent;
+        var inset = false;
+        while (parent != null) {
+          final candidate = parent.widget;
+          if (candidate is Padding &&
+              candidate.padding ==
+                  const EdgeInsets.symmetric(horizontal: 3)) {
+            inset = true;
+            break;
+          }
+          parent = parent.parent;
+        }
+        if (inset) {
+          surfaces.add(tester.getRect(find.byWidget(element.widget)));
+        }
+      }
+
+      expect(surfaces.length, greaterThan(1));
+      var foundAdjacentPair = false;
+      for (final first in surfaces) {
+        for (final second in surfaces) {
+          if ((first.top - second.top).abs() < 0.01 &&
+              second.left > first.right) {
+            foundAdjacentPair = true;
+            expect(second.left - first.right, greaterThanOrEqualTo(5.9));
+          }
+        }
+      }
+      expect(foundAdjacentPair, isTrue);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('falls back to plain dates with no history', (tester) async {
       final graph = await tester.runAsync(() => buildGraph(starts: const []));
       await pumpScreen(tester, graph!, const CalendarScreen());
