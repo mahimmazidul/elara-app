@@ -210,7 +210,7 @@ class _OptionCard extends StatelessWidget {
       child: ElaraPressable(
         onTap: onTap,
         child: AnimatedContainer(
-          duration: ElaraMotion.medium,
+          duration: ElaraMotion.duration(context, ElaraMotion.medium),
           curve: ElaraMotion.curve,
           padding: const EdgeInsets.all(ElaraSpacing.xl),
           decoration: BoxDecoration(

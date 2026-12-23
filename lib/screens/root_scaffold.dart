@@ -696,7 +696,7 @@ class _NavIconState extends State<_NavIcon> {
     // the current tab was the shrunken one.
     return AnimatedScale(
       scale: reduced || selected ? 1.0 : 0.94,
-      duration: ElaraMotion.press,
+      duration: ElaraMotion.duration(context, ElaraMotion.press),
       curve: ElaraMotion.curve,
       child: Icon(iconData, size: 23, color: colour),
     );

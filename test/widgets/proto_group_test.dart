@@ -63,7 +63,7 @@ void main() {
             matching: find.byType(Container),
           ),
         )
-        .where((container) => container.height == 1)
+        .where((container) => container.constraints?.maxHeight == 1)
         .toList();
     expect(dividers, hasLength(1));
   });
@@ -115,6 +115,16 @@ void main() {
       ),
     );
     expect(rotation.duration, Duration.zero);
+    final scales = tester.widgetList<AnimatedScale>(
+      find.descendant(
+        of: find.byType(ElaraNavBar),
+        matching: find.byType(AnimatedScale),
+      ),
+    );
+    expect(scales, isNotEmpty);
+    for (final scale in scales) {
+      expect(scale.duration, Duration.zero);
+    }
     expect(tester.takeException(), isNull);
   });
 }

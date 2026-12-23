@@ -1,6 +1,7 @@
 import 'package:elara_app/widgets/elara_route.dart';
 import 'package:elara_app/widgets/motion.dart';
 import 'package:elara_app/widgets/primitives.dart';
+import 'package:elara_app/widgets/prototype_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -149,6 +150,77 @@ void main() {
 
       // The pressable wraps an InkWell; the tap must not be handled twice.
       expect(taps, 1);
+    });
+  });
+
+  group('reduced-motion prototype controls', () {
+    testWidgets('shared controls collapse to their final state', (tester) async {
+      await pumpWith(
+        tester,
+        Column(
+          children: [
+            ProtoToggle(
+              checked: false,
+              onChanged: (_) {},
+              label: 'Notifications',
+            ),
+            ProtoDisclosure(title: 'Details', child: 'More information'),
+            ProtoSegmented<String>(
+              options: const [
+                (value: 'one', label: 'One', icon: null),
+                (value: 'two', label: 'Two', icon: null),
+              ],
+              value: 'one',
+              onChanged: (_) {},
+            ),
+            const ProtoAutoHeight(child: SizedBox(height: 20)),
+          ],
+        ),
+        disableAnimations: true,
+      );
+
+      final toggle = tester.widget<AnimatedContainer>(
+        find.descendant(
+          of: find.byType(ProtoToggle),
+          matching: find.byType(AnimatedContainer),
+        ),
+      );
+      expect(toggle.duration, Duration.zero);
+
+      final disclosure = tester.widget<AnimatedRotation>(
+        find.descendant(
+          of: find.byType(ProtoDisclosure),
+          matching: find.byType(AnimatedRotation),
+        ),
+      );
+      expect(disclosure.duration, Duration.zero);
+
+      final segmented = tester.widget<AnimatedContainer>(
+        find.descendant(
+          of: find.byType(ProtoSegmented<String>),
+          matching: find.byType(AnimatedContainer),
+        ),
+      );
+      expect(segmented.duration, Duration.zero);
+
+      final autoHeight = tester.widget<AnimatedSize>(
+        find.descendant(
+          of: find.byType(ProtoAutoHeight),
+          matching: find.byType(AnimatedSize),
+        ),
+      );
+      expect(autoHeight.duration, Duration.zero);
+
+      await tester.tap(find.text('Details'));
+      await tester.pump();
+      final transition = tester.widget<SizeTransition>(
+        find.descendant(
+          of: find.byType(ProtoDisclosure),
+          matching: find.byType(SizeTransition),
+        ),
+      );
+      expect(transition.sizeFactor.value, 1);
+      expect(tester.takeException(), isNull);
     });
   });
 

@@ -1101,7 +1101,10 @@ class ProtoToggle extends StatelessWidget {
           height: 32,
           width: 54,
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 300),
+            duration: ElaraMotion.duration(
+              context,
+              const Duration(milliseconds: 300),
+            ),
             curve: ElaraMotion.ease,
             decoration: BoxDecoration(
               color: fill,
@@ -1271,9 +1274,17 @@ class _ProtoDisclosureState extends State<ProtoDisclosure>
   void _toggle() {
     final open = !_open;
     setState(() => _open = open);
+    final duration = ElaraMotion.duration(
+      context,
+      const Duration(milliseconds: 300),
+    );
+    if (duration == Duration.zero) {
+      _controller.value = open ? 1 : 0;
+      return;
+    }
     _controller.animateTo(
       open ? 1 : 0,
-      duration: const Duration(milliseconds: 300),
+      duration: duration,
       curve: ElaraMotion.ease,
     );
   }
@@ -1307,7 +1318,7 @@ class _ProtoDisclosureState extends State<ProtoDisclosure>
               const Spacer(),
               AnimatedRotation(
                 turns: _open ? 0.5 : 0,
-                duration: ElaraMotion.medium,
+                duration: ElaraMotion.duration(context, ElaraMotion.medium),
                 curve: ElaraMotion.ease,
                 child: Icon(
                   ElaraIcons.disclosure,

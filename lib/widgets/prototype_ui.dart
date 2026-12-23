@@ -160,7 +160,7 @@ class _SheetOverlayState extends State<_SheetOverlay> {
             ignoring: t < 0.01,
             child: AnimatedOpacity(
               opacity: scrimOpacity,
-              duration: ElaraMotion.medium,
+              duration: ElaraMotion.duration(context, ElaraMotion.medium),
               child: Container(color: tokens.scrim),
             ),
           ),
@@ -290,7 +290,7 @@ class ProtoAutoHeight extends StatelessWidget {
   Widget build(BuildContext context) {
     return ClipRRect(
       child: AnimatedSize(
-        duration: ElaraMotion.medium,
+        duration: ElaraMotion.duration(context, ElaraMotion.medium),
         curve: ElaraMotion.ease,
         alignment: Alignment.topCenter,
         child: child,
@@ -437,7 +437,10 @@ class ProtoSegmented<T extends String> extends StatelessWidget {
                   top: 4,
                   bottom: 4,
                   child: AnimatedContainer(
-                    duration: ElaraMotion.medium,
+                    duration: ElaraMotion.duration(
+                      context,
+                      ElaraMotion.medium,
+                    ),
                     curve: ElaraMotion.ease,
                     width: pillW,
                     margin: EdgeInsets.only(left: pillLeft),

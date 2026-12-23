@@ -275,26 +275,22 @@ void main() {
       await pumpScreen(tester, graph!, const CalendarScreen());
 
       final surfaces = <Rect>[];
-      for (final element in find
-          .descendant(
-            of: find.byType(CalendarScreen),
-            matching: find.byType(Stack),
-          )
-          .evaluate()) {
-        var parent = element.parent;
-        var inset = false;
-        while (parent != null) {
-          final candidate = parent.widget;
-          if (candidate is Padding &&
-              candidate.padding ==
-                  const EdgeInsets.symmetric(horizontal: 3)) {
-            inset = true;
-            break;
-          }
-          parent = parent.parent;
+      final insets = tester.widgetList<Padding>(
+        find.descendant(
+          of: find.byType(CalendarScreen),
+          matching: find.byType(Padding),
+        ),
+      );
+      for (final inset in insets) {
+        if (inset.padding != const EdgeInsets.symmetric(horizontal: 3)) {
+          continue;
         }
-        if (inset) {
-          surfaces.add(tester.getRect(find.byWidget(element.widget)));
+        final stack = find.descendant(
+          of: find.byWidget(inset),
+          matching: find.byType(Stack),
+        );
+        if (stack.evaluate().isNotEmpty) {
+          surfaces.add(tester.getRect(stack.first));
         }
       }
 
