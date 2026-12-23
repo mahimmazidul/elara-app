@@ -1079,10 +1079,16 @@ void main() {
     // to be on screen, and `scrollUntilVisible` stops as soon as its target is
     // visible at the very bottom edge - which then scrolls the heading off the
     // top on the next nudge. `ensureVisible` centres it instead.
+    final todayScrollable = find
+        .descendant(
+          of: find.byType(CustomScrollView).first,
+          matching: find.byType(Scrollable),
+        )
+        .first;
     await tester.scrollUntilVisible(
       find.text('Avoid').first,
       200,
-      scrollable: find.byType(CustomScrollView).first,
+      scrollable: todayScrollable,
     );
     await tester.ensureVisible(heading);
     await settle(tester);
@@ -1655,10 +1661,16 @@ void main() {
     final graph = await buildGraph(tester);
     await pumpApp(tester, graph);
 
+    final todayScrollable = find
+        .descendant(
+          of: find.byType(CustomScrollView).first,
+          matching: find.byType(Scrollable),
+        )
+        .first;
     await tester.scrollUntilVisible(
       find.text('Ways to avoid'),
       220,
-      scrollable: find.byType(CustomScrollView).first,
+      scrollable: todayScrollable,
     );
     await settle(tester);
 
