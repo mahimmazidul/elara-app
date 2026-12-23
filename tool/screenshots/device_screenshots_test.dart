@@ -40,6 +40,7 @@ import 'package:elara_app/services/prediction_service.dart';
 import 'package:elara_app/theme/elara_layout.dart';
 import 'package:elara_app/theme/elara_theme.dart';
 import 'package:elara_app/widgets/status_bar_scrim.dart';
+import 'package:elara_app/widgets/primitives.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -847,6 +848,34 @@ void main() {
       }
       await tester.pump(const Duration(seconds: 1));
       await settle(tester);
+
+      // A full-bleed row may paint into its gutter, but its first card must
+      // still be whole inside the scroll viewport. In particular, a rail must
+      // not narrow the viewport until it clips the selected card's text.
+      for (final rowKey in [waysRowKey, avoidRowKey]) {
+        final rowFinder = find.byKey(rowKey);
+        expect(rowFinder, findsOneWidget);
+        final rowRect = tester.getRect(rowFinder);
+        final cards = find.descendant(
+          of: rowFinder,
+          matching: find.byType(ProtoCard),
+        );
+        expect(cards, findsWidgets);
+        final cardRect = tester.getRect(cards.first);
+        expect(
+          cardRect.left,
+          greaterThanOrEqualTo(rowRect.left - 1),
+          reason: 'first card starts outside $rowKey at $label: '
+              'card=$cardRect viewport=$rowRect',
+        );
+        expect(
+          cardRect.right,
+          lessThanOrEqualTo(rowRect.right + 1),
+          reason: 'first card is clipped by $rowKey at $label: '
+              'card=$cardRect viewport=$rowRect',
+        );
+      }
+
       await captureAt(tester, 'rows-$label', logical, dpr);
     });
   }

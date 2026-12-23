@@ -439,8 +439,11 @@ class _ProtoWaysState extends State<ProtoWays> {
             // "84% of the width" means.
             return Transform.translate(
               offset: Offset(-bleed, 0),
-              child: SizedBox(
-                width: constraints.maxWidth + bleed * 2,
+              child: OverflowBox(
+                alignment: Alignment.centerLeft,
+                minWidth: constraints.maxWidth + bleed * 2,
+                maxWidth: constraints.maxWidth + bleed * 2,
+                fit: OverflowBoxFit.deferToChild,
                 // The height is intrinsic: the tallest card decides.
                 //
                 // This replaces a fixed 284 (which left ~90dp of dead space
@@ -1068,8 +1071,11 @@ class _ProtoAvoidState extends State<ProtoAvoid> {
             _pitch = cardWidth + kWaysCardGap;
             return Transform.translate(
               offset: Offset(-bleed, 0),
-              child: SizedBox(
-                width: constraints.maxWidth + bleed * 2,
+              child: OverflowBox(
+                alignment: Alignment.centerLeft,
+                minWidth: constraints.maxWidth + bleed * 2,
+                maxWidth: constraints.maxWidth + bleed * 2,
+                fit: OverflowBoxFit.deferToChild,
                 // Same intrinsic-height approach as ProtoWays: the tallest
                 // card decides, no arithmetic.
                 child: IntrinsicHeight(
