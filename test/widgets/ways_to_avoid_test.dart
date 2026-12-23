@@ -44,9 +44,10 @@ void main() {
   }
 
   test('every state has a skip list to draw from', () {
-    // All ten - four phases and six modes. The rows used to draw their avoid
-    // cards from the phase guide, which only knew about the four phases, so in
-    // a pregnancy or on contraception this row had nothing to say at all.
+    // All nine hand-written sets - four phases and five non-predicting modes.
+    // Predicting uses the phase sets. The rows used to draw their avoid cards
+    // from the phase guide, which only knew about the four phases, so in a
+    // pregnancy or on contraception this row had nothing to say at all.
     for (final key in waysKeys) {
       final items = waysAvoidItems(key);
       expect(items, isNotEmpty, reason: '$key has no avoid items');

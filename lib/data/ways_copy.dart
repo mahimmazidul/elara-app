@@ -2,13 +2,13 @@ import '../services/care_recommender.dart';
 import '../data/partner_phases.dart';
 import 'models/cycle_mode.dart';
 
-/// The ten states Elara can be in, and the hand-written "Ways to help" and
+/// The nine hand-written states Elara can be in, and the "Ways to help" and
 /// "Ways to avoid" copy for each one.
 ///
-/// Ten, not four: the four cycle phases (menstrual, follicular, ovulatory,
-/// luteal) plus the six modes the app can be sitting in - predicting is the
-/// phase system, and then hormonal contraception, a pregnancy, a loss, the
-/// weeks after a birth, and "rather not say". The rows used to be generic in
+/// Nine, not four: the four cycle phases (menstrual, follicular, ovulatory,
+/// luteal) plus hormonal contraception, a pregnancy, a loss, the weeks after a
+/// birth, and "rather not say". Predicting is not a tenth generic set: it uses
+/// whichever of the four phase sets the engine returns. The rows used to be generic in
 /// every mode but predicting, which meant the screen that most needs to say
 /// something specific - a loss, a pregnancy - said "ask her what she'd like" in
 /// exactly the same words as an ordinary Tuesday.
