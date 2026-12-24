@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../data/models/consent_record.dart';
 import '../../providers/consent_provider.dart';
+import '../../services/notification_service.dart';
 import '../../theme/elara_theme.dart';
 import '../../widgets/icons.dart';
 import '../../widgets/moon_glyph.dart';
@@ -59,6 +60,12 @@ class _ConsentScreenState extends State<ConsentScreen> {
       _error = null;
     });
     final consent = context.read<ConsentProvider>();
+    final rescheduler = context.read<NotificationRescheduler>();
+    // Cancel first, then delete. Rescheduling from the history about to be
+    // removed would recreate the queue and background alarm that this action
+    // explicitly promises to clear. The real service absorbs platform errors;
+    // keep the same ordering for every NotificationRescheduler implementation.
+    await rescheduler.cancelEverything();
     final ok = await consent.revoke();
     if (!mounted) return;
     setState(() {
