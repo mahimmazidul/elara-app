@@ -5,7 +5,7 @@
 This is a map of the **Flutter app only**: `lib/`, the Android shell in `android/`, `test/`, and the app screenshot/device harnesses in `tool/`. The website is excluded.
 
 - Reviewed repository HEAD: `0302139` (`chore: refresh screenshots and the README gallery [skip ci]`). That commit changes documentation images only; the app source is identical to `50ada73` (`fix: keep full-bleed cards inside rail viewports`).
-- App version in `pubspec.yaml`: **3.5.21+166**. Android: `minSdk 24` (Android 7.0), `targetSdk 36`, `compileSdk 37`.
+- App version in `pubspec.yaml`: **3.5.22+167**. Android: `minSdk 24` (Android 7.0), `targetSdk 36`, `compileSdk 37`.
 - This document is a static source inventory plus a review of the existing CI/render/device evidence. No new full Flutter test run was performed for this map.
 - Before creating this map, the tracked source tree was clean except for the pre-existing untracked `web/src/assets/shots/`; that directory is outside this app-only request.
 
