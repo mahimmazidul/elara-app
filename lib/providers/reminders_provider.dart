@@ -13,6 +13,23 @@ class RemindersProvider extends ChangeNotifier {
   String? _lastError;
   int _revision = 0;
 
+  /// `load()` awaits a database read, and the tree that asked for it can be
+  /// torn down while that read is in flight - `ChangeNotifierProvider` disposes
+  /// the notifier with the widget. Notifying after that trips Flutter's
+  /// use-after-dispose assertion, so every notification goes through `_notify`.
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
+  void _notify() {
+    if (_disposed) return;
+    notifyListeners();
+  }
+
   static const int windowDays = 60;
 
   static const int horizonDays = 365;
@@ -55,7 +72,7 @@ class RemindersProvider extends ChangeNotifier {
 
   Future<void> load() async {
     _isLoading = true;
-    notifyListeners();
+    _notify();
     try {
       final today = dateOnly(DateTime.now());
       _window = await _database.getRemindersBetween(
@@ -68,7 +85,7 @@ class RemindersProvider extends ChangeNotifier {
       _lastError = 'Could not load reminders: $error';
     } finally {
       _isLoading = false;
-      notifyListeners();
+      _notify();
     }
   }
 
@@ -80,7 +97,7 @@ class RemindersProvider extends ChangeNotifier {
     final trimmed = title.trim();
     if (trimmed.isEmpty) {
       _lastError = 'Write what you want to remember.';
-      notifyListeners();
+      _notify();
       return false;
     }
     final day = dateOnly(date);
@@ -88,7 +105,7 @@ class RemindersProvider extends ChangeNotifier {
     if (day.isBefore(addCalendarDays(today, -windowDays)) ||
         day.isAfter(addCalendarDays(today, horizonDays))) {
       _lastError = 'That date is outside the range Elara keeps.';
-      notifyListeners();
+      _notify();
       return false;
     }
     try {
@@ -105,7 +122,7 @@ class RemindersProvider extends ChangeNotifier {
       return true;
     } catch (error) {
       _lastError = 'Could not save that: $error';
-      notifyListeners();
+      _notify();
       return false;
     }
   }
@@ -113,7 +130,7 @@ class RemindersProvider extends ChangeNotifier {
   Future<bool> update(CareReminder reminder) async {
     if (reminder.title.trim().isEmpty) {
       _lastError = 'Write what you want to remember.';
-      notifyListeners();
+      _notify();
       return false;
     }
     try {
@@ -131,7 +148,7 @@ class RemindersProvider extends ChangeNotifier {
       return true;
     } catch (error) {
       _lastError = 'Could not save the change: $error';
-      notifyListeners();
+      _notify();
       return false;
     }
   }
@@ -146,7 +163,7 @@ class RemindersProvider extends ChangeNotifier {
       return true;
     } catch (error) {
       _lastError = 'Could not remove that: $error';
-      notifyListeners();
+      _notify();
       return false;
     }
   }
@@ -159,7 +176,7 @@ class RemindersProvider extends ChangeNotifier {
       return true;
     } catch (error) {
       _lastError = 'Could not clear reminders: $error';
-      notifyListeners();
+      _notify();
       return false;
     }
   }
