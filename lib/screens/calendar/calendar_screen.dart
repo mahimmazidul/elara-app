@@ -19,6 +19,7 @@ import '../../widgets/primitives.dart';
 import '../reminders/care_reminder_editor.dart';
 import '../symptoms/symptom_editor.dart';
 import 'period_start_flow.dart' hide formatShortDate;
+import 'day_detail_sheet.dart';
 
 /// The redesign's Calendar: filled means recorded, dashed means projected,
 /// and the selected day opens a panel underneath the grid so the space below
@@ -26,7 +27,16 @@ import 'period_start_flow.dart' hide formatShortDate;
 /// dashed border, recorded starts are filled with the phase hero colour, and
 /// a legend with dots explains the colouring.
 class CalendarScreen extends StatefulWidget {
-  const CalendarScreen({super.key});
+  const CalendarScreen({
+    super.key,
+    this.initialDate,
+    this.selectionRevision = 0,
+  });
+
+  /// A notification may ask the kept-alive calendar to reveal this day.
+  final DateTime? initialDate;
+  final int selectionRevision;
+
   @override
   State<CalendarScreen> createState() => _CalendarScreenState();
 }
@@ -38,9 +48,20 @@ class _CalendarScreenState extends State<CalendarScreen> {
   @override
   void initState() {
     super.initState();
-    final now = DateTime.now();
+    final now = widget.initialDate ?? DateTime.now();
     _visibleMonth = DateTime(now.year, now.month);
-    _selected = now;
+    _selected = dateOnly(now);
+  }
+
+  @override
+  void didUpdateWidget(covariant CalendarScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final requested = widget.initialDate;
+    if (requested != null &&
+        widget.selectionRevision != oldWidget.selectionRevision) {
+      _selected = dateOnly(requested);
+      _visibleMonth = DateTime(requested.year, requested.month);
+    }
   }
 
   void _shiftMonth(int delta) {
@@ -1017,6 +1038,15 @@ class _DayPanel extends StatelessWidget {
               spacing: ElaraSpacing.sm,
               runSpacing: ElaraSpacing.sm,
               children: [
+                _ActionButton(
+                  icon: ElaraIcons.notes,
+                  label: 'Full day details',
+                  onTap: () => DayDetailSheet.show(
+                    context,
+                    day: day,
+                    severity: severity,
+                  ),
+                ),
                 if (day.isRecorded) ...[
                   _ActionButton(
                     icon: ElaraIcons.editDate,

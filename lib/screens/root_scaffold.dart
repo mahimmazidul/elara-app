@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../providers/settings_provider.dart';
 import '../providers/update_provider.dart';
+import '../services/notification_router.dart';
 import '../theme/elara_layout.dart';
 import '../theme/elara_theme.dart';
 import '../theme/elara_motion.dart';
@@ -43,6 +44,8 @@ class RootScaffold extends StatefulWidget {
 
 class _RootScaffoldState extends State<RootScaffold> {
   int _index = 0;
+  DateTime? _notificationDate;
+  int _notificationRevision = 0;
 
   late final PageController _pageController;
 
@@ -50,7 +53,33 @@ class _RootScaffoldState extends State<RootScaffold> {
   @override
   void initState() {
     super.initState();
-    _pageController = PageController();
+    final initial = NotificationRouter.consume();
+    if (initial != null) {
+      _index = initial.destination == NotificationDestination.calendar ? 1 : 0;
+      _notificationDate = initial.date;
+      _notificationRevision = 1;
+    }
+    NotificationRouter.request.addListener(_onNotificationRequest);
+    _pageController = PageController(initialPage: _index);
+  }
+
+  void _onNotificationRequest() {
+    final request = NotificationRouter.request.value;
+    if (request == null) return;
+    NotificationRouter.consume();
+    if (!mounted) return;
+    // A notification can arrive while a pushed page or sheet is above the
+    // tabs. Changing the PageView underneath it would not visibly open the
+    // requested destination, so return to the root route first.
+    final navigator = Navigator.of(context);
+    if (navigator.canPop()) {
+      navigator.popUntil((route) => route.isFirst);
+    }
+    setState(() {
+      _notificationDate = request.date;
+      _notificationRevision++;
+    });
+    _selectTab(request.destination == NotificationDestination.calendar ? 1 : 0);
   }
 
   @override
@@ -70,6 +99,7 @@ class _RootScaffoldState extends State<RootScaffold> {
 
   @override
   void dispose() {
+    NotificationRouter.request.removeListener(_onNotificationRequest);
     _pageController.dispose();
     super.dispose();
   }
@@ -92,11 +122,14 @@ class _RootScaffoldState extends State<RootScaffold> {
     }
   }
 
-  static const List<Widget> _tabs = [
-    TodayScreen(),
-    CalendarScreen(),
-    InsightsScreen(),
-    SettingsScreen(),
+  List<Widget> get _tabs => [
+    const TodayScreen(),
+    CalendarScreen(
+      initialDate: _notificationDate,
+      selectionRevision: _notificationRevision,
+    ),
+    const InsightsScreen(),
+    const SettingsScreen(),
   ];
   static const List<({IconData icon, IconData selected, String label})>
   _destinations = [
@@ -205,16 +238,7 @@ class _RootScaffoldState extends State<RootScaffold> {
                     Expanded(child: parallax),
                   ],
                 )
-              : Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    parallax,
-                    // The left edge is reserved for the back gesture.
-                    _BackGesture(
-                      onBack: () => Navigator.of(context).maybePop(),
-                    ),
-                  ],
-                ),
+              : parallax,
           const ElaraStatusBarScrim(),
           // The mirrored ramp at the bottom, for the floating bar. Above the
           // page in the same Stack - see [ElaraNavBarScrim] for why it cannot
@@ -275,53 +299,6 @@ class _KeptAliveState extends State<_KeptAlive>
     // parent that this client is still in use.
     super.build(context);
     return widget.child;
-  }
-}
-
-/// The redesign's back gesture: the left edge is reserved for dragging the
-/// current page back. A left-edge drag that crosses a threshold pops the
-/// Navigator; otherwise it springs back.
-class _BackGesture extends StatefulWidget {
-  const _BackGesture({required this.onBack});
-  final VoidCallback onBack;
-  @override
-  State<_BackGesture> createState() => _BackGestureState();
-}
-
-class _BackGestureState extends State<_BackGesture> {
-  double _dx = 0;
-
-  @override
-  Widget build(BuildContext context) {
-    final width = MediaQuery.sizeOf(context).width;
-    return Positioned(
-      left: 0,
-      top: 0,
-      bottom: 0,
-      width: 20,
-      child: IgnorePointer(
-        ignoring: _dx <= 0.01,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onHorizontalDragStart: (_) => _dx = 0,
-          onHorizontalDragUpdate: (d) {
-            setState(() => _dx = d.delta.dx.clamp(0.0, width * 0.5));
-          },
-          onHorizontalDragEnd: (d) {
-            final travelled = _dx > width * 0.33;
-            final flicked = d.velocity.pixelsPerSecond.dx > 550 && _dx > 40;
-            if (travelled || flicked) {
-              widget.onBack();
-            }
-            setState(() => _dx = 0);
-          },
-          child: Transform.translate(
-            offset: Offset(_dx, 0),
-            child: Container(color: const Color(0x00000000)),
-          ),
-        ),
-      ),
-    );
   }
 }
 

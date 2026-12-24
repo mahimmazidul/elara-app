@@ -12,6 +12,7 @@ import '../models/elara_result.dart';
 import '../providers/settings_keys.dart';
 import '../utils/phase_timeline.dart';
 import 'notification_privacy.dart';
+import 'notification_router.dart';
 import 'prediction_service.dart';
 
 enum ElaraNotificationType {
@@ -100,7 +101,28 @@ class NotificationService implements NotificationRescheduler {
     tz.setLocalLocation(_resolveLocalLocation());
     await _plugin.initialize(
       settings: const InitializationSettings(android: _androidInit),
+      onDidReceiveNotificationResponse: (response) {
+        if (response.notificationResponseType ==
+            NotificationResponseType.notificationDismissed) {
+          return;
+        }
+        NotificationRouter.handlePayload(response.payload);
+      },
     );
+    // A notification can launch a cold app before any widget or navigator
+    // exists. Preserve that request for the consent gate/root to consume.
+    try {
+      final launch = await _plugin.getNotificationAppLaunchDetails();
+      final response = launch?.notificationResponse;
+      if (launch?.didNotificationLaunchApp == true && response != null &&
+          response.notificationResponseType !=
+              NotificationResponseType.notificationDismissed) {
+        NotificationRouter.handlePayload(response.payload);
+      }
+    } catch (_) {
+      // Launch details are platform-specific. A missing implementation must
+      // not prevent the rest of notification initialization or scheduling.
+    }
     await _createChannels();
     _initialised = true;
   }

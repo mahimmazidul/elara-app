@@ -1,4 +1,5 @@
 import 'package:elara_app/data/database_helper.dart';
+import 'package:elara_app/data/date_keys.dart';
 import 'package:elara_app/data/models/consent_record.dart';
 import 'package:elara_app/data/models/cycle_entry.dart';
 import 'package:elara_app/providers/climate_provider.dart';
@@ -10,12 +11,14 @@ import 'package:elara_app/providers/reminders_provider.dart';
 import 'package:elara_app/providers/update_provider.dart';
 import 'package:elara_app/providers/symptoms_provider.dart';
 import 'package:elara_app/providers/settings_provider.dart';
+import 'package:elara_app/screens/calendar/calendar_screen.dart';
 import 'package:elara_app/screens/consent/consent_gate.dart';
 import 'package:elara_app/screens/root_scaffold.dart';
 import 'package:elara_app/screens/settings/settings_screen.dart';
 import 'package:elara_app/widgets/primitives.dart';
 import 'package:elara_app/services/backup_service.dart';
 import 'package:elara_app/services/climate_service.dart';
+import 'package:elara_app/services/notification_router.dart';
 import 'package:elara_app/services/notification_service.dart';
 import 'package:elara_app/services/prediction_service.dart';
 import 'package:elara_app/theme/elara_theme.dart';
@@ -70,12 +73,19 @@ void main() {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 50)),
       );
-      await tester.pump();
+      // Advance the fake clock too: the notification path changes tabs with
+      // `animateToPage`, and a PageView builds a page only once its animation
+      // is under way. `pump()` with no duration leaves the animation pinned at
+      // t=0, so the Calendar page never comes into being.
+      await tester.pump(const Duration(milliseconds: 50));
     }
     fail('timed out waiting${reason == null ? '' : ' for $reason'}');
   }
 
-  Future<void> pumpGate(WidgetTester tester) async {
+  Future<void> pumpGate(
+    WidgetTester tester, {
+    NotificationRescheduler? rescheduler,
+  }) async {
     // The consent card is a scroll view; at the default 800x600 test surface
     // its lower buttons fall outside the viewport and taps land on nothing.
     tester.view.physicalSize = const Size(600, 1600);
@@ -130,7 +140,9 @@ void main() {
           ChangeNotifierProvider<SymptomsProvider>.value(value: symptoms),
           ChangeNotifierProvider<RemindersProvider>(create: (_) => RemindersProvider(database: db)..load()),
           Provider<BackupService>(create: (_) => BackupService(database: db)),
-          Provider<NotificationRescheduler>(create: (_) => _NoopRescheduler()),
+          Provider<NotificationRescheduler>.value(
+            value: rescheduler ?? _NoopRescheduler(),
+          ),
           ListenableProvider<ValueNotifier<double>>(create: (_) => ValueNotifier<double>(0)),
         ],
         child: MaterialApp(
@@ -149,6 +161,36 @@ void main() {
   }
 
   group('first run', () {
+    testWidgets('a period notification opens Calendar and is consumed', (
+      tester,
+    ) async {
+      NotificationRouter.reset();
+      addTearDown(NotificationRouter.reset);
+      await pumpGate(tester);
+      await tester.tap(find.text('She knows, and this is fine'));
+      await pumpUntil(
+        tester,
+        () => find.byType(RootScaffold).evaluate().isNotEmpty,
+        reason: 'the app to open',
+      );
+
+      final date = DateTime.now().subtract(const Duration(days: 40));
+      NotificationRouter.handlePayload('period:${dateKey(date)}');
+      await tester.pump();
+      await pumpUntil(
+        tester,
+        () => tester.widgetList<CalendarScreen>(find.byType(CalendarScreen)).any(
+          (screen) =>
+              screen.initialDate != null &&
+              dateKey(screen.initialDate!) == dateKey(date),
+        ),
+        reason: 'the notification date on Calendar',
+      );
+
+      expect(NotificationRouter.request.value, isNull);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('the app is not reachable before consent', (tester) async {
       await pumpGate(tester);
 
@@ -212,7 +254,8 @@ void main() {
     });
 
     testWidgets('deleting instead wipes the history', (tester) async {
-      await pumpGate(tester);
+      final rescheduler = _RecordingRescheduler();
+      await pumpGate(tester, rescheduler: rescheduler);
       await tester.tap(find.text('Delete the records instead'));
       await tester.pumpAndSettle();
 
@@ -227,6 +270,7 @@ void main() {
       );
 
       expect(await tester.runAsync(db.countCycles), 0);
+      expect(rescheduler.calls, ['cancelEverything']);
       // Still no way into the app.
       expect(find.byType(RootScaffold), findsNothing);
       expect(find.textContaining('Consent was withdrawn'), findsOneWidget);
@@ -395,6 +439,19 @@ void main() {
       expect(enabled.onPressed, isNotNull);
     });
   });
+}
+
+class _RecordingRescheduler implements NotificationRescheduler {
+  final List<String> calls = [];
+
+  @override
+  Future<void> reschedule() async => calls.add('reschedule');
+
+  @override
+  Future<bool> requestPermission() async => false;
+
+  @override
+  Future<void> cancelEverything() async => calls.add('cancelEverything');
 }
 
 class _NoopRescheduler implements NotificationRescheduler {
