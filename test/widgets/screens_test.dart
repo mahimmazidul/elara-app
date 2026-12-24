@@ -9,8 +9,11 @@ import 'package:elara_app/providers/update_provider.dart';
 import 'package:elara_app/providers/symptoms_provider.dart';
 import 'package:elara_app/providers/settings_provider.dart';
 import 'package:elara_app/screens/calendar/calendar_screen.dart';
+import 'package:elara_app/screens/calendar/day_detail_sheet.dart';
 import 'package:elara_app/screens/insights/cycle_length_page.dart';
+import 'package:elara_app/screens/insights/heat_cycle_page.dart';
 import 'package:elara_app/screens/insights/insights_screen.dart';
+import 'package:elara_app/screens/insights/prediction_page.dart';
 import 'package:elara_app/screens/today/today_screen.dart';
 import 'package:elara_app/services/climate_service.dart';
 import 'package:elara_app/services/prediction_service.dart';
@@ -109,6 +112,13 @@ void main() {
     _Graph graph,
     Widget screen,
   ) async {
+    // This harness gives every screen a fixed 800dp column, but the default
+    // test surface is 800x600: anything below y=600 exists in the tree while
+    // being outside the window, so a tap there hits nothing. Make the window
+    // taller than the column so an interaction is a real interaction.
+    tester.view.physicalSize = const Size(600, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(
       MultiProvider(
         providers: [
@@ -319,6 +329,36 @@ void main() {
         findsOneWidget,
       );
     });
+
+    testWidgets('the inline day panel opens the retained full detail sheet', (
+      tester,
+    ) async {
+      final now = DateTime.now();
+      final graph = await tester.runAsync(() => buildGraph(starts: const []));
+      await pumpScreen(
+        tester,
+        graph!,
+        CalendarScreen(initialDate: now),
+      );
+
+      final details = find.text('Full day details');
+      await tester.scrollUntilVisible(
+        details,
+        240,
+        scrollable: find.byType(Scrollable).first,
+      );
+      // scrollUntilVisible returns the moment the finder matches, and the day
+      // panel is built just outside the viewport - so it can report success
+      // without having scrolled anything. ensureVisible is what moves the action
+      // into the window, which is what makes the tap land.
+      await tester.ensureVisible(details);
+      await tester.pump();
+      await tester.tap(details);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(DayDetailSheet), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   });
 
   // --------------------------------------------------------------- Insights --
@@ -398,6 +438,57 @@ void main() {
       expect(find.text('THE ESTIMATE'), findsOneWidget);
       expect(find.textContaining('Next period'), findsOneWidget);
       expect(find.text('Fused estimate'), findsOneWidget);
+    });
+
+    testWidgets('summary cards open the retained detail pages', (tester) async {
+      final graph = await tester.runAsync(() => buildGraph(starts: const []));
+      await pumpScreen(tester, graph!, const InsightsScreen());
+
+      Future<void> check(String label, Type pageType) async {
+        final action = find.text(label);
+        // The Insights screen nests scrollables (the vertical list plus a chart
+        // inside it), so the default `find.byType(Scrollable)` resolves to more
+        // than one and scrollUntilVisible threw "Too many elements". Name the
+        // list. ensureVisible then guarantees the action is actually reachable.
+        // The finder must resolve to the Scrollable itself, not to the ListView
+        // inside it: `scrollUntilVisible` casts the widget it finds to
+        // `Scrollable`. Depth-first, the outermost scrollable is the first.
+        await tester.scrollUntilVisible(
+          action,
+          240,
+          scrollable: find
+              .descendant(
+                of: find.byType(InsightsScreen),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
+        await tester.ensureVisible(action);
+        await tester.pump();
+        await tester.tap(action);
+        // Not pumpAndSettle: these detail pages can show an indeterminate
+        // progress indicator (heat fetch, prediction weighting), which animates
+        // until the data lands, so "settle" never arrives. A bounded pump drives
+        // the route transition and leaves the spinner honest.
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 450));
+        expect(find.byType(pageType), findsOneWidget, reason: label);
+        tester.state<NavigatorState>(find.byType(Navigator)).pop();
+        // Drain the pop. While a route is animating out, the Navigator's
+        // overlay keeps an AbsorbPointer over the screen, so a tap issued
+        // before it finishes hits the barrier instead of the next card's
+        // action - which reads as a dead button but is only a test pacing bug.
+        for (var step = 0; step < 12; step++) {
+          await tester.pump(const Duration(milliseconds: 100));
+          if (find.byType(pageType).evaluate().isEmpty) break;
+        }
+        await tester.pump();
+      }
+
+      await check('Open detailed cycle length', CycleLengthPage);
+      await check('Open prediction method', PredictionPage);
+      await check('Open heat and cycle details', HeatCyclePage);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('an empty database still renders the screen', (tester) async {
