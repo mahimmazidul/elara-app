@@ -218,7 +218,14 @@ void main() {
         Offset(dx, 0),
         warnIfMissed: false,
       );
-      await tester.pumpAndSettle();
+      // Not pumpAndSettle: Today keeps scheduling frames (the hero count-up,
+      // and an indeterminate spinner while the day is still loading), so the
+      // page animation never "settles" and the call can run until the suite is
+      // killed. Advance in bounded steps - the bar's index is correct once the
+      // snap has had a few hundred ms of fake time.
+      for (var step = 0; step < 16; step++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
     }
 
     testWidgets('a left swipe moves forward one tab', (tester) async {
@@ -242,6 +249,37 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(selected(tester), 0);
       expect(find.text('ESTIMATED PHASE'), findsOneWidget);
+    });
+
+    testWidgets('a right edge swipe still changes root tabs', (tester) async {
+      await pumpApp(tester, size: const Size(390, 844), starts: history);
+
+      for (var i = 0; i < 3; i++) {
+        await swipe(tester, -300);
+      }
+      expect(selected(tester), 3);
+
+      // Incremental moves, like `tester.drag`: a PageView only recognises a
+      // drag from a sequence of pointer events, so a single jump from the edge
+      // to the far side is not a swipe to it. (The edge-back gesture itself is
+      // a Listener over raw pointers and does pop on a single jump - proven in
+      // navigation_back_test.dart.)
+      final gesture = await tester.startGesture(const Offset(4, 400));
+      for (var step = 1; step <= 10; step++) {
+        await gesture.moveTo(
+          Offset(4.0 + 30.0 * step, 400),
+          timeStamp: Duration(milliseconds: 20 * step),
+        );
+      }
+      await gesture.up(timeStamp: const Duration(milliseconds: 220));
+      // Bounded pumps, as in `swipe`: Today keeps scheduling frames, so
+      // pumpAndSettle here spins against its own timeout instead of finishing.
+      for (var step = 0; step < 16; step++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+
+      expect(selected(tester), 2);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('swiping back and forth returns to the starting tab',

@@ -5,6 +5,8 @@ import '../../data/models/care_reminder.dart';
 import '../../providers/reminders_provider.dart';
 import '../../theme/elara_motion.dart';
 import '../../theme/elara_theme.dart';
+import '../../widgets/back_button.dart';
+import '../../widgets/edge_back_gesture.dart';
 import '../../widgets/icons.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/primitives.dart';
@@ -29,8 +31,9 @@ class RemindersScreen extends StatelessWidget {
     final past = pending.where((r) => r.date.isBefore(today)).toList();
     final upcoming = pending.where((r) => !r.date.isBefore(today)).toList();
 
-    return Scaffold(
-      backgroundColor: tokens.bgPrimary,
+    return ElaraEdgeBackGesture(
+      child: Scaffold(
+        backgroundColor: tokens.bgPrimary,
       body: SafeArea(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: ElaraSpacing.readableWidth),
@@ -40,6 +43,7 @@ class RemindersScreen extends StatelessWidget {
             children: [
               ElaraRise(
                 child: ProtoSectionHeader(
+                  leading: const ElaraBackButton(size: 40),
                   title: 'Care reminders',
                   subtitle:
                       'Small, useful things: supplies before they run out, an '
@@ -156,6 +160,7 @@ class RemindersScreen extends StatelessWidget {
             ],
           ),
         ),
+      ),
       ),
     );
   }

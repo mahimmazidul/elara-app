@@ -63,10 +63,17 @@ void main() {
     // And the bar it reuses must size its opaque span from the title's own line
     // box and bottom padding, which is the fix for "broken in half / top gone".
     final bar = File('lib/widgets/elara_screen.dart').readAsStringSync();
-    expect(bar.contains('_compactBarTitleTop + _titleLineHeight'), isTrue);
+    // Flattened before matching: the expression is long enough that `dart
+    // format` wraps `_compactBarTitleTop +` onto its own line, and a line
+    // break there must not read as a regression in how the band is sized.
+    final flat = bar.replaceAll(RegExp(r'\s+'), ' ');
+    expect(
+      flat.contains('_compactBarTitleTop + _titleLineHeight * textScale'),
+      isTrue,
+    );
     expect(
       bar.contains(
-        'final opaqueTo = (safeTop + _compactBarContentHeight) / barHeight;',
+        'final opaqueTo = (safeTop + contentHeight) / barHeight;',
       ),
       isTrue,
       reason: 'The compact title and its padding need an opaque background',

@@ -3,6 +3,8 @@ import '../../data/medical_content.dart';
 import '../../theme/elara_motion.dart';
 import '../../theme/elara_theme.dart';
 import '../../utils/open_link.dart';
+import '../../widgets/back_button.dart';
+import '../../widgets/edge_back_gesture.dart';
 import '../../widgets/primitives.dart';
 import '../../widgets/icons.dart';
 import '../../widgets/motion.dart';
@@ -23,8 +25,9 @@ class MedicalTopicScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final type = context.type;
-    return Scaffold(
-      backgroundColor: tokens.bgPrimary,
+    return ElaraEdgeBackGesture(
+      child: Scaffold(
+        backgroundColor: tokens.bgPrimary,
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) => SingleChildScrollView(
@@ -35,6 +38,7 @@ class MedicalTopicScreen extends StatelessWidget {
               children: [
               ElaraRise(
                 child: ProtoSectionHeader(
+                  leading: const ElaraBackButton(size: 40),
                   title: topic.title,
                   subtitle: topic.summary,
                 ),
@@ -227,6 +231,7 @@ class MedicalTopicScreen extends StatelessWidget {
             ),
           ),
         ),
+      ),
       ),
     );
   }

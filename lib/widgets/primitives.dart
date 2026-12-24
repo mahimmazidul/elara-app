@@ -891,12 +891,14 @@ class ProtoSectionHeader extends StatelessWidget {
     this.subtitle,
     this.action,
     this.onAction,
+    this.leading,
   });
 
   final String title;
   final String? subtitle;
   final String? action;
   final VoidCallback? onAction;
+  final Widget? leading;
 
   @override
   Widget build(BuildContext context) {
@@ -906,6 +908,10 @@ class ProtoSectionHeader extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (leading != null) ...[
+            Align(alignment: Alignment.centerLeft, child: leading!),
+            const SizedBox(height: ElaraSpacing.sm),
+          ],
           Row(
             children: [
               Expanded(

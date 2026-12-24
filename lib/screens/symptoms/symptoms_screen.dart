@@ -5,6 +5,8 @@ import '../../data/models/symptom.dart';
 import '../../providers/symptoms_provider.dart';
 import '../../theme/elara_motion.dart';
 import '../../theme/elara_theme.dart';
+import '../../widgets/back_button.dart';
+import '../../widgets/edge_back_gesture.dart';
 import '../../widgets/icons.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/primitives.dart';
@@ -30,8 +32,9 @@ class SymptomsScreen extends StatelessWidget {
     }
     final days = byDay.keys.toList()..sort((a, b) => b.compareTo(a));
 
-    return Scaffold(
-      backgroundColor: tokens.bgPrimary,
+    return ElaraEdgeBackGesture(
+      child: Scaffold(
+        backgroundColor: tokens.bgPrimary,
       body: SafeArea(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: ElaraSpacing.readableWidth),
@@ -40,6 +43,7 @@ class SymptomsScreen extends StatelessWidget {
             children: [
               ElaraRise(
                 child: ProtoSectionHeader(
+                  leading: const ElaraBackButton(size: 40),
                   title: 'Symptoms',
                   subtitle:
                       'Anything she\u2019s mentioned, written down so it doesn\u2019t '
@@ -121,6 +125,7 @@ class SymptomsScreen extends StatelessWidget {
             ],
           ),
         ),
+      ),
       ),
     );
   }

@@ -2,7 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/elara_motion.dart';
 import '../theme/elara_theme.dart';
-import '../widgets/icons.dart';
+import 'back_button.dart';
+import 'edge_back_gesture.dart';
 
 /// The compact bar's own measurements, kept together because they have to agree
 /// with each other: the band is `top + line + bottom` tall, and its gradient
@@ -12,7 +13,8 @@ import '../widgets/icons.dart';
 const double _compactBarTitleTop = 6;
 const double _compactBarTitleBottom = 10;
 
-/// The compact title's line box. 18dp type at the theme's 1.25 leading.
+/// The compact title's conservative line box. The display style uses 1.1
+/// leading; 22.5dp at 18dp type leaves room for its ascenders and descenders.
 const double _titleLineHeight = 22.5;
 
 /// The band that says "the page has scrolled": from the moment the large
@@ -26,9 +28,6 @@ const double _titleLineHeight = 22.5;
 /// the heading as it goes under, which is the same treatment the top of the
 /// screen already had.
 const double _compactBarFadeDepth = 18;
-
-const double _compactBarContentHeight =
-    _compactBarTitleTop + _titleLineHeight + _compactBarTitleBottom;
 
 /// The compact title bar, on its own so the screens that do not use
 /// [ElaraScreen] can still have the same fixed title.
@@ -49,9 +48,14 @@ class ElaraCompactBar extends StatelessWidget {
     super.key,
     required this.title,
     required this.opacity,
+    this.titleLeft = ElaraSpacing.lg,
   });
 
   final String title;
+
+  /// Left edge for the title. Pushed pages pass a wider value when their
+  /// always-visible Back button occupies the same strip.
+  final double titleLeft;
 
   /// 0 to 1. Multiply the fill and the ink by this, never wrap in `Opacity`:
   /// this repaints on every scroll frame and a saveLayer per frame is exactly
@@ -67,14 +71,22 @@ class ElaraCompactBar extends StatelessWidget {
     // sits `_compactBarTitleTop` below the status bar and scrolls over the
     // page, so the fill must remain opaque through the title and its bottom
     // padding. Only the final `_compactBarFadeDepth` is transparent.
-    final barHeight = safeTop + _compactBarContentHeight + _compactBarFadeDepth;
-    final opaqueTo = (safeTop + _compactBarContentHeight) / barHeight;
+    // The title's font size follows the system text scaler, so its line box
+    // must too. A fixed 22.5dp content height clipped the compact title at
+    // larger accessibility text sizes even though the large header was fine.
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
+    final contentHeight =
+        _compactBarTitleTop +
+        _titleLineHeight * textScale +
+        _compactBarTitleBottom;
+    final barHeight = safeTop + contentHeight + _compactBarFadeDepth;
+    final opaqueTo = (safeTop + contentHeight) / barHeight;
     return IgnorePointer(
       ignoring: opacity < 0.01,
       child: Container(
         height: barHeight,
         padding: EdgeInsets.fromLTRB(
-          ElaraSpacing.lg,
+          titleLeft,
           safeTop + _compactBarTitleTop,
           ElaraSpacing.lg,
           // The title is positioned by its top edge; the band's extra depth
@@ -284,71 +296,55 @@ class _ElaraScreenState extends State<ElaraScreen> {
       ],
     );
 
-    return AnimatedBuilder(
-      animation: _controller,
-      child: scrollView,
-      builder: (context, child) {
-        // The controller has no scroll view attached on its very first build
-        // pass, before the CustomScrollView below lays out; reading offset then
-        // throws. Treat that first frame as not-scrolled.
-        final offset = _controller.hasClients
-            ? _controller.offset.toDouble()
-            : 0.0;
-        final opacity = _barOpacity(offset);
-        // A pushed route is a bare `PageRouteBuilder` (see `elara_route.dart`),
-        // which is not a Scaffold, so without this the page painted straight
-        // onto the window background: near-black in the light theme, with the
-        // title and body copy almost invisible. Every other pushed page goes
-        // through `SubPage`, which does wrap in a Scaffold; this one did not.
-        return Scaffold(
-          backgroundColor: tokens.bgPrimary,
-          body: Stack(
-            children: [
-              // The scrollable content — built once, reused every frame.
-              child!,
-              // The shared compact bar. Same widget Today uses, so the two
-              // cannot drift apart the way the hand-rolled bands did.
-              Positioned(
-                left: 0,
-                right: 0,
-                top: 0,
-                child: ElaraCompactBar(title: widget.title, opacity: opacity),
-              ),
-              // Back button on pushed pages.
-              if (widget.back)
+    return ElaraEdgeBackGesture(
+      child: AnimatedBuilder(
+        animation: _controller,
+        child: scrollView,
+        builder: (context, child) {
+          // The controller has no scroll view attached on its very first build
+          // pass, before the CustomScrollView below lays out; reading offset then
+          // throws. Treat that first frame as not-scrolled.
+          final offset = _controller.hasClients
+              ? _controller.offset.toDouble()
+              : 0.0;
+          final opacity = _barOpacity(offset);
+          // A pushed route is a bare `PageRouteBuilder` (see `elara_route.dart`),
+          // which is not a Scaffold, so without this the page painted straight
+          // onto the window background: near-black in the light theme, with the
+          // title and body copy almost invisible. Every other pushed page goes
+          // through `SubPage`, which does wrap in a Scaffold; this one did not.
+          return Scaffold(
+            backgroundColor: tokens.bgPrimary,
+            body: Stack(
+              children: [
+                // The scrollable content — built once, reused every frame.
+                child!,
+                // The shared compact bar. Same widget Today uses, so the two
+                // cannot drift apart the way the hand-rolled bands did.
                 Positioned(
-                  left: ElaraSpacing.md,
-                  top: safeTop + 10,
-                  child: IgnorePointer(
-                    ignoring: opacity < 0.01,
-                    // Same fix as the title above: a hidden control must not
-                    // paint. IgnorePointer only stops taps, so the circle was
-                    // sitting on top of the large title at rest.
-                    child: Material(
-                      color: tokens.bgCard.withValues(alpha: 0.8 * opacity),
-                      shape: const CircleBorder(),
-                      child: InkWell(
-                        customBorder: const CircleBorder(),
-                        onTap: () => Navigator.of(context).maybePop(),
-                        child: SizedBox(
-                          width: 40,
-                          height: 40,
-                          child: Icon(
-                            ElaraIcons.previous,
-                            size: 22,
-                            color: tokens.textPrimary.withValues(
-                              alpha: opacity,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  child: ElaraCompactBar(
+                    title: widget.title,
+                    opacity: opacity,
+                    titleLeft: widget.back
+                        ? ElaraSpacing.md + 40 + ElaraSpacing.sm
+                        : ElaraSpacing.lg,
                   ),
                 ),
-            ],
-          ),
-        );
-      },
+                // Back stays available at rest; only the compact title fades.
+                if (widget.back)
+                  Positioned(
+                    left: ElaraSpacing.md,
+                    top: safeTop + 10,
+                    child: const ElaraBackButton(size: 40),
+                  ),
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 }

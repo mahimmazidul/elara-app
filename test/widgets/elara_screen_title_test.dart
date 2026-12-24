@@ -55,6 +55,94 @@ void main() {
     );
   });
 
+  testWidgets('the compact bar grows with the text scaler', (tester) async {
+    // The bar must be measured the way it is laid out in production: top-edge
+    // positioned inside a Stack, which gives it loose vertical constraints so
+    // its own height is what the layout settles on. Pumping it as `home`
+    // instead hands it the route's tight 600dp constraints, and the measured
+    // height is the route's rather than the bar's - a number that would not
+    // move at all when the title clipped.
+    Future<void> pumpAt(double scale) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ElaraTheme.light(),
+          home: MediaQuery(
+            data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+            child: Stack(
+              children: [
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  child: const ElaraCompactBar(title: 'Today', opacity: 1),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    double measuredBarHeight() {
+      return tester
+          .getSize(
+            find
+                .descendant(
+                  of: find.byType(ElaraCompactBar),
+                  matching: find.byType(Container),
+                )
+                .first,
+          )
+          .height;
+    }
+
+    // 6 top + 22.5 title + 10 bottom + 18 fade.
+    await pumpAt(1);
+    final atDefault = measuredBarHeight();
+    // 6 top + (22.5 * 2) title + 10 bottom + 18 fade.
+    await pumpAt(2);
+    final atDouble = measuredBarHeight();
+
+    expect(atDefault, 56.5);
+    expect(atDouble, 79);
+    // The point of the fix: the band has to make room for the scaled title.
+    expect(atDouble, greaterThan(atDefault));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Back is available at rest and pops a pushed page', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ElaraTheme.light(),
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const ElaraScreen(
+                  title: 'Preferences',
+                  back: true,
+                  children: [SizedBox(height: 2000)],
+                ),
+              ),
+            ),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    expect(find.byTooltip('Back'), findsOneWidget);
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Preferences'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('the compact title has an opaque background', (tester) async {
     await pump(tester);
     await tester.drag(find.byType(ElaraScreen), const Offset(0, -200));
