@@ -419,9 +419,19 @@ class ProtoSegmented<T extends String> extends StatelessWidget {
     final index = options.indexWhere((o) => o.value == value);
     return LayoutBuilder(
       builder: (context, constraints) {
-        final n = options.length.clamp(1, 1);
-        final pillW = constraints.maxWidth / n;
-        final pillLeft = index * pillW;
+        // The container's 4dp padding is outside the Stack, so the buttons
+        // and the pill share the inner width, not the outer LayoutBuilder
+        // width. Keep one segment for an empty control without dividing by
+        // zero; an unmatched value simply has no selected pill.
+        final optionCount = options.length == 0 ? 1 : options.length;
+        final innerWidth = constraints.maxWidth > 8
+            ? constraints.maxWidth - 8
+            : 0.0;
+        final pillW = innerWidth / optionCount;
+        // Typed `double` explicitly: with a bare `0` on the untaken branch the
+        // conditional's inferred type widens to `num`, which `EdgeInsets.only`
+        // rejects and breaks every file that imports this widget.
+        final double pillLeft = index < 0 ? 0.0 : index * pillW;
         return Container(
           padding: const EdgeInsets.all(4),
           decoration: BoxDecoration(
@@ -432,25 +442,26 @@ class ProtoSegmented<T extends String> extends StatelessWidget {
             borderRadius: BorderRadius.circular(20),
             child: Stack(
               children: [
-                Positioned(
-                  left: 0,
-                  top: 4,
-                  bottom: 4,
-                  child: AnimatedContainer(
-                    duration: ElaraMotion.duration(
-                      context,
-                      ElaraMotion.medium,
-                    ),
-                    curve: ElaraMotion.ease,
-                    width: pillW,
-                    margin: EdgeInsets.only(left: pillLeft),
-                    decoration: BoxDecoration(
-                      color: tokens.bgCard,
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: ElaraShadows.card,
+                if (options.isNotEmpty && index >= 0)
+                  Positioned(
+                    left: 0,
+                    top: 4,
+                    bottom: 4,
+                    child: AnimatedContainer(
+                      duration: ElaraMotion.duration(
+                        context,
+                        ElaraMotion.medium,
+                      ),
+                      curve: ElaraMotion.ease,
+                      width: pillW,
+                      margin: EdgeInsets.only(left: pillLeft),
+                      decoration: BoxDecoration(
+                        color: tokens.bgCard,
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: ElaraShadows.card,
+                      ),
                     ),
                   ),
-                ),
                 Row(
                   children: [
                     for (var i = 0; i < options.length; i++)
