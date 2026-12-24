@@ -423,7 +423,7 @@ class ProtoSegmented<T extends String> extends StatelessWidget {
         // and the pill share the inner width, not the outer LayoutBuilder
         // width. Keep one segment for an empty control without dividing by
         // zero; an unmatched value simply has no selected pill.
-        final optionCount = options.length == 0 ? 1 : options.length;
+        final optionCount = options.isEmpty ? 1 : options.length;
         final innerWidth = constraints.maxWidth > 8
             ? constraints.maxWidth - 8
             : 0.0;
