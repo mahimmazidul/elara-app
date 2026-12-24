@@ -54,3 +54,7 @@ app.*.map.json
 *.jks
 *.keystore
 token.txt
+
+# Copied from docs/screenshots by .github/workflows/pages.yml before the
+# site build. Generated during CI, so it must not be committed here.
+web/src/assets/shots/

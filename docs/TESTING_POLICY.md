@@ -110,3 +110,40 @@ flutter test --reporter expanded
 ```
 
 Then push and read the CI logs.
+
+## Sandbox note (dev container, not CI)
+
+In the provided container the Flutter SDK is installed but **not on `PATH`**, and
+`/home/user/.config` exists as a *file* rather than a directory. `flutter test`
+then dies before compiling anything with:
+
+```
+FileSystemException: Creation failed, path = '/home/user/.config' (OS Error: Not a directory, errno: 20)
+```
+
+This looks like a broken toolchain, and reads as "tests cannot be run here", but
+it is only the tool's config directory. Export the SDK path and point XDG at the
+existing writable directories before running:
+
+```bash
+export PATH=/home/user/flutter/bin:$PATH
+export XDG_CONFIG_HOME=/home/user/.xdg-config
+export XDG_CACHE_HOME=/home/user/.xdg-cache
+export XDG_DATA_HOME=/home/user/.xdg-data
+export PUB_CACHE=/home/user/.pub-cache
+flutter test --no-pub --concurrency=1 test/widgets/screens_test.dart
+```
+
+Two further constraints of this box, which has 2 CPUs and ~1.4 GB of free
+memory:
+
+- Use `--concurrency=1`. The default parallelism OOM-kills the compiler, and the
+  failure surfaces as `Error: The Dart compiler exited unexpectedly` rather than
+  an obvious memory error.
+- Give each file its own `timeout`. A widget suite that loads the whole app can
+  take a few minutes to compile, and a suite whose output is piped through
+  `tail` looks silent while it works, because the reporter writes carriage
+  returns that only flush at exit.
+
+Red tests, run one file at a time this way, are a reliable signal here; a
+repo-wide `flutter analyze` is not, and should not be used as a substitute.
