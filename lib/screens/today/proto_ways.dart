@@ -833,10 +833,10 @@ class _WaysSheet extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    for (final s in [...known, ...rest]) ...[
-                      _SheetItem(suggestion: s, phaseKey: phaseKey),
-                      const SizedBox(height: ElaraSpacing.md),
-                    ],
+                    CareSuggestions(
+                      suggestions: [...known, ...rest],
+                      phaseKey: phaseKey,
+                    ),
                     if (general.isNotEmpty) ...[
                       const SizedBox(height: ElaraSpacing.sm),
                       ElaraOverline('General guidance, with sources'),
@@ -881,79 +881,6 @@ class _WaysSheet extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _SheetItem extends StatelessWidget {
-  const _SheetItem({required this.suggestion, required this.phaseKey});
-  final CareSuggestion suggestion;
-  final String phaseKey;
-
-  @override
-  Widget build(BuildContext context) {
-    // Same palette as the sheet this sits inside. Forcing the light palette
-    // here made the inner rows disagree with the surface the moment the
-    // surface became themed.
-    final tokens = context.elara;
-    final type = context.type;
-    final known = suggestion.basis.isKnown;
-    final isPhase = suggestion.basis == CareBasis.phase;
-    final accent = isPhase
-        ? tokens.phaseText(phaseKey)
-        : tokens.textSecondaryStrong;
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: known ? tokens.bgCard : null,
-        border: known ? null : Border.all(color: tokens.divider),
-        borderRadius: BorderRadius.circular(ElaraRadii.card),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(
-                known ? ElaraIcons.confirmed : ElaraIcons.observation,
-                size: 14,
-                color: accent,
-              ),
-              const SizedBox(width: ElaraSpacing.xs),
-              Flexible(
-                child: Text(
-                  suggestion.basis.label,
-                  style: type.caption(accent, size: 12),
-                ),
-              ),
-              if (suggestion.detail != null) ...[
-                const SizedBox(width: ElaraSpacing.xs),
-                // Flexible, not a bare Text. The detail is now the citation -
-                // "NHS · Period pain" - rather than a short weather hint, and a
-                // fixed-width child beside a Flexible one overflows the row by
-                // about a pixel as soon as the string outgrows the space left.
-                // The sheet capture caught it at 300dp wide.
-                Flexible(
-                  child: Text(
-                    '· ${suggestion.detail}',
-                    style: type.caption(tokens.textSecondaryStrong, size: 12),
-                  ),
-                ),
-              ],
-            ],
-          ),
-          const SizedBox(height: ElaraSpacing.sm),
-          Text(
-            suggestion.title,
-            style: type.displayHeading(tokens.textPrimary, size: 21),
-          ),
-          const SizedBox(height: ElaraSpacing.xs),
-          Text(
-            suggestion.body,
-            style: type.caption(tokens.textSecondaryStrong, size: 13.5),
-          ),
-        ],
       ),
     );
   }

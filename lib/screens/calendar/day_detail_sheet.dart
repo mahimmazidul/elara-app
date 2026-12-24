@@ -13,7 +13,7 @@ import '../../widgets/icons.dart';
 import '../../utils/phase_timeline.dart';
 import '../../widgets/phase_chip.dart';
 import '../../widgets/primitives.dart';
-import '../../widgets/food_chip_row.dart';
+import '../today/action_cards.dart';
 
 class DayDetailSheet extends StatelessWidget {
   const DayDetailSheet({super.key, required this.day, required this.severity});
@@ -93,29 +93,7 @@ class DayDetailSheet extends StatelessWidget {
                   style: type.body(tokens.textSecondaryStrong),
                 )
               else ...[
-                if (result.cards.isNotEmpty) ...[
-                  const ElaraOverline('A place to start'),
-                  const SizedBox(height: ElaraSpacing.sm),
-                  Text(
-                    result.cards.first.title,
-                    style: type.subtitle(tokens.textPrimary, size: 15),
-                  ),
-                  const SizedBox(height: ElaraSpacing.xs),
-                  Text(
-                    result.cards.first.body,
-                    style: type.body(tokens.textSecondaryStrong),
-                  ),
-                  const SizedBox(height: ElaraSpacing.lg),
-                ],
-                const ElaraOverline('Food'),
-                const SizedBox(height: ElaraSpacing.sm),
-                FoodChipRow(foods: result.foodSuggestions, phaseKey: phaseKey),
-                const SizedBox(height: ElaraSpacing.md),
-                Text(
-                  'Something to offer when she feels like eating. How she '
-                  'feels is something only she can say.',
-                  style: type.caption(tokens.textSecondaryStrong),
-                ),
+                ActionCards(action: result, phaseKey: phaseKey),
               ],
             ],
           ),
