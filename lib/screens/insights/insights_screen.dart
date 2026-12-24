@@ -14,6 +14,9 @@ import '../../widgets/icons.dart';
 import '../../widgets/primitives.dart';
 import 'insights_stats.dart';
 import 'redesign_charts.dart';
+import 'cycle_length_page.dart';
+import 'prediction_page.dart';
+import 'heat_cycle_page.dart';
 
 /// The redesign's Insights: summary first, then the chart, then the method -
 /// all on one screen. A 3-up stat card (average / ±SD / forecast score), the
@@ -158,6 +161,8 @@ class _InsightsScreenState extends State<InsightsScreen> {
             index: 1,
             child: _ChartCard(
                 eyebrow: 'Cycle length',
+                detailsLabel: 'Open detailed cycle length',
+                onOpenDetails: _openCycleLength,
                 headline: _headline(mean, sd, lengths),
                 foot: _Disclosure(
                   phase: todayPhase,
@@ -186,6 +191,8 @@ class _InsightsScreenState extends State<InsightsScreen> {
             child: result == null
                 ? _ChartCard(
                     eyebrow: 'The estimate',
+                    detailsLabel: 'Open prediction method',
+                    onOpenDetails: _openPrediction,
                     headline: 'The forecast is paused.',
                     child: Text(
                       'History is kept as it is. The chart above still '
@@ -195,6 +202,8 @@ class _InsightsScreenState extends State<InsightsScreen> {
                   )
                 : _ChartCard(
                     eyebrow: 'The estimate',
+                    detailsLabel: 'Open prediction method',
+                    onOpenDetails: _openPrediction,
                     headline:
                         'Next period ${_fmtDM(result.nextPeriodDate)}, give or take '
                         '${result.windowDays} days.',
@@ -251,6 +260,8 @@ class _InsightsScreenState extends State<InsightsScreen> {
             index: 3,
             child: _ChartCard(
                 eyebrow: 'Around her',
+                detailsLabel: 'Open heat and cycle details',
+                onOpenDetails: _openHeatCycle,
                 headline: points.isEmpty
                     ? 'No weather recorded yet.'
                     : 'Heat index is '
@@ -289,6 +300,18 @@ class _InsightsScreenState extends State<InsightsScreen> {
         ],
       ),
     );
+  }
+
+  void _openCycleLength() {
+    Navigator.of(context).push(CycleLengthPage.route(context));
+  }
+
+  void _openPrediction() {
+    Navigator.of(context).push(PredictionPage.route(context));
+  }
+
+  void _openHeatCycle() {
+    Navigator.of(context).push(HeatCyclePage.route(context));
   }
 
   String _phaseAt(BuildContext context, String key) {
@@ -408,11 +431,15 @@ class _ChartCard extends StatelessWidget {
     required this.headline,
     required this.child,
     this.foot,
+    this.detailsLabel,
+    this.onOpenDetails,
   });
   final String eyebrow;
   final String headline;
   final Widget child;
   final Widget? foot;
+  final String? detailsLabel;
+  final VoidCallback? onOpenDetails;
   @override
   Widget build(BuildContext context) {
     final tokens = context.elara;
@@ -435,6 +462,16 @@ class _ChartCard extends StatelessWidget {
           ),
           const SizedBox(height: ElaraSpacing.xl),
           child,
+          if (onOpenDetails != null && detailsLabel != null) ...[
+            const SizedBox(height: ElaraSpacing.md),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: onOpenDetails,
+                child: Text(detailsLabel!),
+              ),
+            ),
+          ],
           if (foot != null) ...[
             const SizedBox(height: ElaraSpacing.xl),
             Container(
