@@ -1,5 +1,6 @@
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
+
 import '../../data/partner_phases.dart';
 import '../../data/ways_copy.dart';
 import '../../services/care_recommender.dart';
@@ -871,9 +872,8 @@ class _WaysSheet extends StatelessWidget {
                       variant: ProtoButtonVariant.secondary,
                       onPressed: () {
                         Navigator.of(context).pop();
-                        Navigator.of(
-                          context,
-                        ).push(PartnerTopicsScreen.route(context));
+                        Navigator.of(context)
+                            .push(PartnerTopicsScreen.route(context));
                       },
                       child: const Text('More for you, by topic'),
                     ),
@@ -1201,8 +1201,13 @@ class ProtoFoods extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // A late period has no entry in `partnerPhases` - deliberately, since a fifth
+    // one would give the partner guide a fifth tab. Its kitchen rows come from
+    // ways_copy instead, which is where all of its other copy lives.
     final phase = partnerPhaseFor(phaseKey);
-    if (phase == null || phase.foods.isEmpty) return const SizedBox.shrink();
+    final foods = phase?.foods ?? waysCopyFor(phaseKey).foods;
+    if (foods.isEmpty) return const SizedBox.shrink();
+    final fromGuide = phase != null;
 
     final tokens = context.elara;
     final type = context.type;
@@ -1218,8 +1223,11 @@ class ProtoFoods extends StatelessWidget {
         // their own single source, and neither restates the other.
         const SizedBox(height: ElaraSpacing.xs),
         Text(
-          'Meals for this phase. Today\'s snack is the food card in Ways to '
-          'help.',
+          fromGuide
+              ? 'Meals for this phase. Today\'s snack is the food card in Ways '
+                    'to help.'
+              : 'Food for the possibility, not a verdict. Today\'s snack is the '
+                    'food card in Ways to help.',
           style: type.caption(tokens.textSecondaryStrong),
         ),
         const SizedBox(height: ElaraSpacing.md),
@@ -1228,7 +1236,7 @@ class ProtoFoods extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              for (final food in phase.foods) ...[
+              for (final food in foods) ...[
                 Text(
                   food.name,
                   style: type.subtitle(tokens.textPrimary, size: 15),
@@ -1240,8 +1248,7 @@ class ProtoFoods extends StatelessWidget {
                 // They were hairlines, then spaced hairlines, and the note
                 // either way was that the card read as a table. The gap alone
                 // groups the rows, which is what the rest of the app does.
-                if (food != phase.foods.last)
-                  const SizedBox(height: ElaraSpacing.lg),
+                if (food != foods.last) const SizedBox(height: ElaraSpacing.lg),
               ],
             ],
           ),

@@ -51,4 +51,70 @@ void main() {
       );
     }
   });
+
+  test('does not ask twice in the day she answered', () {
+    // The dismissal was session-local, so force-quitting and reopening the app
+    // re-asked a question answered five minutes ago.
+    final today = DateTime(2026, 12, 25);
+    for (final days in [0, -1, -2, -3]) {
+      expect(
+        PeriodConfirmCard.owed(
+          daysUntilNextPeriod: days,
+          predicting: true,
+          answeredOn: today,
+          today: today,
+        ),
+        isFalse,
+        reason: 'she said "not yet" today; asking again today is a bug',
+      );
+    }
+  });
+
+  test('checks back a week after an answer, and only after an answer', () {
+    // The report that capped asking at three days was about a card that asked
+    // every day forever. The fix also discarded the answer she had given: past
+    // day three the app kept describing her body from the model alone, with a
+    // "not yet" it had already collected sitting in nothing at all.
+    final answered = DateTime(2026, 12, 18);
+    final weekLater = DateTime(2026, 12, 25);
+
+    // Never answered, well past the window: left alone, exactly as before.
+    for (final days in [-4, -7, -12, -30]) {
+      expect(
+        PeriodConfirmCard.owed(
+          daysUntilNextPeriod: days,
+          predicting: true,
+          answeredOn: null,
+          today: weekLater,
+        ),
+        isFalse,
+        reason: 'someone who ignored the card is not chased by it',
+      );
+    }
+
+    // Answered six days ago: still too soon, and the nag stays fixed.
+    expect(
+      PeriodConfirmCard.owed(
+        daysUntilNextPeriod: -10,
+        predicting: true,
+        answeredOn: DateTime(2026, 12, 19),
+        today: weekLater,
+      ),
+      isFalse,
+      reason: 'a daily re-ask is what the report was about',
+    );
+
+    // Answered a week ago, twelve days late: the observation is stale, so ask.
+    expect(
+      PeriodConfirmCard.owed(
+        daysUntilNextPeriod: -12,
+        predicting: true,
+        answeredOn: answered,
+        today: weekLater,
+      ),
+      isTrue,
+      reason:
+          'a kept answer has to be refreshed or it silently becomes a guess',
+    );
+  });
 }

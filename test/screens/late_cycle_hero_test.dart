@@ -209,4 +209,115 @@ void main() {
       List.generate(latePhaseGraceDays + 1, (i) => i - latePhaseGraceDays),
     );
   });
+
+  test('her own answer retires the grace window', () {
+    // The grace window is a statement about the app's confidence, not about her
+    // body. It exists because "fourteen days past a modelled ovulation" is an
+    // inference from a population range, and a one-day-late period is ordinary
+    // inside that range. She has just said there is no blood. An observation from
+    // the person whose body it is outranks a range, so the page stops hedging -
+    // this is what "ask her and follow the answer" has to mean, or the question is
+    // decoration.
+    for (final days in [-1, -2, -3, -15, -300]) {
+      expect(
+        heroPhaseKey(
+          daysUntilNextPeriod: days,
+          engineKey: 'luteal',
+          attestedAbsent: true,
+        ),
+        latePeriodPhaseKey,
+        reason:
+            '$days days past the estimate with her saying no period is late',
+      );
+      expect(
+        heroPhaseLabel(
+          daysUntilNextPeriod: days,
+          engineLabel: 'Luteal',
+          attestedAbsent: true,
+        ),
+        'Period late',
+        reason: '$days days: the word has to follow the key',
+      );
+    }
+
+    // The due day stays unlate, and for a physiological reason rather than a
+    // product one: a period due today that has not started this morning is
+    // normal. It keeps a phase word there, which is also what stops the engine's
+    // "Not classified" reaching her on the day the app should be most useful.
+    expect(
+      heroPhaseKey(
+        daysUntilNextPeriod: 0,
+        engineKey: 'unknown',
+        attestedAbsent: true,
+      ),
+      'luteal',
+    );
+    expect(
+      heroPhaseLabel(
+        daysUntilNextPeriod: 0,
+        engineLabel: 'Not classified',
+        attestedAbsent: true,
+      ),
+      'Luteal',
+    );
+
+    // Still ahead of the estimate: her answer is about today, not a prophecy, so
+    // nothing moves.
+    for (final days in [1, 3, 14]) {
+      expect(
+        heroPhaseKey(
+          daysUntilNextPeriod: days,
+          engineKey: 'follicular',
+          attestedAbsent: true,
+        ),
+        'follicular',
+        reason: '$days days early is not late, answered or not',
+      );
+    }
+
+    // With no answer the constant is all the app has, and it behaves exactly as
+    // before: asserted so the fallback cannot drift into being the rule again.
+    expect(
+      heroPhaseKey(daysUntilNextPeriod: -1, engineKey: 'luteal'),
+      'luteal',
+    );
+    expect(
+      heroPhaseKey(
+        daysUntilNextPeriod: -1,
+        engineKey: 'luteal',
+        attestedAbsent: false,
+      ),
+      'luteal',
+    );
+    expect(
+      latePhaseGraceDays,
+      greaterThan(0),
+      reason:
+          'a zero-width fallback would make her answer the only rule, and '
+          'the question is not always on screen',
+    );
+
+    // Property form over the whole domain: answered, the luteal word survives on
+    // exactly one date (the due day), and the engine's internal word never
+    // surfaces.
+    final labelsAttested = [
+      for (var days = -120; days <= 40; days++)
+        heroPhaseLabel(
+          daysUntilNextPeriod: days,
+          engineLabel: days <= 0 ? 'Not classified' : 'Ovulatory',
+          attestedAbsent: true,
+        ),
+    ];
+    expect(
+      labelsAttested.where((label) => label == 'Luteal').length,
+      1,
+      reason:
+          'only the due day may still read as a phase once she has answered',
+    );
+    expect(
+      labelsAttested,
+      isNot(contains('Not classified')),
+      reason: 'answering must not reopen the bug this file exists for',
+    );
+  });
 }

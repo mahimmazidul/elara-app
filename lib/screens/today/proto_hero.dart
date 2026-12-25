@@ -29,6 +29,7 @@ class ProtoHero extends StatelessWidget {
     required this.phaseLabel,
     required this.historyNotes,
     this.onInfo,
+    this.attestedAbsent = false,
   });
 
   final ElaraResult result;
@@ -36,6 +37,12 @@ class ProtoHero extends StatelessWidget {
   final String phaseLabel;
   final List<HistoryNote> historyNotes;
   final VoidCallback? onInfo;
+
+  /// True while her own "not yet" is current for this estimate. The hero label is
+  /// re-derived here rather than trusted from the caller, so the flag has to come
+  /// with it - otherwise the colour and the word at the top of the page disagree
+  /// with each other on the day she answers.
+  final bool attestedAbsent;
 
   @override
   Widget build(BuildContext context) {
@@ -64,10 +71,12 @@ class ProtoHero extends StatelessWidget {
     final phaseName = heroPhaseLabel(
       daysUntilNextPeriod: daysUntil,
       engineLabel: phaseLabel,
+      attestedAbsent: attestedAbsent,
     );
     final phaseKeyForColour = heroPhaseKey(
       daysUntilNextPeriod: daysUntil,
       engineKey: phaseKey,
+      attestedAbsent: attestedAbsent,
     );
     final note = historyNotes.isNotEmpty ? historyNotes.first.message : null;
     final pg = partnerPhaseFor(phaseKey);

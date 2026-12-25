@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../data/date_keys.dart';
 import '../../providers/cycle_provider.dart';
 import '../../providers/prediction_provider.dart';
+import '../../providers/settings_provider.dart';
 import '../../theme/elara_theme.dart';
 import '../../utils/date_format.dart';
 import '../../widgets/icons.dart';
@@ -59,15 +60,40 @@ class PeriodConfirmCard extends StatefulWidget {
   /// calendar is the deliberate action.
   static const int owedDays = 3;
 
+  /// How long an accepted "Not yet" is trusted before the app asks again.
+  ///
+  /// The three-day window was the fix for a card that asked every day forever.
+  /// Taken literally, that fix also throws the answer away: after day three the
+  /// app stops listening to something she actually told it, and a period that is
+  /// now three weeks late is being described by a model with no input at all.
+  /// Checking back once a week keeps the observation current without becoming a
+  /// nag - and it only ever re-asks someone who answered in the first place, which
+  /// is the distinction the report was really about.
+  static const int reAskAfterDays = 7;
+
+  /// [answeredOn] is the day she last said "Not yet" about *this* estimate, or
+  /// null when she never has. [today] is injectable so the rule is testable.
   static bool owed({
     required int daysUntilNextPeriod,
     required bool predicting,
+    DateTime? answeredOn,
+    DateTime? today,
   }) {
-    return shouldShow(
-          daysUntilNextPeriod: daysUntilNextPeriod,
-          predicting: predicting,
-        ) &&
-        daysUntilNextPeriod >= -owedDays;
+    if (!shouldShow(
+      daysUntilNextPeriod: daysUntilNextPeriod,
+      predicting: predicting,
+    )) {
+      return false;
+    }
+    final day = dateOnly(today ?? DateTime.now());
+    // Answered already today: it is not owed twice in one day, and it used to be
+    // asked again on every relaunch because the dismissal lived in widget state.
+    if (answeredOn != null && !dateOnly(answeredOn).isBefore(day)) return false;
+    if (daysUntilNextPeriod >= -owedDays) return true;
+    // Past the window: never-answered people are left alone, exactly as before.
+    if (answeredOn == null) return false;
+    // An answer she gave is kept live by asking again a week later.
+    return daysBetween(answeredOn, day) >= reAskAfterDays;
   }
 
   @override
@@ -75,10 +101,33 @@ class PeriodConfirmCard extends StatefulWidget {
 }
 
 class _PeriodConfirmCardState extends State<PeriodConfirmCard> {
-  /// Dismissed for this session with "Not yet". Not persisted: tomorrow it is
-  /// still true that she has not said yes, and the hero says "1 day late".
+  /// Dismissed for this session with "Not yet". The durable record of the same
+  /// answer is written by [_sayNotYet]; this only stops the card repainting
+  /// before the write lands.
   bool _notYet = false;
   bool _busy = false;
+
+  /// "Not yet" used to change nothing at all - the answer went out of the app
+  /// with the widget. It is now an observation: she has stated that on this date
+  /// there was no bleeding, against this estimate. That is the only thing that
+  /// can distinguish "late but unasked" from "late and confirmed", and the app
+  /// has been guessing which one it is.
+  Future<void> _sayNotYet() async {
+    final settings = context.read<SettingsProvider>();
+    final result = context.read<PredictionProvider>().result;
+    setState(() => _busy = true);
+    if (result != null) {
+      await settings.markPeriodAbsent(
+        on: dateOnly(DateTime.now()),
+        about: result.nextPeriodDate,
+      );
+    }
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _notYet = true;
+    });
+  }
 
   Future<void> _logToday() async {
     final cycles = context.read<CycleProvider>();
@@ -94,9 +143,21 @@ class _PeriodConfirmCardState extends State<PeriodConfirmCard> {
     final message = saved != null
         ? 'Recorded. The estimate will use this date from now on.'
         : (cycles.lastError ?? 'Could not record that.');
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  /// The day she last said "Not yet" about the estimate currently on screen, or
+  /// null. Null covers both "never answered" and "answered a different cycle",
+  /// which is the expiry rule in `SettingsProvider.periodAbsentAsOf`.
+  DateTime? _attested(BuildContext context) {
+    final result = context.read<PredictionProvider>().result;
+    if (result == null) return null;
+    final on = context.read<SettingsProvider>().periodAbsentAsOf(
+      result.nextPeriodDate,
+    );
+    if (on == null) return null;
+    return dateOnly(on).isBefore(dateOnly(DateTime.now())) ? on : null;
   }
 
   @override
@@ -105,6 +166,13 @@ class _PeriodConfirmCardState extends State<PeriodConfirmCard> {
     final tokens = context.elara;
     final type = context.type;
     final today = dateOnly(DateTime.now());
+    // `read`, not `watch`: Today already watches this provider above the card, so
+    // the card is rebuilt whenever the result changes, and a second dependency
+    // here only widens the subtree that repaints mid-scroll - the reason
+    // today_screen narrows its own reads to avoid.
+    final result = context.read<PredictionProvider>().result;
+    final estimate = result == null ? today : dateOnly(result.nextPeriodDate);
+    final late = estimate.isBefore(today);
 
     return ProtoCard(
       // The same raised card as the rest of the page: this is the most
@@ -141,11 +209,27 @@ class _PeriodConfirmCardState extends State<PeriodConfirmCard> {
           Text(
             // Why we are asking, in one line. Not "we need data" - she is not
             // doing the app a favour, she is telling it something it cannot see.
+            //
+            // The date is the estimate, and it used to be `today`. On the due day
+            // those are the same date, which is how it went unnoticed; one day
+            // later the card was claiming 25 December was the estimate while the
+            // hero twenty pixels above it said 24 December and "1 day late". The
+            // screenshot caught it, not the tests.
             'Elara can only count days; it cannot see what happened. '
-            '${formatDayMonth(today)} is the estimated start. Telling it the '
-            'real one is what makes the next estimate better.',
+            '${late ? 'It expected one on ${formatDayMonth(estimate)}.' : '${formatDayMonth(today)} is the estimated start.'} Telling '
+            'it the real one is what makes the next estimate better.',
             style: type.caption(tokens.textSecondaryStrong, size: 13.5),
           ),
+          // When this card is back a week after she answered, it opens by
+          // acknowledging that answer instead of pretending the question is new.
+          if (_attested(context) != null) ...[
+            const SizedBox(height: ElaraSpacing.sm),
+            Text(
+              'You said on ${formatDayMonth(_attested(context)!)} it had not '
+              'started. Elara can only count days, so it is asking again.',
+              style: type.caption(tokens.textSecondaryStrong, size: 13.5),
+            ),
+          ],
           const SizedBox(height: ElaraSpacing.lg),
           // The row of equal halves was the bug behind "Yes, it / started" on
           // a 393dp phone: "Yes, it started" plus its droplet glyph could not
@@ -195,9 +279,7 @@ class _PeriodConfirmCardState extends State<PeriodConfirmCard> {
                 child: ProtoButton(
                   full: true,
                   variant: ProtoButtonVariant.secondary,
-                  onPressed: _busy
-                      ? null
-                      : () => setState(() => _notYet = true),
+                  onPressed: _busy ? null : _sayNotYet,
                   child: const Text(
                     'Not yet',
                     maxLines: 1,

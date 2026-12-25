@@ -31,6 +31,17 @@ class SettingsKeys {
   /// rather than reset on the next launch.
   static const String privacyCardDismissed = 'privacy_card_dismissed';
 
+  /// The day she last answered "Not yet" to "has her period started?", and the
+  /// estimate that answer was about.
+  ///
+  /// The second key is what makes the first expire. "Not yet" is a statement
+  /// about one forecast, not a permanent status: once a start is recorded the
+  /// estimate moves, the stored no longer matches, and the answer is dead. That
+  /// is why this pair needs no cleanup hook in the logging path - a new cycle
+  /// invalidates the old attestation by itself.
+  static const String periodAbsentOn = 'period_absent_on';
+  static const String periodAbsentAbout = 'period_absent_about';
+
   static const bool defaultNotifyDailyBriefing = true;
   static const bool defaultNotifyPmsWarning = true;
   static const bool defaultNotifyOvulationWindow = true;

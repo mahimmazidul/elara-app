@@ -873,13 +873,15 @@ void main() {
         expect(
           cardRect.left,
           greaterThanOrEqualTo(rowRect.left - 1),
-          reason: 'first card starts outside $rowKey at $label: '
+          reason:
+              'first card starts outside $rowKey at $label: '
               'card=$cardRect viewport=$rowRect',
         );
         expect(
           cardRect.right,
           lessThanOrEqualTo(rowRect.right + 1),
-          reason: 'first card is clipped by $rowKey at $label: '
+          reason:
+              'first card is clipped by $rowKey at $label: '
               'card=$cardRect viewport=$rowRect',
         );
       }
@@ -920,7 +922,8 @@ void main() {
           logical.width >= RootScaffold.railBreakpoint &&
               logical.height >= RootScaffold.railMinHeight,
           isTrue,
-          reason: 'no nav bar at $logical and no rail either: the window has '
+          reason:
+              'no nav bar at $logical and no rail either: the window has '
               'fallen between the two layouts',
         );
         // ignore: avoid_print
@@ -951,12 +954,17 @@ void main() {
       expect(
         scrim.top,
         closeTo(bar.top - ElaraLayout.navFadeRamp, 1.5),
-        reason: 'the fade does not start on the capsule\'s top edge at '
+        reason:
+            'the fade does not start on the capsule\'s top edge at '
             '$logical: scrim=$scrim bar=$bar',
       );
 
       final last = find.textContaining('estimates from recorded history').first;
-      expect(last, findsOneWidget, reason: 'the closing line is not on the page');
+      expect(
+        last,
+        findsOneWidget,
+        reason: 'the closing line is not on the page',
+      );
       final lastRect = tester.getRect(last);
       final gap = bar.top - lastRect.bottom;
       expect(
@@ -964,10 +972,10 @@ void main() {
         inInclusiveRange(-1, 56),
         reason: gap < 0
             ? 'the closing line sits ${(-gap).toStringAsFixed(0)}dp *under* the '
-                'nav bar at $logical - hidden behind the capsule: $lastRect '
-                '$bar'
+                  'nav bar at $logical - hidden behind the capsule: $lastRect '
+                  '$bar'
             : 'the page stops ${gap.toStringAsFixed(0)}dp above the nav bar at '
-                '$logical - a band of empty page: $lastRect $bar',
+                  '$logical - a band of empty page: $lastRect $bar',
       );
 
       final button = tester.getRect(
@@ -980,19 +988,22 @@ void main() {
       expect(
         button.height,
         lessThanOrEqualTo(bar.height + 0.5),
-        reason: 'the log button is taller than the bar it sits in at '
+        reason:
+            'the log button is taller than the bar it sits in at '
             '$logical: $button $bar',
       );
       expect(
         clear,
         greaterThan(0),
-        reason: 'the log button no longer rises out of the capsule at '
+        reason:
+            'the log button no longer rises out of the capsule at '
             '$logical: $button $bar',
       );
       expect(
         clear,
         lessThanOrEqualTo(ElaraNavBar.addButtonRise + 0.5),
-        reason: 'the log button is above the fade\'s opaque stretch at '
+        reason:
+            'the log button is above the fade\'s opaque stretch at '
             '$logical, so page colour shows through behind its top edge: '
             '$button $bar',
       );
@@ -1007,7 +1018,8 @@ void main() {
         expect(
           crowded,
           isFalse,
-          reason: 'the log button runs into the $slot label at $logical: '
+          reason:
+              'the log button runs into the $slot label at $logical: '
               '$button $rect',
         );
       }
@@ -1045,6 +1057,74 @@ void main() {
       await pumpApp(tester, graph);
 
       await capture(tester, 'today-$phase');
+    });
+  }
+
+  /// The rule this change adds, photographed twice on the same seeded body.
+  ///
+  /// One day past the estimate, nothing answered: the page calls it "Luteal",
+  /// because `latePhaseGraceDays` is a defensible reading of a population range
+  /// and the range is the best evidence the app has. One day past the estimate
+  /// with "Not yet" recorded: the range is no longer the best evidence, because
+  /// she has said there is no blood, so the hero says "Period late", the question
+  /// stands down instead of asking twice, and the late set's own avoid and kitchen
+  /// rows take the place of the luteal ones.
+  ///
+  /// 30 days since a start on this history puts the estimate one day back (29
+  /// days since a start is due today, which is what the confirm-card scenario
+  /// above depends on).
+  for (final (label, answered) in const [
+    ('unanswered', false),
+    ('answered', true),
+  ]) {
+    testWidgets('screenshots one day late, $label', (tester) async {
+      addTearDown(tester.view.reset);
+      setViewport(tester, _logicalSize);
+
+      await tester.runAsync(() async {
+        await seed(daysSinceLastStart: 30);
+        if (answered) {
+          // The production write path rather than a hand-made row: this is the
+          // same call the card makes when she taps it.
+          final writer = SettingsProvider(database: db);
+          await writer.load();
+          final now = DateTime.now();
+          final ok = await writer.markPeriodAbsent(
+            on: now,
+            about: now.subtract(const Duration(days: 1)),
+          );
+          expect(ok, isTrue, reason: '${writer.lastError}');
+        }
+      });
+      final graph = await buildGraph(tester);
+      await pumpApp(tester, graph);
+
+      expect(tester.takeException(), isNull);
+      expect(
+        find.text(answered ? 'Period late' : 'Luteal'),
+        findsWidgets,
+        reason:
+            'one day late, answered=$answered: the hero did not follow the '
+            'answer',
+      );
+      expect(
+        find.text('Has her period started?'),
+        answered ? findsNothing : findsWidgets,
+        reason: 'a question answered today must not be asked again today',
+      );
+
+      await capture(tester, 'late-one-day-$label');
+
+      // The rows below the fold, which is where "late gets its own content" is
+      // either true or a heading with nothing under it.
+      await tester.dragFrom(
+        Offset(_logicalSize.width / 2, _logicalSize.height * 0.8),
+        Offset(0, -_logicalSize.height * 0.62),
+      );
+      await settle(tester);
+      await tester.pump(const Duration(seconds: 1));
+      await settle(tester);
+      await capture(tester, 'late-one-day-$label-rows');
     });
   }
 
@@ -1773,9 +1853,9 @@ void main() {
       inInclusiveRange(-1, 56),
       reason: gap < 0
           ? 'the closing line sits ${(-gap).toStringAsFixed(0)}dp *under* the '
-              'nav bar - hidden behind the capsule: $lastRect $bar'
+                'nav bar - hidden behind the capsule: $lastRect $bar'
           : 'the page stops ${gap.toStringAsFixed(0)}dp above the nav bar - a '
-              'band of empty page the height of a button: $lastRect $bar',
+                'band of empty page the height of a button: $lastRect $bar',
     );
   });
 
@@ -1830,7 +1910,8 @@ void main() {
     expect(
       clear,
       lessThanOrEqualTo(ElaraNavBar.addButtonRise + 0.5),
-      reason: 'the log button is above the fade\'s opaque stretch, so page '
+      reason:
+          'the log button is above the fade\'s opaque stretch, so page '
           'colour shows through behind its top edge: $button $bar',
     );
     expect(
@@ -1851,7 +1932,8 @@ void main() {
     expect(
       button.bottom,
       lessThanOrEqualTo(bar.bottom + 1),
-      reason: 'the log button falls out of the bottom of the bar: '
+      reason:
+          'the log button falls out of the bottom of the bar: '
           '$button $bar',
     );
     expect(
@@ -1910,7 +1992,11 @@ void main() {
     // this reason - inside `extendBody` the body's `padding.bottom` is the
     // bar's whole reserve, not the inset.
     final scrims = find.byType(ElaraNavBarScrim);
-    expect(scrims, findsOneWidget, reason: 'the nav scrim is missing/duplicated');
+    expect(
+      scrims,
+      findsOneWidget,
+      reason: 'the nav scrim is missing/duplicated',
+    );
     final scrim = tester.getRect(scrims);
     // ignore: avoid_print
     print('GEOMETRY settings scrim=$scrim ramp=${ElaraLayout.navFadeRamp}');

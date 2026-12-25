@@ -90,12 +90,37 @@ const int latePhaseGraceDays = maxNormalLutealDays - modelledLutealDays;
 ///
 /// The due day counts: the engine returns `unknown` from the day a cycle passes
 /// its predicted length, which used to print "Not classified" above "Due today".
+///
+/// Only meaningful when [attestedAbsent] is false. See [isPeriodLate].
 bool isLateWithinGrace(int daysUntilNextPeriod) =>
     daysUntilNextPeriod <= 0 && daysUntilNextPeriod >= -latePhaseGraceDays;
 
-/// True when a period is late by more than a luteal phase can account for.
-bool isPeriodLate(int daysUntilNextPeriod) =>
-    daysUntilNextPeriod < -latePhaseGraceDays;
+/// True when the app should say "Period late".
+///
+/// [attestedAbsent] is her own answer to "Has her period started?" - still
+/// current for the estimate on screen, which is what `SettingsProvider
+/// .periodAbsentAsOf` guarantees by tying it to that estimate's date.
+///
+/// The grace window exists because the app is *guessing*. It knows the luteal
+/// phase runs 11-17 days and its own estimate already sits at 14 days past
+/// ovulation, so one or two extra days are ordinary and calling them late would
+/// be the app overreaching on a model. She has removed the guess. Once she has
+/// said there is no blood, the wait is an observation rather than an inference,
+/// and an observation from the person whose body it is outranks a population
+/// range: from the day after the estimate, it is late.
+///
+/// The due day itself stays unlate either way. A period that is due today and has
+/// not started this morning is normal, and `isLateWithinGrace` needs it to return
+/// a phase word there so the page does not print the engine's "Not classified".
+///
+/// With no answer the constant is all the app has, and it is used unchanged.
+bool isPeriodLate({
+  required int daysUntilNextPeriod,
+  bool attestedAbsent = false,
+}) =>
+    attestedAbsent
+    ? daysUntilNextPeriod < 0
+    : daysUntilNextPeriod < -latePhaseGraceDays;
 
 /// The key for that state. A state, not a phase - which is why it has no colour
 /// of its own and why `ElaraTheme.isCyclePhase` leaves it out.
@@ -126,9 +151,15 @@ const String latePeriodPhaseKey = 'late';
 String heroPhaseLabel({
   required int daysUntilNextPeriod,
   required String engineLabel,
+  bool attestedAbsent = false,
 }) {
+  if (isPeriodLate(
+    daysUntilNextPeriod: daysUntilNextPeriod,
+    attestedAbsent: attestedAbsent,
+  )) {
+    return 'Period late';
+  }
   if (isLateWithinGrace(daysUntilNextPeriod)) return 'Luteal';
-  if (isPeriodLate(daysUntilNextPeriod)) return 'Period late';
   return engineLabel;
 }
 
@@ -138,9 +169,15 @@ String heroPhaseLabel({
 String heroPhaseKey({
   required int daysUntilNextPeriod,
   required String engineKey,
+  bool attestedAbsent = false,
 }) {
+  if (isPeriodLate(
+    daysUntilNextPeriod: daysUntilNextPeriod,
+    attestedAbsent: attestedAbsent,
+  )) {
+    return latePeriodPhaseKey;
+  }
   if (isLateWithinGrace(daysUntilNextPeriod)) return 'luteal';
-  if (isPeriodLate(daysUntilNextPeriod)) return latePeriodPhaseKey;
   return engineKey;
 }
 

@@ -315,15 +315,59 @@ void main() {
         expect(tester.takeException(), isNull);
         expect(find.text('Period late'), findsWidgets);
         expect(find.text('Luteal'), findsNothing);
-        // The phase-gated rows step back; the general care suggestions stay,
-        // because help is not conditional on knowing the phase.
-        expect(find.text('Ways to avoid'), findsNothing);
+        // Dropping the phase word must not drop the advice with it. This used to
+        // assert `findsNothing`: the rows were gated on `isCyclePhase`, so the
+        // page that most needs to say something - a period that has not arrived -
+        // was the one left with an empty heading. `late` has its own written set
+        // in ways_copy now, so it renders like any phase, with its own citations.
+        expect(find.text('Ways to avoid'), findsOneWidget);
+        expect(
+          find.text("Don't try to bring the period on with an herb"),
+          findsOneWidget,
+          reason: 'the row has to be the late set, not a fallback',
+        );
+        expect(find.text('From the kitchen'), findsOneWidget);
         expect(find.text('Ways to help'), findsOneWidget);
+        expect(
+          find.text('Written for a late period'),
+          findsWidgets,
+          reason:
+              'the chip may not claim a phase the page just refused to name',
+        );
         // And the case-specific line is on the page, not behind a tap.
         expect(find.text(partnerLateTopicReason), findsOneWidget);
         expect(find.text(partnerPhaseTopicReason['luteal']!), findsNothing);
       },
     );
+
+    testWidgets('an answer about an old estimate does not speak for this one', (
+      tester,
+    ) async {
+      final graph = await tester.runAsync(
+        () => buildGraph(
+          starts: [DateTime.now().subtract(const Duration(days: 30))],
+        ),
+      );
+      await pumpScreen(tester, graph!, const TodayScreen());
+      final settings = graph!.settings;
+      final estimate = graph.prediction.result!.nextPeriodDate;
+
+      await tester.runAsync(
+        () => settings.markPeriodAbsent(
+          on: DateTime.now().subtract(const Duration(days: 1)),
+          about: estimate,
+        ),
+      );
+      expect(settings.periodAbsentAsOf(estimate), isNotNull);
+
+      // Log a start and the forecast moves; a "not yet" about the previous cycle
+      // says nothing about this one, so it expires without anyone clearing it.
+      expect(
+        settings.periodAbsentAsOf(estimate.add(const Duration(days: 29))),
+        isNull,
+        reason: 'the attestation must die with the estimate it was about',
+      );
+    });
 
     testWidgets('a late cycle fits a 320dp phone', (tester) async {
       // Naming a late cycle as luteal made the phase-gated rows appear on a page

@@ -22,6 +22,7 @@ class WaysCopy {
     required this.help,
     required this.avoid,
     required this.source,
+    this.foods = const [],
   });
 
   /// Three to five cards for the "Ways to help" row, in the order they render.
@@ -29,6 +30,12 @@ class WaysCopy {
 
   /// Two to four for "Ways to avoid".
   final List<WaysItem> avoid;
+
+  /// The "From the kitchen" rows, for a state that has no entry in
+  /// [partnerPhases]. The four phases leave this empty and keep using the phase
+  /// guide's meal list; a late period has no guide page, so its food rows live
+  /// here with the rest of its copy.
+  final List<PartnerFood> foods;
 
   /// The leaf source shared by the set, for the sheet's footnote.
   final String source;
@@ -89,6 +96,9 @@ const List<String> waysKeys = [
   'loss',
   'postpartum',
   'unsure',
+  // A state rather than a phase: reached only when the wait has outlasted a
+  // luteal phase, or when she has said the period has not come.
+  'late',
 ];
 
 /// The fallback when a key is not one of the ten - a mistyped phase, or a phase
@@ -355,6 +365,109 @@ const Map<String, WaysCopy> _sets = {
             'getting there is her call, and your job is to support the '
             'appointment rather than to lead it.',
         note: 'NHS · PMS',
+      ),
+    ],
+  ),
+
+  // ----------------------------------------------------------------- states
+  // "Period late" is not a phase and not a mode, so nothing in the cycle model
+  // writes this copy. It is the one state where the useful advice is mostly
+  // about a question the app cannot answer, which is why the rows lead with the
+  // test rather than with comfort, and why the skip list is about things that
+  // would be harmless if pregnancy were off the table.
+  //
+  // The food rows live here rather than in `partnerPhases` on purpose: adding a
+  // fifth entry to that list would hand the partner guide a fifth tab.
+  'late': WaysCopy(
+    source: 'Mayo Clinic · CDC · NHS',
+    help: [
+      WaysItem(
+        title: 'Take the test with the first urine of the day',
+        body:
+            'Mayo is specific about both halves: the most accurate result comes '
+            'from a test taken after the first day of a missed period, and it '
+            'comes from the first urine of the morning, when hCG is most '
+            'concentrated. A test taken at nine at night after several glasses '
+            'of water can read negative on a real early pregnancy.',
+        note: 'Mayo Clinic · Home pregnancy tests',
+      ),
+      WaysItem(
+        title: 'Plan the second test now',
+        body:
+            'hCG roughly doubles every two to three days early on, so a negative '
+            'today is a reading of today. Mayo says to test again in a few days '
+            'to a week if the period still has not arrived, and to involve a '
+            'provider if it stays negative and no period comes.',
+        note: 'Mayo Clinic · Home pregnancy tests',
+      ),
+      WaysItem(
+        title: 'Start 400 mcg of folic acid today',
+        body:
+            'CDC recommends 400 micrograms every day for all women of '
+            'reproductive age, not only for those who have decided to '
+            'conceive, because the neural tube closes three to four weeks after '
+            'conception - before most women know. A late period is the clearest '
+            'moment that advice has ever mattered.',
+        note: 'CDC · Folic acid recommendations',
+      ),
+      WaysItem(
+        title: 'One late cycle is not a diagnosis',
+        body:
+            'NHS says late and missed periods happen to nearly everyone, and '
+            'points to a review after three in a row, or sooner alongside other '
+            'changes like weight loss or facial hair. Stress, illness and a '
+            'cycle that simply ovulated late are ordinary explanations.',
+        note: 'NHS · Missed or late periods',
+      ),
+    ],
+    avoid: [
+      WaysItem(
+        title: "Don't try to bring the period on with an herb",
+        body:
+            'Pennyroyal oil is the folk remedy women reach for here and the one '
+            'with the worst record: the cases in the literature are liver '
+            'failure, seizures and deaths, the dose that induces a period is '
+            'not reliably below the dose that causes poisoning, and there is no '
+            'antidote. The same caution covers "period tea" blends and '
+            'high-dose vitamin C.',
+        note: 'Poison Control · NEJM case review',
+      ),
+      WaysItem(
+        title: "Don't drink as though the test were already answered",
+        body:
+            'CDC states there is no known safe amount of alcohol in pregnancy, '
+            'no safe time to drink, and no safer type - wine included. The '
+            'reason it belongs on a late period screen rather than only on a '
+            'pregnancy screen is timing: the exposure that concerns them '
+            'happens before most people know.',
+        note: 'CDC · Alcohol and pregnancy',
+      ),
+      WaysItem(
+        title: "Don't cut calories or start a hard block this week",
+        body:
+            'Mayo lists eating too few calories among the causes of periods '
+            'stopping: it suppresses the hypothalamus, which is what runs the '
+            'cycle. If this cycle ovulated late, a steep deficit now is how the '
+            'next one ends up late as well.',
+        note: 'Mayo Clinic · Amenorrhea',
+      ),
+    ],
+    foods: [
+      PartnerFood(
+        'Lentils, spinach, fortified cereal',
+        'CDC asks for folate from food alongside the supplement, not instead of '
+            'it. This is the meal version of the same advice.',
+      ),
+      PartnerFood(
+        'Eggs cooked through, milk pasteurised',
+        'NHS pregnancy food advice sets aside raw or undercooked eggs, '
+            'unpasteurised milk and mould-ripened soft cheese unless cooked until '
+            'steaming hot.',
+      ),
+      PartnerFood(
+        'Leave the deli counter out tonight',
+        'Cold cured meat, smoked cured fish and pâté are the ready-to-eat foods '
+            'NHS names for listeria. Cheap to skip while the question is open.',
       ),
     ],
   ),
@@ -669,9 +782,7 @@ List<CareSuggestion> waysHelpSuggestions(String key) => [
       // from* in a sentence - written for this phase, or for this mode. It used
       // to be the citation as well, which printed "Tommy's · Supporting someone
       // after loss" at both the top and the bottom of the same card.
-      detail: _isPhaseKey(key)
-          ? 'Written for this phase'
-          : 'Written for this mode',
+      detail: _waysDetailFor(key),
       // `source` is the citation in the footer, the item's own source where it
       // has one and the set's otherwise.
       source: item.note ?? waysCopyFor(key).source,
@@ -686,6 +797,15 @@ const Set<String> _phaseKeys = {
 };
 
 bool _isPhaseKey(String key) => _phaseKeys.contains(_canonicalWaysKey(key));
+
+/// The chip at the top of a help card. `late` is neither of the two things the
+/// app usually means: it is not a phase the engine classified, and it is not a
+/// mode she chose. Saying "written for this mode" on it would be a small lie -
+/// nothing in the settings screen is called "late" - so it gets its own line.
+String _waysDetailFor(String key) => switch (_canonicalWaysKey(key)) {
+  'late' => 'Written for a late period',
+  _ => _isPhaseKey(key) ? 'Written for this phase' : 'Written for this mode',
+};
 
 /// The avoid row's own type, built from the same list.
 List<PartnerAvoid> waysAvoidItems(String key) => [

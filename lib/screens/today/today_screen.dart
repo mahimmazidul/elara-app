@@ -218,6 +218,7 @@ class _TodayContentState extends State<_TodayContent> {
     final tokens = context.elara;
     final type = context.type;
     final now = DateTime.now();
+    final settings = context.watch<SettingsProvider>();
     // One phase for the whole page. The hero is allowed to call a cycle luteal
     // for a week after its estimate (see `heroPhaseKey` in phase_timeline.dart);
     // the ways, the foods and the topic selection below must agree with the word
@@ -225,9 +226,18 @@ class _TodayContentState extends State<_TodayContent> {
     // directly, so a late cycle rendered a luteal hero over an `unknown` page -
     // "Luteal" at the top and generic guidance underneath, which is the
     // inconsistency that read as "the phase is stuck".
+    // Her answer, and only while it is current for *this* estimate: the provider
+    // ties it to the date it was given against, so logging a period start retires
+    // it without any cleanup. When it is set, lateness stops being an inference
+    // from a population range and becomes something she reported, so the page says
+    // "Period late" from the day after the estimate instead of waiting out the
+    // model's grace window.
+    final attestedAbsent =
+        settings.periodAbsentAsOf(result.nextPeriodDate) != null;
     final phaseKey = heroPhaseKey(
       daysUntilNextPeriod: result.daysUntilNextPeriod,
       engineKey: phaseKeyOf(result.phaseOrUnknown),
+      attestedAbsent: attestedAbsent,
     );
     final phaseLabel = result.phase == null
         ? 'Unclassified'
@@ -265,7 +275,6 @@ class _TodayContentState extends State<_TodayContent> {
 
     // The mode decides whether the confirm card may appear at all: a paused,
     // pregnant or contraception state has no forecast to confirm.
-    final settings = context.watch<SettingsProvider>();
 
     final general = recommender.generalFor(phaseKey);
     final page = RefreshIndicator(
@@ -383,6 +392,7 @@ class _TodayContentState extends State<_TodayContent> {
                     phaseKey: phaseKey,
                     phaseLabel: phaseLabel,
                     historyNotes: historyNotes,
+                    attestedAbsent: attestedAbsent,
                     // Always shown. The prototype renders the button
                     // unconditionally and it explains how the estimate is
                     // arrived at; gating it on an unavailable prediction
@@ -397,13 +407,21 @@ class _TodayContentState extends State<_TodayContent> {
                   // can replace a counted day with a recorded one, and until
                   // the app asks, a forecast can never be corrected by what
                   // actually happened.
-                  // `owed`, not `shouldShow`: the question is asked on the due
-                  // day and for three days after. "shouldShow" was true for
-                  // ever, so a woman twelve days late was still being asked
-                  // whether her period had started - see [PeriodConfirmCard].
+                  // `owed`, not `shouldShow`: "shouldShow" was true forever, so a
+                  // woman twelve days late was still being asked whether her
+                  // period had started - see [PeriodConfirmCard].
+                  //
+                  // `answeredOn` is what makes the answer outlive the widget. It
+                  // suppresses a second ask on the same day (the card used to
+                  // return on every relaunch because "Not yet" was only ever
+                  // session state) and lets the app check back a week later,
+                  // while someone who never answered stays unbothered.
                   if (PeriodConfirmCard.owed(
                     daysUntilNextPeriod: result.daysUntilNextPeriod,
                     predicting: settings.cycleMode.predicts,
+                    answeredOn: settings.periodAbsentAsOf(
+                      result.nextPeriodDate,
+                    ),
                   )) ...[
                     const SizedBox(height: 20),
                     const PeriodConfirmCard(),
@@ -444,19 +462,30 @@ class _TodayContentState extends State<_TodayContent> {
                   // to become: what helps, then what to avoid. The avoid row
                   // renders nothing when the phase has no skip list, so a
                   // paused cycle does not get an empty heading.
-                  if (ElaraTheme.isCyclePhase(phaseKey)) ...[
+                  // Both rows used to be gated on `isCyclePhase`, which quietly
+                  // deleted them the day the hero started saying "Period late" -
+                  // so the page whose advice matters most was the one left with
+                  // nothing. `late` has its own written set in ways_copy now, so it
+                  // renders like a phase. The "See all" link stays phase-only: the
+                  // partner guide has no late-period tab, and inventing one was not
+                  // the brief.
+                  if (phaseKey == latePeriodPhaseKey ||
+                      ElaraTheme.isCyclePhase(phaseKey)) ...[
                     const SizedBox(height: 28),
                     ProtoAvoid(
                       phaseKey: phaseKey,
-                      onSeeAll: () => Navigator.of(context).push(
-                        PartnerGuideScreen.route(
-                          context,
-                          currentPhaseKey: phaseKey,
-                        ),
-                      ),
+                      onSeeAll: ElaraTheme.isCyclePhase(phaseKey)
+                          ? () => Navigator.of(context).push(
+                              PartnerGuideScreen.route(
+                                context,
+                                currentPhaseKey: phaseKey,
+                              ),
+                            )
+                          : null,
                     ),
                   ],
-                  if (ElaraTheme.isCyclePhase(phaseKey)) ...[
+                  if (phaseKey == latePeriodPhaseKey ||
+                      ElaraTheme.isCyclePhase(phaseKey)) ...[
                     const SizedBox(height: 28),
                     ProtoFoods(phaseKey: phaseKey),
                   ],

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+
 import '../data/database_helper.dart';
 import '../data/models/cycle_mode.dart';
 import 'settings_keys.dart';
@@ -163,6 +164,48 @@ class SettingsProvider extends ChangeNotifier {
     final raw = _values[SettingsKeys.pauseSince];
     if (raw == null) return null;
     return DateTime.tryParse(raw);
+  }
+
+  /// The day she last said her period had not started, or null when that answer
+  /// does not belong to [estimate].
+  ///
+  /// Comparing against the estimate is the whole expiry rule: a "Not yet" about
+  /// the period that was due on the 3rd says nothing about a cycle that has since
+  /// been logged and re-forecast.
+  DateTime? periodAbsentAsOf(DateTime estimate) {
+    final raw = _values[SettingsKeys.periodAbsentOn];
+    if (raw == null) return null;
+    final on = DateTime.tryParse(raw);
+    if (on == null) return null;
+    final about = DateTime.tryParse(
+      _values[SettingsKeys.periodAbsentAbout] ?? '',
+    );
+    if (about == null) return null;
+    return _sameDay(about, estimate) ? on : null;
+  }
+
+  static bool _sameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
+  /// Records "the period has not started as of [on], about the estimate
+  /// [about]". Nothing else changes: the forecast is untouched, the count keeps
+  /// running. What changes is that the app now knows this from her, not from a
+  /// model, and can say so and check back instead of going silent.
+  Future<bool> markPeriodAbsent({
+    required DateTime on,
+    required DateTime about,
+  }) {
+    String day(DateTime value) =>
+        '${value.year.toString().padLeft(4, '0')}-'
+        '${value.month.toString().padLeft(2, '0')}-'
+        '${value.day.toString().padLeft(2, '0')}';
+    // Two writes rather than one. If the second fails the pair no longer
+    // matches, and the failure direction is the safe one: an answer the app
+    // cannot tie to an estimate is dropped, not trusted.
+    return setValue(
+      SettingsKeys.periodAbsentAbout,
+      day(about),
+    ).then((ok) => ok ? setValue(SettingsKeys.periodAbsentOn, day(on)) : false);
   }
 
   Future<bool> setCycleMode(
