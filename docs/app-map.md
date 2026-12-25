@@ -5,7 +5,7 @@
 This is a map of the **Flutter app only**: `lib/`, the Android shell in `android/`, `test/`, and the app screenshot/device harnesses in `tool/`. The website is excluded.
 
 - Reviewed repository HEAD: `0302139` (`chore: refresh screenshots and the README gallery [skip ci]`). That commit changes documentation images only; the app source is identical to `50ada73` (`fix: keep full-bleed cards inside rail viewports`).
-- App version in `pubspec.yaml`: **3.5.22+167**. Android: `minSdk 24` (Android 7.0), `targetSdk 36`, `compileSdk 37`.
+- App version in `pubspec.yaml`: **3.5.23+168**. Android: `minSdk 24` (Android 7.0), `targetSdk 36`, `compileSdk 37`.
 - This document is a static source inventory plus a review of the existing CI/render/device evidence. No new full Flutter test run was performed for this map.
 - Before creating this map, the tracked source tree was clean except for the pre-existing untracked `web/src/assets/shots/`; that directory is outside this app-only request.
 
@@ -83,11 +83,11 @@ Populated Today contains:
 
 - Scrolling title/date header and a compact title that fades in while scrolling.
 - Pull-to-refresh for prediction and climate.
-- `ProtoHero`: phase, countdown/late state, history-quality notes, and an info button.
+- `ProtoHero`: phase, countdown/late state, history-quality notes, and an info button. The phase it shows is decided by `heroPhaseLabel`/`heroPhaseKey` in `lib/utils/phase_timeline.dart`, and the rest of Today uses the same key. The bound is derived, not chosen: `PhaseClassifier` models ovulation at `cycleLength - 14`, so the estimate is itself 14 days past ovulation, and the luteal phase only runs to about 16-17 (ASRM: 12-14 typical, 11-17 range). Hence `latePhaseGraceDays = maxNormalLutealDays - modelledLutealDays` — **two days** past the estimate, inside which the hero reads **Luteal** with the count carrying "due today"/"N days late". Past it the hero reads **Period late** under the key `late`, which is a state rather than a phase: no phase colour, no `partnerPhaseFor` name, and the phase-gated rows step back. The reason for the short bound is that a period which fails to arrive usually means **late or absent ovulation**, i.e. the extra days belong to the follicular half — so calling them luteal pointed at the wrong half of the cycle, the half where the fertile window may still be open. Neither state prints the engine's "Not classified", and no date prints "Luteal" indefinitely.
 - `PeriodConfirmCard` on the due day through three days late while predicting. **Yes** records today and refreshes the prediction; **Not yet** dismisses only for the current session. After that window, the late-cycle hero remains and the card does not reappear.
-- `ProtoWays`: horizontally swiped, full-bleed care cards combining personal answers/symptoms/weather with written phase or mode guidance. Its see-all action opens a bottom sheet.
-- `ProtoAvoid` and `ProtoFoods` for known cycle phases.
-- `More for you`: opens `PartnerTopicsScreen` at a mode/topic-selected initial position.
+- `ProtoWays`: horizontally swiped, full-bleed care cards combining personal answers/symptoms/weather with written phase or mode guidance. Its see-all action opens a bottom sheet. Cards are `PhaseCard`s (`lib/widgets/primitives.dart`): a phase-tinted fill with a 3dp phase rail and the phase written in words, because testers could not identify phases by colour alone.
+- `ProtoAvoid` and `ProtoFoods` for known cycle phases — including the late-within-grace days, which now read as luteal on the whole page instead of a luteal hero over generic guidance.
+- `More for you`: up to two `PhaseCard`s on Today itself, chosen for the phase and carrying a line of the advice on the card, with a **See all** action to `PartnerTopicsScreen`. `selectPartnerTopics` orders them per phase (`partnerPhaseTopicOrder`: bleeding leads with the bath, every other phase leads with contraception) and prints why, unless a life state (recent loss, recent birth, hormonal contraception) overrides the phase. The `late` state is ordered separately (`partnerLateTopicOrder`/`partnerLateTopicReason`) and leads the pregnancy question, because a late period most often means the estimated window moved rather than closed.
 - `ProtoPeeks`: three tiles opening **Notes**, **Weather**, and **Moon and calendars**.
 - Phase/mode-specific disclaimers.
 
