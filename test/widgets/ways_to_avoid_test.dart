@@ -181,7 +181,7 @@ void main() {
       final card = tester.getRect(
         find.ancestor(
           of: find.text(first.title),
-          matching: find.byType(ProtoCard),
+          matching: find.byType(PhaseCard),
         ),
       );
       final heading = tester.getRect(find.text('Ways to avoid'));
@@ -221,7 +221,7 @@ void main() {
         final card = tester.getRect(
           find.ancestor(
             of: find.text(first.title),
-            matching: find.byType(ProtoCard),
+            matching: find.byType(PhaseCard),
           ),
         );
         final heading = tester.getRect(find.text('Ways to avoid'));

@@ -1,5 +1,7 @@
 import 'package:elara_app/data/database_helper.dart';
 import 'package:elara_app/data/models/cycle_entry.dart';
+import 'package:elara_app/data/partner_phases.dart';
+import 'package:elara_app/data/partner_topics.dart';
 import 'package:elara_app/providers/climate_provider.dart';
 import 'package:elara_app/providers/cycle_provider.dart';
 import 'package:elara_app/providers/prediction_provider.dart';
@@ -17,11 +19,13 @@ import 'package:elara_app/screens/insights/prediction_page.dart';
 import 'package:elara_app/screens/today/today_screen.dart';
 import 'package:elara_app/services/climate_service.dart';
 import 'package:elara_app/services/prediction_service.dart';
+import 'package:elara_app/utils/phase_timeline.dart';
 import 'package:elara_app/theme/elara_theme.dart';
 import 'package:elara_app/widgets/phase_dial.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'test_scroll_behavior.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -110,13 +114,19 @@ void main() {
   Future<void> pumpScreen(
     WidgetTester tester,
     _Graph graph,
-    Widget screen,
-  ) async {
+    Widget screen, {
+    double width = 600,
+  }) async {
     // This harness gives every screen a fixed 800dp column, but the default
     // test surface is 800x600: anything below y=600 exists in the tree while
     // being outside the window, so a tap there hits nothing. Make the window
     // taller than the column so an interaction is a real interaction.
-    tester.view.physicalSize = const Size(600, 1400);
+    //
+    // [width] is configurable because a state can be reachable only in one
+    // place in the code - a cycle running past its estimate, say - and an
+    // overflow that appears there at 320dp has to be testable here, since the
+    // full-app responsive suite is not something this harness can be waited on.
+    tester.view.physicalSize = Size(width, 1400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
@@ -187,6 +197,42 @@ void main() {
       expect(find.text('Read the phase guide'), findsOneWidget);
     });
 
+    testWidgets('the advice itself is printed on the page, not one tap away', (
+      tester,
+    ) async {
+      final started = DateTime.now().subtract(const Duration(days: 9));
+      final graph = await tester.runAsync(() => buildGraph(starts: [started]));
+      await pumpScreen(tester, graph!, const TodayScreen());
+
+      expect(find.text('More for you'), findsOneWidget);
+      // The complaint this answers: "instead of hiding them there, bring them on
+      // screen in the front, nobody wants to go deep there". A card whose only
+      // action was "Read the rest" put the advice behind a page, so the door
+      // label must be gone and a real line of advice must be on the screen.
+      expect(find.text('Read the rest'), findsNothing);
+      // And the section must name the phase it is speaking for, in the phase's
+      // own words, so the block is not four copies of one generic card.
+      final phaseLines = [
+        for (final phase in partnerPhases) '${phase.name} · ${phase.timing}',
+      ];
+      expect(
+        phaseLines.any((line) => find.text(line).evaluate().isNotEmpty),
+        isTrue,
+        reason: 'no phase line rendered, so Today cannot differ by phase',
+      );
+      final printedPoints = [
+        for (final topic in partnerTopics)
+          for (final point in topic.doThis) point.title,
+      ];
+      expect(
+        printedPoints.any((title) => find.text(title).evaluate().isNotEmpty),
+        isTrue,
+        reason:
+            'Today renders only a summary, so the advice is still one tap away',
+      );
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('renders without crashing with a single recorded cycle', (
       tester,
     ) async {
@@ -206,6 +252,96 @@ void main() {
           .evaluate()
           .isNotEmpty;
       expect(showsPhase || explains, isTrue);
+    });
+    // The boundary under test is measured in days *relative to the estimate*,
+    // and the estimate is a model output: one seeded cycle predicted 29 days and
+    // another 30. So these tests ask the engine how long it thinks the cycle is
+    // and place the date from that, instead of hard-coding one that would drift
+    // the moment the model is retuned.
+    Future<int> predictedLength(WidgetTester t) async {
+      final probe = await t.runAsync(
+        () => buildGraph(
+          starts: [DateTime.now().subtract(const Duration(days: 1))],
+        ),
+      );
+      final length = probe!.prediction.result!.cycleLength;
+      // The probe consumed this test's database; close it so the real case
+      // starts from one recorded period and not two.
+      await t.runAsync(() => db.close());
+      return length;
+    }
+
+    testWidgets(
+      'a period a few days late keeps the luteal word and its guidance',
+      (tester) async {
+        // The state the report named: "whatever date I put, it counts in date but
+        // today page always luteal". At the last day a corpus luteum could still
+        // explain, Luteal is the right word - and the sections must follow the
+        // hero. They used to disagree, which is what made the page look stuck.
+        final length = await predictedLength(tester);
+        final started = DateTime.now().subtract(
+          Duration(days: length + latePhaseGraceDays),
+        );
+        final graph = await tester.runAsync(
+          () => buildGraph(starts: [started]),
+        );
+        await pumpScreen(tester, graph!, const TodayScreen());
+
+        expect(tester.takeException(), isNull);
+        expect(find.text('Luteal'), findsWidgets);
+        // `ProtoAvoid` renders only when the page has a known phase to speak
+        // for, so its presence proves the sections followed the hero.
+        expect(find.text('Ways to avoid'), findsOneWidget);
+        expect(find.text('Period late'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'a period later than a luteal phase can explain stops naming a phase',
+      (tester) async {
+        // Past the window the honest reading is not "long luteal phase": a period
+        // that does not arrive usually means ovulation was late or did not
+        // happen, which is the other half of the cycle. So the page drops the
+        // phase, and the shelf changes what it leads with and says why.
+        final length = await predictedLength(tester);
+        final started = DateTime.now().subtract(
+          Duration(days: length + latePhaseGraceDays + 12),
+        );
+        final graph = await tester.runAsync(
+          () => buildGraph(starts: [started]),
+        );
+        await pumpScreen(tester, graph!, const TodayScreen());
+
+        expect(tester.takeException(), isNull);
+        expect(find.text('Period late'), findsWidgets);
+        expect(find.text('Luteal'), findsNothing);
+        // The phase-gated rows step back; the general care suggestions stay,
+        // because help is not conditional on knowing the phase.
+        expect(find.text('Ways to avoid'), findsNothing);
+        expect(find.text('Ways to help'), findsOneWidget);
+        // And the case-specific line is on the page, not behind a tap.
+        expect(find.text(partnerLateTopicReason), findsOneWidget);
+        expect(find.text(partnerPhaseTopicReason['luteal']!), findsNothing);
+      },
+    );
+
+    testWidgets('a late cycle fits a 320dp phone', (tester) async {
+      // Naming a late cycle as luteal made the phase-gated rows appear on a page
+      // they used to be hidden from, so the rows that are overflow-tested for
+      // each phase are now also reachable in the late state. That is a new
+      // combination of width and state, and it is the one a small phone hits
+      // when a period does not arrive.
+      final length = await predictedLength(tester);
+      final started = DateTime.now().subtract(
+        Duration(days: length + latePhaseGraceDays),
+      );
+      final graph = await tester.runAsync(() => buildGraph(starts: [started]));
+      await pumpScreen(tester, graph!, const TodayScreen(), width: 320);
+
+      // An overflow reports itself as a caught exception in a widget test.
+      expect(tester.takeException(), isNull);
+      expect(find.text('Luteal'), findsWidgets);
+      expect(find.text('Ways to avoid'), findsOneWidget);
     });
   });
 
@@ -335,11 +471,7 @@ void main() {
     ) async {
       final now = DateTime.now();
       final graph = await tester.runAsync(() => buildGraph(starts: const []));
-      await pumpScreen(
-        tester,
-        graph!,
-        CalendarScreen(initialDate: now),
-      );
+      await pumpScreen(tester, graph!, CalendarScreen(initialDate: now));
 
       final details = find.text('Full day details');
       await tester.scrollUntilVisible(

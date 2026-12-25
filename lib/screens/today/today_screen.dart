@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+
 import '../../data/ways_copy.dart';
 import '../../data/models/cycle_entry.dart';
 import '../../data/models/preference.dart';
@@ -161,9 +162,9 @@ class _NeedsMoreHistory extends StatelessWidget {
                 ],
                 const SizedBox(height: ElaraSpacing.md),
                 TextButton.icon(
-                  onPressed: () => Navigator.of(
-                    context,
-                  ).push(PartnerGuideScreen.route(context)),
+                  onPressed: () =>
+                      Navigator.of(context)
+                          .push(PartnerGuideScreen.route(context)),
                   icon: const Icon(ElaraIcons.care),
                   label: const Text('Read the phase guide'),
                 ),
@@ -217,7 +218,17 @@ class _TodayContentState extends State<_TodayContent> {
     final tokens = context.elara;
     final type = context.type;
     final now = DateTime.now();
-    final phaseKey = phaseKeyOf(result.phaseOrUnknown);
+    // One phase for the whole page. The hero is allowed to call a cycle luteal
+    // for a week after its estimate (see `heroPhaseKey` in phase_timeline.dart);
+    // the ways, the foods and the topic selection below must agree with the word
+    // and the colour at the top. They used to be computed from the engine's key
+    // directly, so a late cycle rendered a luteal hero over an `unknown` page -
+    // "Luteal" at the top and generic guidance underneath, which is the
+    // inconsistency that read as "the phase is stuck".
+    final phaseKey = heroPhaseKey(
+      daysUntilNextPeriod: result.daysUntilNextPeriod,
+      engineKey: phaseKeyOf(result.phaseOrUnknown),
+    );
     final phaseLabel = result.phase == null
         ? 'Unclassified'
         : phaseLabelOf(result.phase!.phase);
@@ -460,6 +471,10 @@ class _TodayContentState extends State<_TodayContent> {
                           .watch<SettingsProvider>()
                           .cycleMode
                           .name,
+                      // The piece that was missing: this shelf has always been
+                      // ordered by mode and life state and never by the phase,
+                      // so "specific per phase" could not happen here at all.
+                      phaseKey: phaseKey,
                     ),
                     onOpen: (key) => Navigator.of(
                       context,
@@ -708,14 +723,21 @@ class _TodayContentState extends State<_TodayContent> {
   }
 }
 
-/// One topic on Today, chosen by the app's own state.
+/// The standing topics, on Today, with their advice actually visible.
 ///
-/// It used to be four tiles for the four topics, and the request was specific:
-/// "don't just put everything at once there - cycle mode changes the ways to
-/// help, ways to avoid changes too with their respective info". So this shows
-/// the one that belongs to today and offers the rest behind "See all". The
-/// selection lives in `selectPartnerTopics`, next to the content, so what leads
-/// is a property of the data rather than a condition spread through a widget.
+/// Three things were wrong here, and all three were reported. The block was one
+/// compact teaser whose only action was "Read the rest", so the advice lived
+/// behind a page — "instead of hiding them there, bring them on screen in the
+/// front, nobody wants to go deep there". It ignored the phase entirely:
+/// `selectPartnerTopics` had no phase to consult, so a menstrual day and an
+/// ovulatory day rendered the identical card. And one card for four topics made
+/// the section read as an afterthought rather than guidance.
+///
+/// It now leads with the topic the phase makes relevant, prints the reason that
+/// ranking exists, and puts that topic's own advice on the page as text you can
+/// read without tapping. The second topic is present but shallower, so the phase
+/// ranking is visible without Today becoming a wall. "See all" still reaches the
+/// whole shelf: depth is offered rather than required.
 class _MoreForYouCard extends StatelessWidget {
   const _MoreForYouCard({required this.selection, required this.onOpen});
   final PartnerTopicSelection selection;
@@ -725,59 +747,132 @@ class _MoreForYouCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.elara;
     final type = context.type;
-    final topic = selection.lead;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         ProtoSectionHeader(
           title: 'More for you',
           action: selection.hasMore ? 'See all' : null,
-          onAction: () => onOpen(topic.key),
+          onAction: () => onOpen(selection.lead.key),
         ),
+        // The line that makes this section different in all four phases. The
+        // topic ordering only distinguishes bleeding from not-bleeding, so
+        // without this the section would look the same from follicular to luteal
+        // - which is the exact complaint about the ways cards in the first
+        // place. Sourced from the phase guide, where this sentence already
+        // existed and was only ever readable three taps deep.
+        if (selection.phaseName != null && selection.phaseTiming != null) ...[
+          const SizedBox(height: ElaraSpacing.xs),
+          Text(
+            '${selection.phaseName} · ${selection.phaseTiming}',
+            style: type.caption(tokens.accentText, size: 12.5),
+          ),
+        ],
+        if (selection.reason != null) ...[
+          const SizedBox(height: ElaraSpacing.sm),
+          Text(
+            selection.reason!,
+            style: type.caption(tokens.textSecondaryStrong, size: 12.5),
+          ),
+        ],
         const SizedBox(height: ElaraSpacing.md),
-        GestureDetector(
-          onTap: () => onOpen(topic.key),
-          child: ProtoCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ElaraOverline(topic.tag),
-                const SizedBox(height: ElaraSpacing.xs),
-                Text(
-                  topic.title,
-                  style: type.displayHeading(tokens.textPrimary, size: 20),
-                ),
-                const SizedBox(height: ElaraSpacing.xs),
-                // No clamp: this is the whole point of the card, and an
-                // ellipsis here would be the "not readable fully" report again.
-                Text(
-                  topic.summary,
-                  style: type.body(tokens.textSecondaryStrong),
-                ),
-                const SizedBox(height: ElaraSpacing.sm),
-                Row(
-                  children: [
-                    // Flexible, because at 2x text this label plus its arrow
-                    // is wider than the card and a Row does not let a child
-                    // shrink: it overflowed by 59px on the Today tab.
-                    Flexible(
-                      child: Text(
-                        'Read the rest',
-                        style: type.subtitle(tokens.accentText, size: 13),
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    Icon(
-                      ElaraIcons.disclosure,
-                      size: 16,
-                      color: tokens.accentText,
-                    ),
-                  ],
-                ),
-              ],
+        for (var i = 0; i < selection.onScreen.length; i++) ...[
+          if (i > 0) const SizedBox(height: ElaraSpacing.md),
+          PhaseCard(
+            phaseKey: selection.phaseKey ?? 'unknown',
+            label: selection.phaseName,
+            onTap: () => onOpen(selection.onScreen[i].key),
+            child: _TopicBody(
+              topic: selection.onScreen[i],
+              phaseKey: selection.phaseKey,
+              // Only the lead prints its list. The second card shows that the
+              // phase ranked something, which is the whole of its job.
+              showPoints: i == 0,
             ),
           ),
+        ],
+      ],
+    );
+  }
+}
+
+class _TopicBody extends StatelessWidget {
+  const _TopicBody({
+    required this.topic,
+    required this.phaseKey,
+    required this.showPoints,
+  });
+
+  final PartnerTopic topic;
+  final String? phaseKey;
+  final bool showPoints;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.elara;
+    final type = context.type;
+    final accent = phaseKey == null
+        ? tokens.accentText
+        : tokens.phaseText(phaseKey!);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ElaraOverline(topic.tag, color: accent),
+        const SizedBox(height: ElaraSpacing.xs),
+        Text(
+          topic.title,
+          style: type.displayHeading(tokens.textPrimary, size: 20),
         ),
+        const SizedBox(height: ElaraSpacing.xs),
+        // No clamp, here or in the points below: an ellipsis on advice is the
+        // "not readable fully" report arriving again through a different door.
+        Text(topic.summary, style: type.body(tokens.textSecondaryStrong)),
+        if (showPoints) ...[
+          const SizedBox(height: ElaraSpacing.md),
+          for (final point in topic.doThis)
+            Padding(
+              padding: const EdgeInsets.only(bottom: ElaraSpacing.sm),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // A check *and* a colour. A tint alone tells a colour-blind
+                  // reader nothing and a screen reader nothing at all.
+                  Padding(
+                    padding: const EdgeInsets.only(top: 3, right: 8),
+                    child: Icon(ElaraIcons.confirmed, size: 14, color: accent),
+                  ),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          point.title,
+                          style: type.subtitle(tokens.textPrimary, size: 15),
+                        ),
+                        if (point.body.isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            point.body,
+                            style: type.caption(
+                              tokens.textSecondaryStrong,
+                              size: 13,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(height: ElaraSpacing.xs),
+          Text(
+            topic.source,
+            style: type.caption(tokens.textSecondaryStrong, size: 11.5),
+          ),
+        ],
       ],
     );
   }

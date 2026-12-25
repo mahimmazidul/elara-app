@@ -97,7 +97,7 @@ void main() {
       final card = tester.getRect(
         find.ancestor(
           of: find.text('Suggestion number 1'),
-          matching: find.byType(ProtoCard),
+          matching: find.byType(PhaseCard),
         ),
       );
       final second = tester.getRect(find.text('Suggestion number 2'));
@@ -133,7 +133,7 @@ void main() {
       final secondCard = tester.getRect(
         find.ancestor(
           of: find.text('Suggestion number 2'),
-          matching: find.byType(ProtoCard),
+          matching: find.byType(PhaseCard),
         ),
       );
       expect(
@@ -163,7 +163,7 @@ void main() {
     final card = tester.getRect(
       find.ancestor(
         of: find.text('Suggestion number 1'),
-        matching: find.byType(ProtoCard),
+        matching: find.byType(PhaseCard),
       ),
     );
     expect(card.width, lessThanOrEqualTo(kRowCardMaxWidth));
@@ -270,7 +270,7 @@ void _gestureSuite() {
         final card = tester.getRect(
           find.ancestor(
             of: find.text('Card $atRest'),
-            matching: find.byType(ProtoCard),
+            matching: find.byType(PhaseCard),
           ),
         );
         // 2. A card at rest is a whole card and, except for the final card

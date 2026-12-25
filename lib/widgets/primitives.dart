@@ -670,6 +670,111 @@ class ProtoCard extends StatelessWidget {
   }
 }
 
+/// A card that belongs to a phase, and says so in three agreeing ways.
+///
+/// The request was that the ways-to-help boxes "have different … design" per
+/// phase rather than one grey box repeated four times. Three rules from the
+/// card-design literature shaped how this answers that:
+///
+///  * **One containment cue.** The tinted fill is what separates this card from
+///    the page. There is deliberately no ring and no resting shadow stacked on
+///    top of it: a box carrying a border, a shadow *and* a tint says "separate"
+///    three times, and Material's elevated/filled/outlined cards are offered as
+///    alternatives for exactly that reason.
+///  * **The phase is named, not just coloured.** A hue alone communicates
+///    nothing to a colour-blind reader and nothing at all to a screen reader,
+///    so [label] renders as text. Colour reinforces the word; it does not
+///    replace it.
+///  * **The accent survives dark mode.** Depth on a dark surface comes from
+///    tone, not from a black shadow that has nothing to darken against, so the
+///    phase is carried by a [phaseTint] fill and a solid leading rail — both of
+///    which are still visible when the shadow token is effectively inert.
+///
+/// The rail is a 3dp left border in the phase dye — the width the design
+/// literature calls the cheapest strong category signal. A border rather than a
+/// filled child, because these cards live in a horizontal scroll row: stretching
+/// a child across an unbounded cross axis forces an infinite height.
+class PhaseCard extends StatelessWidget {
+  const PhaseCard({
+    super.key,
+    required this.phaseKey,
+    required this.child,
+    this.padding = const EdgeInsets.fromLTRB(20, 18, 20, 18),
+    this.onTap,
+    this.label,
+    this.muted = false,
+  });
+
+  final String phaseKey;
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final VoidCallback? onTap;
+
+  /// The phase word, rendered as text next to the colour so the two never carry
+  /// meaning alone. Null hides it, for a card whose section heading already
+  /// names the phase.
+  final String? label;
+
+  /// True for content that was *inferred* rather than published or recorded —
+  /// the card keeps the shape but drops to a neutral dye, so an estimate never
+  /// borrows the confidence of a fact.
+  final bool muted;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.elara;
+    final dye = muted ? tokens.textSecondaryStrong : tokens.phaseFill(phaseKey);
+    final radius = BorderRadius.circular(ElaraRadii.way);
+
+    final body = Container(
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        // 7% of the phase dye mixed into the card colour. Enough to read as a
+        // different surface per phase, low enough that body text keeps its
+        // contrast in both themes.
+        color: muted ? tokens.bgCard : tokens.phaseTint(phaseKey, pct: 7),
+        // The rail is a border, not a stretched child. A Row inside this card
+        // cannot use CrossAxisAlignment.stretch: the card sits in a scroll view,
+        // where the cross axis is unbounded, and stretching a child to it forces
+        // an infinite height - the same trap `DashedCard` documents. A left
+        // border follows the rounded radius for free and costs no layout pass.
+        border: Border(left: BorderSide(color: dye, width: 3)),
+      ),
+      child: Padding(
+        padding: padding,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (label != null) ...[
+              Row(
+                children: [
+                  SizedBox(
+                    width: 7,
+                    height: 7,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: dye,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Flexible(child: ElaraOverline(label!, color: dye)),
+                ],
+              ),
+              const SizedBox(height: ElaraSpacing.sm),
+            ],
+            child,
+          ],
+        ),
+      ),
+    );
+
+    if (onTap == null) return body;
+    return InkWell(onTap: onTap, borderRadius: radius, child: body);
+  }
+}
+
 /// A dashed rounded-rect outline on its own, for a surface that already has
 /// its fill painted elsewhere. The Calendar's projected days fill through one
 /// positioned layer and need the dashed outline as a separate overlay, so they

@@ -14,6 +14,9 @@
 ///    than clinical guidance, it says so and is not dressed up as medicine.
 library;
 
+import '../utils/phase_timeline.dart';
+import 'partner_phases.dart';
+
 class PartnerPoint {
   const PartnerPoint(this.title, this.body);
   final String title;
@@ -375,14 +378,117 @@ PartnerTopic? partnerTopicFor(String key) {
 /// So the topics follow the same rule the care suggestions already follow - what
 /// is relevant now leads, the rest is one tap behind "See all". Nothing is
 /// removed from the app; it stops being a wall.
+/// The shelf topics that matter most in each phase, most relevant first.
+///
+/// Read this alongside [PartnerTopicSelection.phaseTiming]: the phase-specific
+/// weight of the section comes from the phase's own guide content, not from
+/// shuffling these four entries. There are four standing topics and only two of
+/// them (bathing while bleeding, contraception) are ever phase-relevant, so a
+/// first pass at this map claimed to make every phase different and did not:
+/// follicular, ovulatory and luteal were byte-identical lists. An order that is
+/// the same for three phases is not a phase-specific rule, whatever the
+/// surrounding comment says.
+///
+/// What is defensible here is narrower, and says so:
+///
+///  * Menstrual leads with bath and washing, because bleeding is happening now.
+///  * The three non-bleeding phases lead with contraception, because sperm
+///    survive up to five days, so the fertile window can be open before the day
+///    the app labels ovulatory - the window is a span, not the ovulatory tag.
+///
+/// The `loss` and `newborn` topics are deliberately absent: they are life
+/// states, not phases, and they arrive through [selectPartnerTopics]'s overrides
+/// when they are actually true. Ordering a grief card by hormone phase would be
+/// both wrong and unkind.
+const Map<String, List<String>> partnerPhaseTopicOrder = {
+  'menstrual': ['bath', 'contraception'],
+  'follicular': ['contraception', 'bath'],
+  'ovulatory': ['contraception', 'bath'],
+  'luteal': ['contraception', 'bath'],
+};
+
+/// Why the lead leads, in one line, per phase.
+///
+/// Shown rather than implied, because a card that silently reorders itself is
+/// indistinguishable from a card that moved by accident. Naming the reason is
+/// also what keeps the ordering honest in review: if the sentence does not
+/// justify the order, the order is wrong.
+const Map<String, String> partnerPhaseTopicReason = {
+  'menstrual':
+      'She is bleeding now, so the practical questions are the ones about '
+      'comfort and washing.',
+  'follicular':
+      'The fertile window can open from here, so contraception is the one that '
+      'matters if pregnancy is not the plan.',
+  'ovulatory':
+      'This is the fertile window itself, so contraception is the one worth '
+      'having settled.',
+  'luteal':
+      'The window is closing and her period is due, so contraception stays the '
+      'live question.',
+};
+
+/// The order for a period that is later than a luteal phase can explain.
+///
+/// Not in [partnerPhaseTopicOrder] because it is not a phase. The key comes
+/// from `latePeriodPhaseKey` in phase_timeline.dart, which the Today hero also
+/// uses, so the card and the headline agree about what state she is in.
+///
+/// Contraception leads here for a reason that is the opposite of the luteal
+/// one, and that distinction is the whole point of the entry. A period that
+/// does not arrive usually means ovulation happened later than the model put it
+/// - the luteal phase is the fixed half of the cycle, the follicular half is the
+/// one that stretches. So the window this app drew may have moved rather than
+/// closed, and "could she be pregnant" is the live question in both directions:
+/// for someone avoiding pregnancy because the risk did not pass with the
+/// estimated date, and for someone hoping because a late period is what both a
+/// pregnancy and a late cycle look like from the inside.
+const List<String> partnerLateTopicOrder = ['contraception', 'bath'];
+
+/// Why the late state leads the way it does.
+const String partnerLateTopicReason =
+    'A period that is late is usually a late ovulation rather than a longer '
+    'second half, so the window may have moved instead of closing. Whether '
+    'she could be pregnant is the question worth settling first.';
+
 class PartnerTopicSelection {
-  const PartnerTopicSelection({required this.lead, required this.rest});
+  const PartnerTopicSelection({
+    required this.lead,
+    required this.rest,
+    this.onScreen = const [],
+    this.reason,
+    this.phaseKey,
+  });
 
   /// The topic that belongs on the page today.
   final PartnerTopic lead;
 
   /// Everything else, in their usual order.
   final List<PartnerTopic> rest;
+
+  /// The topics whose content goes on Today itself, rather than behind a tap.
+  /// The lead is always the first element, so a caller that only wants one can
+  /// read `onScreen.first`.
+  final List<PartnerTopic> onScreen;
+
+  /// The line that explains why this topic is leading today.
+  final String? reason;
+
+  /// The phase the ordering was done for, so a card can name it. Null when the
+  /// cycle is paused, where no phase applies.
+  final String? phaseKey;
+
+  /// [phaseKey] spelled the way the phase guide spells it, resolved here so a
+  /// widget naming a phase does not have to import the phase data to do it.
+  String? get phaseName => partnerPhaseFor(phaseKey)?.name;
+
+  /// When this phase sits in the cycle, e.g. "During bleeding". One of the four
+  /// phase-specific lines that exist already and differ in every phase; the
+  /// ordering of four generic topics cannot produce that on its own.
+  String? get phaseTiming => partnerPhaseFor(phaseKey)?.timing;
+
+  /// What is happening in the body during this phase, in the guide's own words.
+  String? get phaseWhatHappens => partnerPhaseFor(phaseKey)?.whatHappens;
 
   bool get hasMore => rest.isNotEmpty;
 }
@@ -402,32 +508,69 @@ PartnerTopicSelection selectPartnerTopics({
   int? daysSinceBirth,
   int? weeksSinceLoss,
   bool hasChildren = false,
+  String? phaseKey,
 }) {
   PartnerTopic byKey(String key) => partnerTopicFor(key)!;
 
-  String leadKey;
+  // A life state outranks a phase. A loss is the loudest thing in the room for
+  // the first weeks, and a newborn is not a preference either.
+  String? forcedKey;
   if (weeksSinceLoss != null && weeksSinceLoss <= 8) {
-    // A loss is the loudest thing in the room for the first weeks.
-    leadKey = 'loss';
+    forcedKey = 'loss';
   } else if (daysSinceBirth != null && daysSinceBirth <= 56) {
-    leadKey = 'newborn';
+    forcedKey = 'newborn';
   } else if (cycleMode == 'hormonalContraception') {
-    leadKey = 'contraception';
+    forcedKey = 'contraception';
   } else if (hasChildren) {
     // With a child in the house, the newborn card is general enough to be
     // useful and specific enough to be worth reading; contraception still
     // matters, so it is second.
-    leadKey = 'newborn';
-  } else {
-    leadKey = 'bath';
+    forcedKey = 'newborn';
   }
 
-  final lead = byKey(leadKey);
+  // What the phase has to say about the order. A forced life state wins and
+  // suppresses it; with no phase known at all the fallback stays the one topic
+  // that applies to everyone every month, exactly as it was before phases were
+  // consulted, so a paused cycle does not get a phase's opinion.
+  final List<String> preferred;
+  String? reason;
+  if (forcedKey != null) {
+    preferred = const [];
+  } else if (phaseKey == latePeriodPhaseKey) {
+    // A state, not a phase: ordered and explained on its own terms, because the
+    // reason the contraception card leads a late cycle is not the reason it leads
+    // a luteal one.
+    preferred = partnerLateTopicOrder;
+    reason = partnerLateTopicReason;
+  } else if (partnerPhaseTopicOrder.containsKey(phaseKey)) {
+    preferred = partnerPhaseTopicOrder[phaseKey]!;
+    // Only a phase-driven order earns a reason line. A card that moved because
+    // there is a newborn does not need the cycle explained at it.
+    reason = partnerPhaseTopicReason[phaseKey];
+  } else {
+    preferred = const ['bath'];
+  }
+
+  final orderedKeys = <String>[?forcedKey];
+  for (final key in preferred) {
+    if (!orderedKeys.contains(key)) orderedKeys.add(key);
+  }
+  for (final topic in partnerTopics) {
+    if (!orderedKeys.contains(topic.key)) orderedKeys.add(topic.key);
+  }
+
+  final leadKey = orderedKeys.first;
+  final onScreenKeys = orderedKeys.take(2).toList();
   return PartnerTopicSelection(
-    lead: lead,
+    lead: byKey(leadKey),
+    onScreen: [for (final key in onScreenKeys) byKey(key)],
+    reason: reason,
+    phaseKey: phaseKey,
+    // Everything except the lead, in the phase's own order. The deep page shows
+    // all of them regardless, so this is ordering, not hiding.
     rest: [
-      for (final topic in partnerTopics)
-        if (topic.key != leadKey) topic,
+      for (final key in orderedKeys)
+        if (key != leadKey) byKey(key),
     ],
   );
 }

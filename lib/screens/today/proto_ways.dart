@@ -608,14 +608,16 @@ class _WayCard extends StatelessWidget {
     final dashed = !known && isPhase && suggestion.source == null;
     final tinted = known || !dashed;
 
-    return ProtoCard(
-      tone: known
-          ? ProtoCardTone.raised
-          : (dashed ? ProtoCardTone.dashed : ProtoCardTone.flat),
-      // 22, not 24: measuring a 390dp portrait screenshot gives a card
-      // 328dp wide with text inset ~22dp. At 24 the body lost a line and
-      // clipped earlier than the prototype's does.
-      padding: const EdgeInsets.all(22),
+    // Was a ProtoCard in one of three grey tones, so a menstrual card and a
+    // luteal card were pixel-identical boxes holding different words. PhaseCard
+    // carries the phase in the surface, the rail and the label instead.
+    return PhaseCard(
+      phaseKey: phaseKey,
+      // An inferred card keeps the shape but loses the dye, so an estimate never
+      // borrows the visual confidence of something published or recorded.
+      muted: dashed,
+      label: partnerPhaseFor(phaseKey)?.name,
+      padding: const EdgeInsets.fromLTRB(18, 18, 20, 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -919,14 +921,19 @@ class _GeneralItem extends StatelessWidget {
   }
 }
 
-/// "Ways to avoid": the same row, drawing from the phase guide's skip list.
+/// "Ways to avoid": the second row of the pair, what not to do.
 ///
-/// This is the second row the plan called for and that was described in
-/// summaries but never written. It is a sibling of "Ways to help" on purpose -
-/// same card, same width ratio, same peek, same snap - because the two are a
-/// pair: what to do, and what not to. It reads the items from
-/// `PartnerPhase.skip` via `partnerAvoidFor`, so the phase guide and this row
-/// cannot drift apart.
+/// This is the row the plan called for and that was described in summaries but
+/// never written. It is a sibling of "Ways to help" on purpose - same card, same
+/// width ratio, same peek, same snap - because the two are a pair.
+///
+/// It reads `waysCopyFor(key).avoid`, i.e. the same written set the help row
+/// uses. An earlier note here claimed it read `PartnerPhase.skip` via
+/// [partnerAvoidFor] "so the two cannot drift apart" - that was not true, and
+/// saying so in a comment is how a drift stays invisible: `partnerAvoidFor` has
+/// no callers, and the guide's skip list and this row are separate copy that can
+/// and does word things differently. Consolidating them is an editorial change to
+/// shipped advice, so it is flagged rather than done silently here.
 ///
 /// Renders nothing at all when the phase has no skip list (a paused cycle, or
 /// an unknown phase), rather than showing an empty header.
@@ -1097,9 +1104,13 @@ class _AvoidCard extends StatelessWidget {
     final type = context.type;
     final isPhase = ElaraTheme.isCyclePhase(phaseKey);
 
-    return ProtoCard(
-      tone: ProtoCardTone.raised,
-      padding: const EdgeInsets.all(22),
+    // The rail and the surface say *which phase*; the cross icon and its danger
+    // text say *what kind of advice*. Two different jobs, so neither has to be
+    // carried by colour alone.
+    return PhaseCard(
+      phaseKey: phaseKey,
+      label: partnerPhaseFor(phaseKey)?.name,
+      padding: const EdgeInsets.fromLTRB(18, 18, 20, 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
