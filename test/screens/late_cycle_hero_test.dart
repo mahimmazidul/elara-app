@@ -58,12 +58,17 @@ void main() {
         isDark: true,
       ),
     ]) {
+      // Every key the hero can actually be handed, which now includes the late
+      // state: `heroPhaseKey` returns it past the grace window, and if it fell
+      // through to `textPrimary` the reported cream-on-cream slab would be back
+      // under a new name.
       for (final key in <String>[
         'menstrual',
         'follicular',
         'ovulatory',
         'luteal',
         'unknown',
+        latePeriodPhaseKey,
       ]) {
         final fill = tokens.heroFill(key);
         // A hero fill is a deep colour: its luminance is well below the paper

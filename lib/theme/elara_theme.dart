@@ -750,8 +750,15 @@ class ElaraTokens extends ThemeExtension<ElaraTokens> {
       // near-white in dark mode and near-black in light - so a late period
       // rendered the hero's cream `onHero` ink on a pale slab, and the number
       // and the phase label went body-weight illegible at exactly the moment
-      // the card matters most. A late cycle is still a luteal cycle running
-      // long: it keeps the luteal colour and only the wording changes.
+      // the card matters most.
+      //
+      // This case used to read "a late cycle is still a luteal cycle running
+      // long", which is not why the colour is kept and is not true: past the
+      // luteal window a period is late because ovulation was late or did not
+      // happen (`heroPhaseLabel` says so, and drops the phase word). The fill
+      // stays deep for a different reason - it is a *page* colour, not a claim
+      // about a phase, and a pale one breaks the cream `onHero` ink that the
+      // whole hero is drawn with. `late` and `unknown` both land here.
       case 'unknown':
       default:
         return palette.heroLuteal;
