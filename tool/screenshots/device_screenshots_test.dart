@@ -1116,7 +1116,10 @@ void main() {
       await capture(tester, 'late-one-day-$label');
 
       // The rows below the fold, which is where "late gets its own content" is
-      // either true or a heading with nothing under it.
+      // either true or a heading with nothing under it. So the assertion is that
+      // the first card sits clear of the floating bar, not merely that it exists:
+      // an earlier version of this scenario parked the row under the nav bar and
+      // photographed a title cut in half, which proved nothing either way.
       await tester.dragFrom(
         Offset(_logicalSize.width / 2, _logicalSize.height * 0.8),
         Offset(0, -_logicalSize.height * 0.62),
@@ -1124,6 +1127,26 @@ void main() {
       await settle(tester);
       await tester.pump(const Duration(seconds: 1));
       await settle(tester);
+
+      final firstAvoidCard = find.textContaining(
+        answered
+            ? "Don't try to bring the period on with an herb"
+            : 'Ways to avoid',
+      );
+      final barTop = tester.getRect(find.byType(ElaraNavBar)).top;
+      for (var i = 0; i < 10; i++) {
+        if (tester.getRect(firstAvoidCard).bottom < barTop) break;
+        await tester.dragFrom(
+          Offset(_logicalSize.width / 2, _logicalSize.height * 0.8),
+          Offset(0, -120),
+        );
+        await tester.pump();
+      }
+      expect(
+        tester.getRect(firstAvoidCard).bottom,
+        lessThan(barTop),
+        reason: 'the late advice has to be reachable, not hidden under the bar',
+      );
       await capture(tester, 'late-one-day-$label-rows');
     });
   }

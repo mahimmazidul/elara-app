@@ -349,7 +349,9 @@ void main() {
         ),
       );
       await pumpScreen(tester, graph!, const TodayScreen());
-      final settings = graph!.settings;
+      // No second `!`: the assertion above already promotes the local, and
+      // repeating it is what `flutter analyze --fatal-infos` fails the push on.
+      final settings = graph.settings;
       final estimate = graph.prediction.result!.nextPeriodDate;
 
       await tester.runAsync(
