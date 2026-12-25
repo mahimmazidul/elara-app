@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+
 import '../../data/partner_phases.dart';
 import '../../models/elara_result.dart';
 import '../../theme/elara_motion.dart';
@@ -55,13 +56,17 @@ class ProtoHero extends StatelessWidget {
     // from the last day of the predicted cycle onwards, so the due day showed
     // "Not classified" over "Due today" - the same contradiction in a new
     // place. The rendered confirm-card screenshot is what caught it.
-    final ranOut = fc.daysUntilNextPeriod <= 0;
+    // The override used to be a bare `daysUntilNextPeriod <= 0`, which is still
+    // true sixty days after the estimate - so every date far enough in the past
+    // read "Luteal" and nothing on the page moved. The rule now lives in one
+    // place, bounded by `latePhaseGraceDays`; see phase_timeline.dart.
+    final daysUntil = fc.daysUntilNextPeriod;
     final phaseName = heroPhaseLabel(
-      cycleRanOut: ranOut,
+      daysUntilNextPeriod: daysUntil,
       engineLabel: phaseLabel,
     );
     final phaseKeyForColour = heroPhaseKey(
-      cycleRanOut: ranOut,
+      daysUntilNextPeriod: daysUntil,
       engineKey: phaseKey,
     );
     final note = historyNotes.isNotEmpty ? historyNotes.first.message : null;

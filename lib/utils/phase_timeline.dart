@@ -1,4 +1,5 @@
 import 'package:elara_core/elara_core.dart' as core;
+
 import '../data/date_keys.dart';
 import '../models/elara_result.dart';
 
@@ -58,30 +59,90 @@ String phaseLabelForKey(String? key) {
   }
 }
 
+/// The luteal length the prediction engine itself models.
+///
+/// `PhaseClassifier` in elara_core sets `ovulation = cycleLength - 14`, so the
+/// estimated period always lands fourteen days after the modelled ovulation.
+/// This constant is not a second opinion on her cycle - it is a restatement of
+/// what this app already assumed when it drew the estimate, and the bound below
+/// is derived from it rather than picked.
+const int modelledLutealDays = 14;
+
+/// The top of the normal luteal range.
+///
+/// Unlike the follicular phase, the luteal phase barely varies month to month;
+/// it is the fixed half of the cycle. The sources agree on the range: ASRM's
+/// committee opinion on luteal phase deficiency gives "relatively fixed at
+/// 12-14 days but may range from 11-17", Cleveland Clinic gives 12-14 typical
+/// and 10-17 normal with anything past 17 worth a provider, and several fertility
+/// references treat sixteen days without bleeding as the point to take a
+/// pregnancy test. Sixteen is the conservative number inside all of them.
+const int maxNormalLutealDays = 16;
+
+/// How far past the estimate a cycle may run before the app stops calling it
+/// luteal. Two days - because the estimate already sits at the top of the
+/// typical range, so a cycle three days late is a cycle seventeen days past its
+/// modelled ovulation, and no ordinary corpus luteum has lasted that long.
+const int latePhaseGraceDays = maxNormalLutealDays - modelledLutealDays;
+
+/// True while the cycle is at or past its estimate but still short enough for an
+/// ordinary luteal phase to explain it.
+///
+/// The due day counts: the engine returns `unknown` from the day a cycle passes
+/// its predicted length, which used to print "Not classified" above "Due today".
+bool isLateWithinGrace(int daysUntilNextPeriod) =>
+    daysUntilNextPeriod <= 0 && daysUntilNextPeriod >= -latePhaseGraceDays;
+
+/// True when a period is late by more than a luteal phase can account for.
+bool isPeriodLate(int daysUntilNextPeriod) =>
+    daysUntilNextPeriod < -latePhaseGraceDays;
+
+/// The key for that state. A state, not a phase - which is why it has no colour
+/// of its own and why `ElaraTheme.isCyclePhase` leaves it out.
+const String latePeriodPhaseKey = 'late';
+
 /// What the hero calls the phase she is in.
 ///
-/// `core` classifies a cycle that has run past its predicted length as
-/// `CyclePhase.unknown`, and the label for that is "Not classified" - which was
-/// being printed as the *phase name*. Ten days late then read
-/// "Not classified · Day 29 of 29": the app saying it has no idea, when what it
-/// knows is exact and ordinary. The luteal phase is still running; it is the
-/// forecast that ran out, not the knowledge.
+/// The rule used to be `daysUntilNextPeriod <= 0`, applied with no limit. That
+/// is still true sixty days later, so every date far enough in the past read
+/// "Luteal" and the phase on screen never moved - the report was "whatever date
+/// I put, it counts in date but today page always luteal".
 ///
-/// So a late cycle keeps the luteal name and the luteal colour, and only the
-/// count changes ("10 days late"). A cycle that is on time is left exactly as
-/// the engine classified it - this override is for lateness only.
-/// [cycleRanOut] is true on the day the estimate lands *and* after it: the
-/// engine cannot classify a cycle at or past its predicted length and returns
-/// `unknown`, which is right for an engine and wrong to print at somebody. Both
-/// of those days are still the luteal phase - it is the forecast that ran out,
-/// not her body.
+/// The replacement bound comes from physiology, and it is tighter than the
+/// original reasoning assumed. The old comment argued that "the luteal phase is
+/// still running; it is the forecast that ran out". For a few days that is true.
+/// Past them it is backwards: because the luteal phase is the fixed half of the
+/// cycle, a period that does not arrive usually means ovulation was late or did
+/// not happen at all, which puts the extra days in the *follicular* phase.
+/// Calling that luteal points at the wrong half of the cycle - the half where a
+/// fertile window may still be open, which is exactly where this app's advice
+/// about contraception could go wrong. So the app keeps the luteal word while a
+/// corpus luteum could still explain the wait, and after that says the one thing
+/// it knows and drops the claim.
+///
+/// Neither state prints the engine's word. The report that started this - ten
+/// days late reading "Not classified · Day 29 of 29" - stays fixed.
+/// A cycle that is on time is left exactly as the engine classified it.
 String heroPhaseLabel({
-  required bool cycleRanOut,
+  required int daysUntilNextPeriod,
   required String engineLabel,
-}) => cycleRanOut ? 'Luteal' : engineLabel;
+}) {
+  if (isLateWithinGrace(daysUntilNextPeriod)) return 'Luteal';
+  if (isPeriodLate(daysUntilNextPeriod)) return 'Period late';
+  return engineLabel;
+}
 
-String heroPhaseKey({required bool cycleRanOut, required String engineKey}) =>
-    cycleRanOut ? 'luteal' : engineKey;
+/// The phase key for the page - the same answer for the hero colour, the Today
+/// sections and the topic selection, so a card cannot be tinted for one phase
+/// while the guidance below it is chosen for another.
+String heroPhaseKey({
+  required int daysUntilNextPeriod,
+  required String engineKey,
+}) {
+  if (isLateWithinGrace(daysUntilNextPeriod)) return 'luteal';
+  if (isPeriodLate(daysUntilNextPeriod)) return latePeriodPhaseKey;
+  return engineKey;
+}
 
 class PhaseDay {
   const PhaseDay({

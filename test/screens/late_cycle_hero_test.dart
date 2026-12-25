@@ -79,25 +79,129 @@ void main() {
     }
   });
 
-  test('the hero says the phase, not the engine\'s "unknown"', () {
-    // Ten days late - and the due day itself, which had the same problem: the
-    // engine classifies both as `unknown` and the label for that is "Not
-    // classified". The card must say the phase instead.
-    expect(
-      heroPhaseLabel(cycleRanOut: true, engineLabel: 'Not classified'),
-      'Luteal',
-    );
-    expect(heroPhaseKey(cycleRanOut: true, engineKey: 'unknown'), 'luteal');
+  test('a late cycle keeps the luteal word only while a corpus luteum could '
+      'explain it', () {
+    // The bug these cases pin down: the override used to be
+    // `daysUntilNextPeriod <= 0`, which stays true for as long as a period goes
+    // unlogged. Sixty days later the hero still said "Luteal", so a woman
+    // entering different dates saw one phase no matter what she entered.
+    //
+    // Every case the rule names, not a representative two: on time, the due day,
+    // each end of the grace window, and past it.
+    const onTime = [14, 3, 1];
+    for (final days in onTime) {
+      expect(
+        heroPhaseLabel(daysUntilNextPeriod: days, engineLabel: 'Ovulatory'),
+        'Ovulatory',
+        reason: 'a cycle $days days from its estimate is left as classified',
+      );
+      expect(
+        heroPhaseKey(daysUntilNextPeriod: days, engineKey: 'ovulatory'),
+        'ovulatory',
+      );
+    }
 
-    // A cycle that is on time is left exactly as the engine classified it: the
-    // override exists for lateness only, not as a general relabelling.
+    // Due today through a week late: still the same cycle, and the luteal phase
+    // is what is running. The due day is included because the engine classifies
+    // it as `unknown` too, which used to print "Not classified" over "Due
+    // today".
+    for (final days in [0, -1, -latePhaseGraceDays]) {
+      expect(
+        heroPhaseLabel(
+          daysUntilNextPeriod: days,
+          engineLabel: 'Not classified',
+        ),
+        'Luteal',
+        reason: '$days days from the estimate must read as a phase',
+      );
+      expect(
+        heroPhaseKey(daysUntilNextPeriod: days, engineKey: 'unknown'),
+        'luteal',
+      );
+    }
+
+    // Past the window the app has no basis for a phase name, and - the part the
+    // original comment had backwards - it is probably not luteal at all. A
+    // period that does not arrive usually means ovulation was late or did not
+    // happen, which puts the extra days in the follicular half. So the app says
+    // the one thing it knows, and presents a state rather than a phase.
+    for (final days in [-(latePhaseGraceDays + 1), -15, -30, -300]) {
+      final label = heroPhaseLabel(
+        daysUntilNextPeriod: days,
+        engineLabel: 'Not classified',
+      );
+      expect(
+        label,
+        'Period late',
+        reason: '$days days late must not name a phase',
+      );
+      expect(
+        heroPhaseKey(daysUntilNextPeriod: days, engineKey: 'unknown'),
+        latePeriodPhaseKey,
+        reason:
+            '$days days late must present as the late state, not as a phase',
+      );
+    }
+
+    // The two properties the reports came from, asserted over the whole domain
+    // rather than at sampled points: the old label is gone, and the label is not
+    // a constant.
+    // Sweep every reachable state. The engine's label is paired the way the
+    // engine actually pairs it: it returns `unknown` - "Not classified" - on the
+    // day a cycle runs past its predicted length and every day after, and a real
+    // phase name while the cycle is inside its length. Passing "Not classified"
+    // for an on-time date would be testing a state that cannot occur.
+    String engineLabelFor(int days) =>
+        days <= 0 ? 'Not classified' : 'Ovulatory';
+    final labels = <String>{
+      for (var days = -120; days <= 40; days++)
+        heroPhaseLabel(
+          daysUntilNextPeriod: days,
+          engineLabel: engineLabelFor(days),
+        ),
+    };
     expect(
-      heroPhaseLabel(cycleRanOut: false, engineLabel: 'Ovulatory'),
-      'Ovulatory',
+      labels,
+      isNot(contains('Not classified')),
+      reason:
+          'the words that came back from the phone report: no date may print '
+          'the engine\'s internal "unknown" as a phase name',
     );
     expect(
-      heroPhaseKey(cycleRanOut: false, engineKey: 'ovulatory'),
-      'ovulatory',
+      labels.length,
+      greaterThan(1),
+      reason:
+          'the phase label cannot be the same word for every date - that '
+          'is the report. Was: $labels',
+    );
+    // The bound is derived from the engine's own model, not picked: the estimate
+    // sits at modelledLutealDays after ovulation, so only the days up to
+    // maxNormalLutealDays can still honestly be called luteal.
+    expect(latePhaseGraceDays, maxNormalLutealDays - modelledLutealDays);
+    expect(latePhaseGraceDays, lessThan(7));
+    // And the luteal claim is bounded to its window, not spread over the sweep:
+    // due day plus one week, eight dates out of a hundred and sixty-one.
+    final lutealDays = [
+      for (var days = -120; days <= 40; days++)
+        if (heroPhaseLabel(
+              daysUntilNextPeriod: days,
+              engineLabel: 'Not classified',
+            ) ==
+            'Luteal')
+          days,
+    ];
+    expect(
+      lutealDays.length,
+      latePhaseGraceDays + 1,
+      reason:
+          '"Luteal" must cover the due day plus exactly the grace window, '
+          'not every day a period goes unlogged. Was: $lutealDays',
+    );
+    // Ascending sweep, so the window arrives oldest-first: the seven days past
+    // the estimate, then the estimate itself.
+    expect(
+      lutealDays,
+      List.generate(latePhaseGraceDays + 1, (i) => i - latePhaseGraceDays),
     );
   });
 }

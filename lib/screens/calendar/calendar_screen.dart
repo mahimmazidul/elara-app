@@ -935,19 +935,18 @@ class _DayPanel extends StatelessWidget {
                     const SizedBox(width: ElaraSpacing.sm),
                     Flexible(
                       child: Text(
-                        // `day.label` for a cycle the engine could not place
-                        // was the words "Not classified". On a day whose cycle
-                        // had a recorded start and simply ran past its forecast
-                        // - which is every day at or beyond the length - that
-                        // is not a phase name, it is the app saying it has no
-                        // idea. Say where she is instead: the luteal phase is
-                        // still running, the forecast is what ran out.
-                        phaseLabelOf(day.phase) == 'Not classified'
-                            ? heroPhaseLabel(
-                                cycleRanOut: true,
-                                engineLabel: 'Luteal',
-                              )
-                            : day.label,
+                        // This used to read
+                        //   phaseLabelOf(day.phase) == 'Not classified'
+                        //       ? heroPhaseLabel(cycleRanOut: true, ...) : day.label
+                        // which could never take its first branch: the row is
+                        // already inside `if (phaseKey != 'unknown')`, and
+                        // `day.key` and `day.label` are both derived from the
+                        // same `day.phase`, so a phase whose label is
+                        // "Not classified" always has the key 'unknown' and the
+                        // row is not drawn at all. The luteal relabelling that
+                        // the hero does belongs to the hero, which has a date
+                        // count to put it next to; a calendar cell does not.
+                        day.label,
                         style: type.bodyStrong(tokens.phaseText(phaseKey)),
                       ),
                     ),
