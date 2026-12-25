@@ -856,9 +856,17 @@ void main() {
         final rowFinder = find.byKey(rowKey);
         expect(rowFinder, findsOneWidget);
         final rowRect = tester.getRect(rowFinder);
+        // Both card primitives, matched by predicate rather than one type: the
+        // ways and avoid rows render `PhaseCard` now (a phase-tinted fill with a
+        // 3dp rail), and this harness previously found nothing here and failed 9
+        // of its scenarios. The geometry it guards - a first card that is whole
+        // inside the viewport - applies to either box, so it must not be pinned
+        // to the name of one.
         final cards = find.descendant(
           of: rowFinder,
-          matching: find.byType(ProtoCard),
+          matching: find.byWidgetPredicate(
+            (w) => w is ProtoCard || w is PhaseCard,
+          ),
         );
         expect(cards, findsWidgets);
         final cardRect = tester.getRect(cards.first);
