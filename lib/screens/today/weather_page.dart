@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../providers/prediction_provider.dart';
 import '../../theme/elara_motion.dart';
 import '../../theme/elara_theme.dart';
+import '../../utils/voice.dart';
 import '../../widgets/icons.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/primitives.dart';
@@ -98,8 +99,7 @@ class WeatherPage extends StatelessWidget {
                 ),
                 const SizedBox(height: ElaraSpacing.sm),
                 Text(
-                  'Air quality is shown for the same reason. On a high PM2.5 '
-                  'day, the suggestions keep her indoors.',
+                  Voice.current.weatherAirQuality,
                   style: type.caption(tokens.textSecondaryStrong),
                 ),
               ],

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../data/models/preference.dart';
 import '../../providers/preferences_provider.dart';
 import '../../theme/elara_theme.dart';
+import '../../utils/voice.dart';
 import '../../widgets/elara_screen.dart';
 import '../../widgets/icons.dart';
 import '../../widgets/primitives.dart';
@@ -19,19 +20,15 @@ class PreferencesScreen extends StatelessWidget {
     return ElaraScreen(
       back: true,
       title: 'Preferences',
-      subtitle:
-          'Two lists. What she has told you carries more weight than what '
-          'you have noticed, and Today says which it used.',
+      subtitle: Voice.current.preferencesSubtitle,
       children: [
         _Section(
           icon: ElaraIcons.talk,
-          headline: 'What she has said',
-          body: 'She fills this in herself, if she wants to. Each answer can '
-              'be kept private. Everything is stored on this phone, and '
-              'whoever holds it can open this screen.',
+          headline: Voice.current.herListHeadline,
+          body: Voice.current.herListBody,
           rows: prefs.herAnswers,
           herPerspective: true,
-          addLabel: 'Add an answer she gave',
+          addLabel: Voice.current.herListAddLabel,
           onAdd: () =>
               _openEditor(context, source: PreferenceSource.herAnswer),
         ),
@@ -39,8 +36,7 @@ class PreferencesScreen extends StatelessWidget {
         _Section(
           icon: ElaraIcons.observation,
           headline: 'What you have noticed',
-          body: 'Your own notes. They are treated as observations, not facts, '
-              'and they rank below anything she has said.',
+          body: Voice.current.observationsBody,
           rows: prefs.observations,
           herPerspective: false,
           addLabel: 'Add something you noticed',
@@ -141,7 +137,7 @@ class _PreferenceRow extends StatelessWidget {
             '${preference.shared ? 'Shared with you' : 'Kept private'}'
         : '${preference.category.label} · '
             '${preference.status == PreferenceStatus.confirmed
-                ? 'She confirmed'
+                ? Voice.current.confirmedBadge
                 : 'Unconfirmed'}';
     return ElaraListRow(
       title: preference.value,
@@ -260,17 +256,15 @@ class _PreferenceEditorState extends State<_PreferenceEditor> {
                 editing
                     ? 'Edit'
                     : _isHerAnswer
-                    ? 'An answer she gave'
+                    ? Voice.current.editorHerAnswerTitle
                     : 'Something you noticed',
                 style: type.title(tokens.textPrimary, size: 20),
               ),
               const SizedBox(height: ElaraSpacing.xs),
               Text(
                 _isHerAnswer
-                    ? 'Only write what she actually said. You can mark it '
-                        'private if she does not want it used.'
-                    : 'Phrase it as something you observed. Whether it is '
-                        'true is for her to say.',
+                    ? Voice.current.editorHerAnswerBody
+                    : Voice.current.editorObservationBody,
                 style: type.caption(tokens.textSecondaryStrong),
               ),
               const SizedBox(height: ElaraSpacing.lg),
@@ -322,7 +316,7 @@ class _PreferenceEditorState extends State<_PreferenceEditor> {
                           Text(
                             _isHerAnswer
                                 ? 'Happy to shape suggestions'
-                                : 'She has confirmed this',
+                                : Voice.current.confirmedToggleLabel,
                             style: type.bodyStrong(tokens.textPrimary),
                           ),
                           const SizedBox(height: 2),
@@ -330,7 +324,7 @@ class _PreferenceEditorState extends State<_PreferenceEditor> {
                             _isHerAnswer
                                 ? 'Off keeps it here without using it on '
                                     'Today.'
-                                : 'Only she can make it a fact.',
+                                : Voice.current.observationFactLine,
                             style: type.caption(
                                 tokens.textSecondaryStrong, size: 13.5),
                           ),

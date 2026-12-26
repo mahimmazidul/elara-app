@@ -7,6 +7,7 @@ import '../../services/care_recommender.dart';
 import '../../theme/elara_theme.dart';
 import '../../theme/elara_layout.dart';
 import '../../utils/phase_timeline.dart';
+import '../../utils/voice.dart';
 import '../../widgets/icons.dart';
 import '../../widgets/primitives.dart';
 import '../care/partner_topics_screen.dart';
@@ -814,8 +815,7 @@ class _WaysSheet extends StatelessWidget {
                 vertical: ElaraSpacing.sm,
               ),
               child: Text(
-                'Solid cards are things she told you or reported. Dashed ones '
-                'are estimates.',
+                Voice.current.provenanceLegend,
                 style: type.caption(tokens.textSecondaryStrong),
               ),
             ),
@@ -850,8 +850,7 @@ class _WaysSheet extends StatelessWidget {
                       ],
                     ],
                     Text(
-                      'A suggestion, not a forecast. What she says matters more '
-                      'than what the calendar says.',
+                      Voice.current.suggestionNotForecast,
                       style: type.caption(tokens.textSecondaryStrong),
                       textAlign: TextAlign.center,
                     ),

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../utils/voice.dart';
 import '../../widgets/date_sheet.dart';
 import 'package:provider/provider.dart';
 import '../../data/date_keys.dart';
@@ -160,9 +161,7 @@ class _SymptomEditorState extends State<SymptomEditor> {
                 ),
                 const SizedBox(height: ElaraSpacing.xxs),
                 Text(
-                  'Optional. A note of what she reported, kept as what was '
-                  'said \u2014 not as an assessment. Elara won\u2019t guess at a '
-                  'cause.',
+                  Voice.current.symptomEditorNote,
                   style: type.caption(tokens.textSecondaryStrong),
                 ),
                 const SizedBox(height: ElaraSpacing.lg),

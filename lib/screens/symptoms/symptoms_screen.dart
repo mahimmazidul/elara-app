@@ -5,6 +5,7 @@ import '../../data/models/symptom.dart';
 import '../../providers/symptoms_provider.dart';
 import '../../theme/elara_motion.dart';
 import '../../theme/elara_theme.dart';
+import '../../utils/voice.dart';
 import '../../widgets/back_button.dart';
 import '../../widgets/edge_back_gesture.dart';
 import '../../widgets/icons.dart';
@@ -46,8 +47,7 @@ class SymptomsScreen extends StatelessWidget {
                   leading: const ElaraBackButton(size: 40),
                   title: 'Symptoms',
                   subtitle:
-                      'Anything she\u2019s mentioned, written down so it doesn\u2019t '
-                      'get lost. Recording is optional, and a blank day is normal.',
+                      Voice.current.symptomsSubtitle,
                   action: 'Record',
                   onAction: () => SymptomEditor.show(context),
                 ),

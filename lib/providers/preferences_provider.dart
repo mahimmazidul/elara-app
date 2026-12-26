@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import '../data/database_helper.dart';
 import '../data/models/preference.dart';
+import '../utils/voice.dart';
 
 class PreferencesProvider extends ChangeNotifier {
   PreferencesProvider({DatabaseHelper? database})
@@ -36,8 +37,8 @@ class PreferencesProvider extends ChangeNotifier {
     final hers = herAnswers.length;
     final mine = observations.length;
     final parts = <String>[
-      if (hers > 0) '$hers from her',
-      if (mine > 0) '$mine from you',
+      if (hers > 0) Voice.current.statedCount(hers),
+      if (mine > 0) Voice.current.noticedCount(mine),
     ];
     return parts.join(' \u00b7 ');
   }

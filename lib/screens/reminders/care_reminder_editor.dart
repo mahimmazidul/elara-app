@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../utils/voice.dart';
 import '../../widgets/date_sheet.dart';
 import 'package:provider/provider.dart';
 import '../../data/date_keys.dart';
@@ -38,9 +39,12 @@ class CareReminderEditor extends StatefulWidget {
 }
 
 class _CareReminderEditorState extends State<CareReminderEditor> {
-  static const List<String> _suggestions = [
+  // Not const: one of the four ideas is different in the other release, and a
+  // const list could not read the voice. The rest of the list is the same
+  // because all four are things to *do*, and doing them is useful either way.
+  static List<String> get _suggestions => [
     'Restock supplies',
-    'Something she likes for dinner',
+    Voice.current.reminderSuggestionDinner,
     'A quiet evening at home',
     'Ask how the day went',
   ];

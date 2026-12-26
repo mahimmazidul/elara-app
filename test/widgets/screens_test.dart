@@ -22,6 +22,7 @@ import 'package:elara_app/services/prediction_service.dart';
 import 'package:elara_app/utils/phase_timeline.dart';
 import 'package:elara_app/theme/elara_theme.dart';
 import 'package:elara_app/widgets/phase_dial.dart';
+import 'package:elara_app/utils/voice.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'test_scroll_behavior.dart';
@@ -640,9 +641,14 @@ void main() {
       await tester.pump();
       expect(find.text('THE ESTIMATE'), findsOneWidget);
       expect(find.text('How the prediction was made'), findsOneWidget);
-      await tester.scrollUntilVisible(find.text('AROUND HER'), 240);
+      // The environment chart's eyebrow is the one string on this screen that
+      // differs between the two releases, so the test asks the compiled voice for
+      // it instead of quoting a sentence. That keeps the assertion true in both
+      // builds rather than pinning the suite to one of them.
+      final aroundLabel = Voice.current.insightsEyebrow.toUpperCase();
+      await tester.scrollUntilVisible(find.text(aroundLabel), 240);
       await tester.pump();
-      expect(find.text('AROUND HER'), findsOneWidget);
+      expect(find.text(aroundLabel), findsOneWidget);
     });
 
     testWidgets('the cycle-length page shows the chart and its empty state', (

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import '../data/date_keys.dart';
+import 'voice.dart';
 
 enum HistoryNoteKind { spread, recordingGap }
 
@@ -46,9 +47,7 @@ class HistoryQuality {
         notes.add(
           HistoryNote(
             HistoryNoteKind.recordingGap,
-            'The last gap was $latest days, about twice her usual $median. A '
-            'period may not have been recorded, or her pattern may have changed. '
-            'Check the dates before relying on this estimate.',
+            Voice.current.gapNote(latest, median),
           ),
         );
       }

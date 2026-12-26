@@ -7,6 +7,7 @@ import '../../services/update_service.dart';
 import '../../theme/elara_motion.dart';
 import '../../theme/elara_theme.dart';
 import '../../utils/open_link.dart';
+import '../../utils/voice.dart';
 import '../../widgets/icons.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/primitives.dart';
@@ -468,8 +469,7 @@ class _UpdateResultSheet extends StatelessWidget {
           ),
           const SizedBox(height: ElaraSpacing.sm),
           Text(
-            'Elara works offline \u2014 every screen still works without a '
-            'connection, so nothing she\u2019s recorded changes.',
+            Voice.current.offlineWorksNote,
             style: type.caption(tokens.textSecondaryStrong),
           ),
           const SizedBox(height: ElaraSpacing.lg),

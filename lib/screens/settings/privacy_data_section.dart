@@ -11,6 +11,7 @@ import '../../services/backup_service.dart';
 import '../../services/notification_service.dart';
 import '../../theme/elara_motion.dart';
 import '../../theme/elara_theme.dart';
+import '../../utils/voice.dart';
 import '../../widgets/primitives.dart';
 import '../../widgets/icons.dart';
 
@@ -151,8 +152,7 @@ class _PrivacyDataSectionState extends State<PrivacyDataSection> {
               _PrivacyRow(
                 icon: ElaraIcons.weather,
                 title: 'A weather forecast for ${_district(context)}',
-                subtitle: 'Sent to Open-Meteo with the district\u2019s '
-                    'coordinates, nothing about her.',
+                subtitle: Voice.current.privacyWeatherRow,
               ),
               _PrivacyRow(
                 icon: ElaraIcons.privacy,

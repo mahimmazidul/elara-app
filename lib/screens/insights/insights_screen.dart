@@ -1,3 +1,4 @@
+import '../../utils/voice.dart';
 import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -259,7 +260,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
           ElaraRise(
             index: 3,
             child: _ChartCard(
-                eyebrow: 'Around her',
+                eyebrow: Voice.current.insightsEyebrow,
                 detailsLabel: 'Open heat and cycle details',
                 onOpenDetails: _openHeatCycle,
                 headline: points.isEmpty
@@ -292,8 +293,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
 
           const SizedBox(height: ElaraSpacing.xl),
           Text(
-            'Everything here is computed on this phone from the dates she has '
-            'recorded.',
+            Voice.current.insightsFooter,
             style: type.caption(tokens.textSecondaryStrong),
             textAlign: TextAlign.center,
           ),

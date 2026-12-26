@@ -3,6 +3,7 @@ import '../../data/medical_content.dart';
 import '../../theme/elara_motion.dart';
 import '../../theme/elara_theme.dart';
 import '../../utils/open_link.dart';
+import '../../utils/voice.dart';
 import '../../widgets/back_button.dart';
 import '../../widgets/edge_back_gesture.dart';
 import '../../widgets/primitives.dart';
@@ -219,10 +220,7 @@ class MedicalTopicScreen extends StatelessWidget {
               const SizedBox(height: ElaraSpacing.lg),
               ElaraRise(
                 child: Text(
-                  'This page is general education and is not reviewed against '
-                  'her own history. If something here worries you, or does not '
-                  'match what she has told you, ask a clinician rather than '
-                  'relying on the app.',
+                  Voice.current.medicalDisclaimer,
                   style: type.caption(tokens.textSecondaryStrong),
                 ),
               ),

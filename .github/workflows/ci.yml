@@ -110,6 +110,19 @@ jobs:
       # hardcoded APK path in a second. It has already caught one real
       # failure: an undefined $ACTIVITY ended the API 29 run at its last
       # step.
+      # The second release is a voice chosen at compile time, which means the only
+      # way to check it is to compile the suite with it. `voice_test` is written to
+      # pass under both defines, and `screens_test` asks the compiled voice for the
+      # one string it touches - so these two runs are the proof that her APK boots
+      # and renders her own sentences, rather than a table someone read.
+      - name: Check the suite against the other release
+        run: |
+          set -euo pipefail
+          flutter test test/content/voice_test.dart \
+            --dart-define="ELARA_AUDIENCE=herself"
+          flutter test test/widgets/screens_test.dart \
+            --dart-define="ELARA_AUDIENCE=herself"
+
       - name: Check the emulator scripts
         run: python3 tool/android_ui/check_scripts.py
 

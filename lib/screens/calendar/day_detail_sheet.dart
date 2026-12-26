@@ -1,5 +1,6 @@
 import 'package:elara_core/elara_core.dart' as core;
 import 'package:material_ui/material_ui.dart';
+import '../../utils/voice.dart';
 import '../../widgets/date_sheet.dart';
 import 'package:provider/provider.dart';
 import '../../data/date_keys.dart';
@@ -194,8 +195,7 @@ class _ReminderSection extends StatelessWidget {
         const SizedBox(height: ElaraSpacing.xs),
         if (onDay.isEmpty)
           Text(
-            'Nothing planned. Supplies, an errand, an evening she would '
-            'enjoy. Anything worth remembering.',
+            Voice.current.dayDetailNothingPlanned,
             style: type.body(tokens.textSecondaryStrong),
           )
         else

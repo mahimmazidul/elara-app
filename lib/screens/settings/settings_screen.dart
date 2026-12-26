@@ -10,6 +10,7 @@ import '../../providers/settings_provider.dart';
 import '../../providers/symptoms_provider.dart';
 import '../../theme/elara_motion.dart';
 import '../../theme/elara_theme.dart';
+import '../../utils/voice.dart';
 import '../../widgets/elara_screen.dart';
 import '../../widgets/icons.dart';
 import '../../widgets/primitives.dart';
@@ -75,7 +76,7 @@ class SettingsScreen extends StatelessWidget {
         ],
 
         _Group(
-          label: 'Her cycle',
+          label: Voice.current.settingsGroupCycle,
           children: [
             ElaraListRow(
               title: 'Cycle mode',
@@ -86,7 +87,9 @@ class SettingsScreen extends StatelessWidget {
             ),
             ElaraListRow(
               title: 'Preferences',
-              subtitle: '$herCount from her \u00b7 $youCount from you',
+              subtitle:
+                  '${Voice.current.statedCount(herCount)} \u00b7 '
+                  '${Voice.current.noticedCount(youCount)}',
               icon: ElaraIcons.care,
               onTap: () =>
                   Navigator.of(context).push(PreferencesScreen.route(context)),

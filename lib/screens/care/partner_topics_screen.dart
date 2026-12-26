@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../../data/partner_topics.dart';
 import '../../theme/elara_theme.dart';
+import '../../utils/voice.dart';
 import '../../widgets/icons.dart';
 import '../../widgets/primitives.dart';
 import '../../widgets/sub_page.dart';
@@ -35,9 +36,14 @@ class PartnerTopicsScreen extends StatelessWidget {
       ...partnerTopics.where((topic) => topic.key != initialKey),
     ];
 
+    final audienceNote = Voice.current.guideAudienceNote;
     return ElaraSubPage(
       title: 'More for you',
       children: [
+        if (audienceNote != null) ...[
+          Text(audienceNote!, style: type.body(tokens.textSecondaryStrong)),
+          const SizedBox(height: ElaraSpacing.lg),
+        ],
         Text(
           'Advice that is not about one phase of the cycle: contraception, '
           'bathing while she is bleeding, a pregnancy loss, and the first weeks '

@@ -5,6 +5,7 @@ import '../../data/models/symptom.dart';
 import '../../providers/reminders_provider.dart';
 import '../../providers/symptoms_provider.dart';
 import '../../theme/elara_theme.dart';
+import '../../utils/voice.dart';
 import '../../widgets/icons.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/primitives.dart';
@@ -66,7 +67,7 @@ class DayNotes extends StatelessWidget {
               const SizedBox(width: ElaraSpacing.sm),
               Expanded(
                 child: Text(
-                  'She mentioned ${_symptomLine(recent)}',
+                  Voice.current.mentionedPrefix + _symptomLine(recent),
                   style: type.body(tokens.textSecondaryStrong),
                 ),
               ),

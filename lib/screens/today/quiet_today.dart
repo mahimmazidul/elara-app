@@ -9,6 +9,7 @@ import '../../providers/symptoms_provider.dart';
 import '../../services/care_recommender.dart';
 import '../../theme/elara_motion.dart';
 import '../../theme/elara_theme.dart';
+import '../../utils/voice.dart';
 import '../../widgets/icons.dart';
 import '../../widgets/primitives.dart';
 import '../care/partner_guide_screen.dart';
@@ -131,13 +132,10 @@ class QuietToday extends StatelessWidget {
                     // implies a cycle state the app has just said it cannot
                     // see - it is the one claim a paused screen must keep.
                     Text(
-                      // Split so the sentence the content test looks for
-                      // stays inside one literal, including the apostrophe:
-                      // that test reads this file as text, not as a widget.
-                      'These come from what she\u2019s told you, what '
-                      'she\u2019s reported, and the weather. '
-                      'Where a phase would normally decide what to say, '
-                      'the app skips that part here.',
+                      // In Voice rather than here: the same sentence has to be
+                      // true in both releases, and the content test that used to
+                      // read this file as text now reads voice.dart.
+                      Voice.current.quietSourceLine,
                       style: type.caption(tokens.textSecondaryStrong),
                     ),
                     const SizedBox(height: ElaraSpacing.xs),
@@ -294,17 +292,16 @@ class _ModePanel extends StatelessWidget {
 ) {
   switch (mode) {
     case CycleMode.predicting:
-      return (title: 'Elara is predicting', paragraphs: const []);
+      return (title: 'Elara is predicting', paragraphs: []);
     case CycleMode.hormonalContraception:
       return (
-        title: 'The forecast is paused while she is on hormonal contraception',
-        paragraphs: const [
+        title: Voice.current.contraceptionPausedTitle,
+        paragraphs: [
           'Pills, implants, injections and most hormonal IUDs stop ovulation. '
               'The bleeding they cause isn\u2019t the end of a cycle, so a date '
               'worked out from those days would be a guess about something that '
               'isn\u2019t happening.',
-          'Everything else still works. Log the days she bleeds, log how she '
-              'feels, keep your notes, keep the reminders.',
+          Voice.current.contraceptionLogStillWorks,
         ],
       );
     case CycleMode.paused:
@@ -312,11 +309,12 @@ class _ModePanel extends StatelessWidget {
         case PauseReason.pregnancy:
           return (
             title: 'Prediction paused',
-            paragraphs: const [
+            paragraphs: [
               'A pregnancy isn\u2019t a cycle, and counting days through one would '
                   'be nonsense dressed up as arithmetic.',
-              'Her history is still here. Whatever you log now is kept, and '
-                  'prediction can start again whenever it\u2019s useful.',
+              // A const list cannot hold a Voice reference, which is the whole
+              // point: the voice is chosen at compile time.
+              Voice.current.pregnancyHistoryKept,
             ],
           );
         case PauseReason.loss:
@@ -333,22 +331,21 @@ class _ModePanel extends StatelessWidget {
         case PauseReason.postpartum:
           return (
             title: 'Prediction paused',
-            paragraphs: const [
+            paragraphs: [
               'After a birth, cycles take time to come back. Often months, and '
                   'longer still while breastfeeding. There\u2019s no schedule to '
                   'estimate from until one exists again.',
-              'Her history is kept. Log bleeding whenever it comes back, and '
-                  'turn prediction on when it does.',
+              Voice.current.postpartumHistoryKept,
             ],
           );
         case PauseReason.other:
         case null:
           return (
             title: 'Prediction paused',
-            paragraphs: const [
+            paragraphs: [
               'Elara isn\u2019t estimating a next period. You chose this, and you '
                   'can undo it anytime.',
-              'Her history is kept, and logging still works.',
+              Voice.current.pausedHistoryKept,
             ],
           );
       }

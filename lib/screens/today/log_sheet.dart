@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import '../../theme/elara_theme.dart';
+import '../../utils/voice.dart';
 import '../../widgets/icons.dart';
 import '../../widgets/motion.dart';
 import '../calendar/period_start_flow.dart';
@@ -162,7 +163,7 @@ class _LogSheet extends StatelessWidget {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              'Note what she felt, and when.',
+                              Voice.current.notePrompt,
                               style: type.caption(tokens.textSecondaryStrong),
                             ),
                           ],

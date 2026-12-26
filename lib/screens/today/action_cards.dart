@@ -2,6 +2,7 @@ import 'package:elara_core/elara_core.dart' as core;
 import 'package:material_ui/material_ui.dart';
 import '../../services/care_recommender.dart';
 import '../../theme/elara_theme.dart';
+import '../../utils/voice.dart';
 import '../../widgets/food_chip_row.dart';
 import '../../widgets/icons.dart';
 import '../../widgets/primitives.dart';
@@ -106,7 +107,7 @@ class ActionCards extends StatelessWidget {
             FoodChipRow(foods: result.foodSuggestions, phaseKey: phaseKey),
             const SizedBox(height: ElaraSpacing.sm),
             Text(
-              'Everyday food ideas to offer when she feels like having them.',
+              Voice.current.foodIdeasCaption,
               style: type.caption(tokens.textSecondaryStrong),
             ),
           ],
@@ -125,8 +126,7 @@ class ActionCards extends StatelessWidget {
               const SizedBox(width: ElaraSpacing.xs),
               Expanded(
                 child: Text(
-                  'A suggestion, not a forecast. Her own words always matter '
-                  'more than the calendar.',
+                  Voice.current.suggestionNotForecastShort,
                   style: type.caption(tokens.textSecondaryStrong),
                 ),
               ),

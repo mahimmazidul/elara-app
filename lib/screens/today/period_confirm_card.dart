@@ -7,6 +7,7 @@ import '../../providers/prediction_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../theme/elara_theme.dart';
 import '../../utils/date_format.dart';
+import '../../utils/voice.dart';
 import '../../widgets/icons.dart';
 import '../../widgets/primitives.dart';
 
@@ -199,7 +200,7 @@ class _PeriodConfirmCardState extends State<PeriodConfirmCard> {
               const SizedBox(width: ElaraSpacing.md),
               Expanded(
                 child: Text(
-                  'Has her period started?',
+                  Voice.current.periodStartedQuestion,
                   style: type.displayHeading(tokens.textPrimary, size: 21),
                 ),
               ),

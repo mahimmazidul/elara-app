@@ -5,6 +5,7 @@ import '../../data/models/care_reminder.dart';
 import '../../providers/reminders_provider.dart';
 import '../../theme/elara_motion.dart';
 import '../../theme/elara_theme.dart';
+import '../../utils/voice.dart';
 import '../../widgets/back_button.dart';
 import '../../widgets/edge_back_gesture.dart';
 import '../../widgets/icons.dart';
@@ -46,9 +47,7 @@ class RemindersScreen extends StatelessWidget {
                   leading: const ElaraBackButton(size: 40),
                   title: 'Care reminders',
                   subtitle:
-                      'Small, useful things: supplies before they run out, an '
-                      'errand, an evening she\u2019d enjoy. Just notes for a day, '
-                      'kept apart from anything the app estimates.',
+                      Voice.current.remindersSubtitle,
                   action: 'Plan',
                   onAction: () =>
                       CareReminderEditor.show(context, initialDate: today),

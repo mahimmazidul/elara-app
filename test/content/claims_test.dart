@@ -148,10 +148,14 @@ void main() {
     // In a mode that is not predicting, the guidance must say where it comes
     // from. Without this sentence the screen implies a cycle state that the app
     // has just said it cannot see.
-    final source = File(
+    // The sentence moved into Voice when the second release was added, because
+    // both releases have to keep it; the screens now only ask for it.
+    final source = File('lib/utils/voice.dart').readAsStringSync();
+    expect(source, contains('Where a phase would normally decide what to'));
+    final screen = File(
       'lib/screens/today/quiet_today.dart',
     ).readAsStringSync();
-    expect(source, contains('Where a phase would normally decide what to'));
+    expect(screen, contains('Voice.current.quietSourceLine'));
   });
 
   /// Copy that advertises the absence of things the app never had.

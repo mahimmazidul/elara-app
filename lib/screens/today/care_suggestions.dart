@@ -1,3 +1,4 @@
+import '../../utils/voice.dart';
 import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 import '../../services/care_recommender.dart';
@@ -20,8 +21,7 @@ class CareSuggestions extends StatelessWidget {
 
     if (suggestions.isEmpty) {
       return Text(
-        'Nothing she has told you yet. Add something in Preferences, or record '
-        'a symptom, and these become specific to her.',
+        Voice.current.careSuggestionsEmpty,
         style: type.caption(context.elara.textSecondaryStrong),
       );
     }

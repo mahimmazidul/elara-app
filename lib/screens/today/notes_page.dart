@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../data/date_keys.dart';
 import '../../theme/elara_motion.dart';
 import '../../theme/elara_theme.dart';
+import '../../utils/voice.dart';
 import '../../widgets/icons.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/primitives.dart';
@@ -26,8 +27,7 @@ class NotesPage extends StatelessWidget {
     return ElaraSubPage(
       title: 'Notes and plans',
       subtitle:
-          'Symptoms she has recorded and reminders you have written. Both stay '
-          'on this phone.',
+          Voice.current.notesPageSubtitle,
       children: [
         ElaraRise(child: DayNotes()),
         const SizedBox(height: ElaraSpacing.lg),

@@ -148,7 +148,9 @@ jobs:
       - name: Render the screens
         # The renderer writes PNGs into docs/screenshots/. It needs no
         # emulator: the widget tree is laid out and rasterised headlessly.
-        run: flutter test tool/screenshots/screenshots_test.dart --timeout 120s
+        run: >-
+          flutter test tool/screenshots/screenshots_test.dart --timeout 120s
+          --dart-define="ELARA_AUDIENCE=$ELARA_AUDIENCE"
 
       - name: Render the phone and window sizes
         # The same widget tree at the reporter's 1080x2400 and nine other
@@ -161,14 +163,17 @@ jobs:
         # distinguishes the two without pretending a real failure is green.
         run: |
           flutter test tool/screenshots/device_screenshots_test.dart --timeout 120s \
-            || flutter test tool/screenshots/device_screenshots_test.dart --timeout 120s
+            --dart-define="ELARA_AUDIENCE=$ELARA_AUDIENCE" \
+            || flutter test tool/screenshots/device_screenshots_test.dart \
+              --timeout 120s --dart-define="ELARA_AUDIENCE=$ELARA_AUDIENCE"
 
       - name: Measure the page instead of photographing it
         # Rects, not opinions: the assertions print the real numbers (card
         # rect, bar top, gap) and fail when the numbers are wrong.
         run: |
           flutter test tool/screenshots/device_screenshots_test.dart \
-            --reporter expanded --plain-name 'GEOMETRY:'
+            --reporter expanded --plain-name 'GEOMETRY:' \
+            --dart-define="ELARA_AUDIENCE=$ELARA_AUDIENCE"
 
       - name: Check every render is the size it claims
         # A render that is not the size it was asked for proves nothing
@@ -239,6 +244,20 @@ jobs:
           python3 -m pip install --quiet --disable-pip-version-check pillow
           python3 tool/screenshots/contact_sheet.py
 
+      - name: Keep the renders
+        # The published gallery belongs to the release everyone installs, so a run
+        # of the second one commits nothing - this artifact is how its pictures get
+        # out of the job at all. It is also the only place the two voices can be
+        # compared as rendered, rather than as strings in a table.
+        uses: actions/upload-artifact@v4
+        with:
+          name: rendered-shots-${{ env.ELARA_AUDIENCE }}
+          path: |
+            docs/screenshots
+            docs/screenshots-device
+          retention-days: 14
+          if-no-files-found: error
+
       - name: Refresh the README's Screens gallery
         # The gallery between the markers is generated from the manifest in
         # readme_screens.py. This is the step that "updates the README too":
@@ -248,6 +267,7 @@ jobs:
         run: python3 tool/screenshots/readme_screens.py
 
       - name: Commit anything that changed
+        if: env.ELARA_AUDIENCE == 'partner'
         run: |
           set -euo pipefail
           if [ -z "$(git status --porcelain docs/screenshots README.md)" ]; then

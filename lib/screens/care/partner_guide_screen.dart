@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../../data/partner_phases.dart';
 import '../../theme/elara_theme.dart';
+import '../../utils/voice.dart';
 import '../../widgets/icons.dart';
 import '../../widgets/primitives.dart';
 import '../../widgets/sub_page.dart';
@@ -22,9 +23,17 @@ class PartnerGuideScreen extends StatelessWidget {
     final hasCurrentPhase = phases.any(
       (phase) => phase.phaseKey == currentPhaseKey,
     );
+    final audienceNote = Voice.current.guideAudienceNote;
     return ElaraSubPage(
       title: 'What helps, by phase',
       children: [
+        // The handbook stays in his voice in her release rather than being
+        // rewritten: its whole value is that she can put it in front of someone
+        // instead of explaining herself. What changes is that the door says so.
+        if (audienceNote != null) ...[
+          Text(audienceNote!, style: type.body(tokens.textSecondaryStrong)),
+          const SizedBox(height: ElaraSpacing.lg),
+        ],
         Text(
           hasCurrentPhase
               ? 'Today\u2019s estimated phase comes first. Dates help you plan '

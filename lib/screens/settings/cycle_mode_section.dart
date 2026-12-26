@@ -5,6 +5,7 @@ import '../../providers/prediction_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../theme/elara_motion.dart';
 import '../../theme/elara_theme.dart';
+import '../../utils/voice.dart';
 import '../../widgets/icons.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/primitives.dart';
@@ -94,7 +95,9 @@ class CycleModeSection extends StatelessWidget {
   }
 
   /// The three choices, in the prototype's order and wording.
-  static const _options = <({
+  // Not const: one option's title is different in the other release, and the
+  // voice is fixed when the APK is compiled.
+  static final _options = <({
     CycleMode mode,
     IconData icon,
     String title,
@@ -110,7 +113,7 @@ class CycleModeSection extends StatelessWidget {
     (
       mode: CycleMode.hormonalContraception,
       icon: ElaraIcons.pill,
-      title: 'She uses hormonal contraception',
+      title: Voice.current.contraceptionModeTitle,
       body: 'Pills, implants, injections and most hormonal IUDs stop '
           'ovulation. The bleeding they cause is not the end of a cycle, so '
           'Elara stops forecasting.',
