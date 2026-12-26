@@ -117,10 +117,36 @@ bool isLateWithinGrace(int daysUntilNextPeriod) =>
 bool isPeriodLate({
   required int daysUntilNextPeriod,
   bool attestedAbsent = false,
-}) =>
-    attestedAbsent
+}) => attestedAbsent
     ? daysUntilNextPeriod < 0
     : daysUntilNextPeriod < -latePhaseGraceDays;
+
+/// The cycle count in the words the app prints: `12 of 29` while the cycle is
+/// inside its predicted length, and a bare `30` once it has run past it.
+///
+/// The engine never stopped counting. `phase_classifier.dart` sets
+/// `cycleDay: day` from `elapsed + 1`, and on the day past the predicted length
+/// it marks the *phase* unknown while keeping the count, on the stated ground
+/// that it must "not silently wrap into a new cycle when no period was
+/// recorded". So on the day after a 29-day estimate the app knows it is day 30.
+///
+/// The hero was flattening that to the denominator: the count was clamped into
+/// the length it had just outgrown, so the card read "Day 29 of 29" under
+/// "PERIOD IS 1 day late" - two lines on one card disagreeing about the same
+/// day. The calendar's day panel had the mirror image of the same bug, "day 30
+/// of 29", where the clamp was missing instead.
+///
+/// The denominator is dropped rather than exceeded, because "of N" is a claim
+/// that the cycle ends at N. Past N it is the estimate that ran out, not the
+/// count, and the estimate already has its own line on the hero. Two places
+/// printed the honest form all along and are left alone: `PhaseChip` draws
+/// "Day 30", and the reminders write "Luteal · Day 30".
+String cycleCountPhrase({required int cycleDay, int? cycleLength}) {
+  if (cycleLength == null || cycleLength <= 0) return '$cycleDay';
+  // Past the estimate: the count stands, the promise about its end does not.
+  if (cycleDay > cycleLength) return '$cycleDay';
+  return '$cycleDay of $cycleLength';
+}
 
 /// The key for that state. A state, not a phase - which is why it has no colour
 /// of its own and why `ElaraTheme.isCyclePhase` leaves it out.

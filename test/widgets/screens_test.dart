@@ -296,49 +296,105 @@ void main() {
       },
     );
 
-    testWidgets(
-      'a period later than a luteal phase can explain stops naming a phase',
-      (tester) async {
-        // Past the window the honest reading is not "long luteal phase": a period
-        // that does not arrive usually means ovulation was late or did not
-        // happen, which is the other half of the cycle. So the page drops the
-        // phase, and the shelf changes what it leads with and says why.
-        final length = await predictedLength(tester);
-        final started = DateTime.now().subtract(
-          Duration(days: length + latePhaseGraceDays + 12),
-        );
-        final graph = await tester.runAsync(
-          () => buildGraph(starts: [started]),
-        );
-        await pumpScreen(tester, graph!, const TodayScreen());
+    testWidgets('a cycle inside its estimate keeps the denominator', (
+      tester,
+    ) async {
+      // The other half of the count fix, so it cannot become "never print the
+      // length". Inside the predicted length the denominator is a real promise
+      // and the dial keeps it.
+      final length = await predictedLength(tester);
+      final dayNow = length - 4;
+      final started = DateTime.now().subtract(Duration(days: dayNow - 1));
+      final graph = await tester.runAsync(() => buildGraph(starts: [started]));
+      await pumpScreen(tester, graph!, const TodayScreen());
 
-        expect(tester.takeException(), isNull);
-        expect(find.text('Period late'), findsWidgets);
-        expect(find.text('Luteal'), findsNothing);
-        // Dropping the phase word must not drop the advice with it. This used to
-        // assert `findsNothing`: the rows were gated on `isCyclePhase`, so the
-        // page that most needs to say something - a period that has not arrived -
-        // was the one left with an empty heading. `late` has its own written set
-        // in ways_copy now, so it renders like any phase, with its own citations.
-        expect(find.text('Ways to avoid'), findsOneWidget);
-        expect(
-          find.text("Don't try to bring the period on with an herb"),
-          findsOneWidget,
-          reason: 'the row has to be the late set, not a fallback',
-        );
-        expect(find.text('From the kitchen'), findsOneWidget);
-        expect(find.text('Ways to help'), findsOneWidget);
-        expect(
-          find.text('Written for a late period'),
-          findsWidgets,
-          reason:
-              'the chip may not claim a phase the page just refused to name',
-        );
-        // And the case-specific line is on the page, not behind a tap.
-        expect(find.text(partnerLateTopicReason), findsOneWidget);
-        expect(find.text(partnerPhaseTopicReason['luteal']!), findsNothing);
-      },
-    );
+      expect(tester.takeException(), isNull);
+      expect(
+        find.text('Day $dayNow of $length'),
+        findsOneWidget,
+        reason: 'an on-time cycle is still measured against its length',
+      );
+    });
+
+    testWidgets('a period later than a luteal phase can explain stops naming a phase', (
+      tester,
+    ) async {
+      // Past the window the honest reading is not "long luteal phase": a period
+      // that does not arrive usually means ovulation was late or did not
+      // happen, which is the other half of the cycle. So the page drops the
+      // phase, and the shelf changes what it leads with and says why.
+      final length = await predictedLength(tester);
+      final started = DateTime.now().subtract(
+        Duration(days: length + latePhaseGraceDays + 12),
+      );
+      final graph = await tester.runAsync(() => buildGraph(starts: [started]));
+      await pumpScreen(tester, graph!, const TodayScreen());
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Period late'), findsWidgets);
+      expect(find.text('Luteal'), findsNothing);
+
+      // The count itself. `phase_classifier.dart` keeps counting past the
+      // estimate (`cycleDay: day`, `day = elapsed + 1`) and refuses to wrap,
+      // because no period was recorded; the hero used to clamp that back into
+      // the length it had outgrown. So one card read "Day 29 of 29" twenty
+      // pixels under "PERIOD IS 1 day late". The denominator goes, the count
+      // does not - which is already what `PhaseChip` and the reminders print.
+      final dayNow = length + latePhaseGraceDays + 13;
+      expect(
+        find.text('Day $dayNow'),
+        findsOneWidget,
+        reason: 'past the estimate the dial must show the real day',
+      );
+      expect(
+        find.textContaining(' of $length'),
+        findsNothing,
+        reason: '"of $length" promises a cycle that ends at $length',
+      );
+      // Not required to find one here: past the estimate there is *supposed* to be
+      // no denominator left, and the assertion above already proves the count
+      // itself is on screen. This call is only checking nothing inverted snuck in
+      // elsewhere on the page.
+      expectNoInvertedDayCounts(
+        tester,
+        'Today, twelve days late',
+        requireCount: false,
+      );
+
+      // And the hero keeps its italic line. `late` has no `PartnerPhase`, so
+      // `pg.aka` was null and the whole line vanished - the late card rendered
+      // shorter than every other day's, with a gap where the reassurance goes.
+      expect(
+        // Exact, not contains: the late advice cards mention ovulating late
+        // too, and a loose finder here would pass on a page with no hero line.
+        find.text(
+          'Usually this is a cycle that ovulated late, not one that stopped.',
+        ),
+        findsOneWidget,
+        reason: 'the one state that needs reassurance lost its only line',
+      );
+      // Dropping the phase word must not drop the advice with it. This used to
+      // assert `findsNothing`: the rows were gated on `isCyclePhase`, so the
+      // page that most needs to say something - a period that has not arrived -
+      // was the one left with an empty heading. `late` has its own written set
+      // in ways_copy now, so it renders like any phase, with its own citations.
+      expect(find.text('Ways to avoid'), findsOneWidget);
+      expect(
+        find.text("Don't try to bring the period on with an herb"),
+        findsOneWidget,
+        reason: 'the row has to be the late set, not a fallback',
+      );
+      expect(find.text('From the kitchen'), findsOneWidget);
+      expect(find.text('Ways to help'), findsOneWidget);
+      expect(
+        find.text('Written for a late period'),
+        findsWidgets,
+        reason: 'the chip may not claim a phase the page just refused to name',
+      );
+      // And the case-specific line is on the page, not behind a tap.
+      expect(find.text(partnerLateTopicReason), findsOneWidget);
+      expect(find.text(partnerPhaseTopicReason['luteal']!), findsNothing);
+    });
 
     testWidgets('an answer about an old estimate does not speak for this one', (
       tester,
@@ -539,6 +595,22 @@ void main() {
     });
   });
 
+  testWidgets('the day panel stops promising a length it has passed', (
+    tester,
+  ) async {
+    // The hero clamped a past-estimate day back into the cycle length; the
+    // calendar's day panel did the opposite and printed "day 30 of 29" - a
+    // bigger number inside a smaller promise. Same missing rule, opposite
+    // failure, so the sweep runs on this screen too.
+    final now = DateTime.now();
+    final graph = await tester.runAsync(
+      () => buildGraph(starts: [now.subtract(const Duration(days: 41))]),
+    );
+    await pumpScreen(tester, graph!, CalendarScreen(initialDate: now));
+    expect(tester.takeException(), isNull);
+    expectNoInvertedDayCounts(tester, 'Calendar, forty-one days on');
+  });
+
   // --------------------------------------------------------------- Insights --
 
   group('Insights screen', () {
@@ -698,4 +770,41 @@ class _Graph {
   final SymptomsProvider symptoms;
   final ClimateProvider climate;
   final PredictionProvider prediction;
+}
+
+/// No screen may print a day count larger than the length it claims to end at.
+///
+/// Written as a sweep over the rendered tree rather than an assertion about one
+/// widget, because this is not one bug: the hero clamped the day *into* the
+/// length ("Day 29 of 29" under "1 day late") and the calendar's day panel
+/// failed to clamp and printed the opposite nonsense ("day 30 of 29"). Any
+/// screen can acquire a third. Whatever renders the phrase, the numbers have to
+/// agree with each other.
+void expectNoInvertedDayCounts(
+  WidgetTester tester,
+  String where, {
+  bool requireCount = true,
+}) {
+  var seen = 0;
+  for (final text in tester.widgetList<Text>(find.byType(Text))) {
+    final value = text.data ?? '';
+    final match = RegExp(r'[Dd]ay (\d+) of (\d+)').firstMatch(value);
+    if (match == null) continue;
+    seen++;
+    final day = int.parse(match.group(1)!);
+    final length = int.parse(match.group(2)!);
+    expect(
+      day,
+      lessThanOrEqualTo(length),
+      reason:
+          '$where printed "$value": a count past the length it promises ends at',
+    );
+  }
+  if (requireCount) {
+    expect(
+      seen,
+      greaterThan(0),
+      reason: '$where never rendered a day count at all',
+    );
+  }
 }

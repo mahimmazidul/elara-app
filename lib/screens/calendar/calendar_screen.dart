@@ -953,7 +953,14 @@ class _DayPanel extends StatelessWidget {
                     const SizedBox(width: ElaraSpacing.sm),
                     Flexible(
                       child: Text(
-                        'day ${day.cycleDay} of ${cycleLength ?? day.cycleDay} · '
+                        // Past the estimate there is no honest denominator: the
+                        // engine keeps counting because it refuses to wrap a cycle
+                        // with no recorded start, while "of N" promises an end at N.
+                        // This line used to print "day 30 of 29".
+                        'day ${cycleCountPhrase(
+                              cycleDay: day.cycleDay,
+                              cycleLength: cycleLength,
+                            )} · '
                         '${day.isRecorded ? 'recorded cycle' : 'projected'}',
                         style: type.caption(tokens.textSecondaryStrong),
                       ),

@@ -1,8 +1,11 @@
 import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
+
 import '../theme/elara_motion.dart';
 import '../theme/elara_theme.dart';
 import '../utils/moon_phase.dart';
+import '../utils/phase_timeline.dart';
 import 'moon_glyph.dart';
 
 /// The wheel: one tick per day of the cycle. Ticks in today's phase are
@@ -134,17 +137,19 @@ class _PhaseDialState extends State<PhaseDial>
         .toDouble();
 
     final resolvedDay = usable ? day.clamp(1, length) : 1;
-    final todayIdx =
-        usable ? math.min(n - 1, ((resolvedDay - 1) / length * n).floor()) : 0;
-    final todayPhase =
-        usable ? PhaseDial.phaseForDay(resolvedDay, length, widget.bleedDays) : '';
+    final todayIdx = usable
+        ? math.min(n - 1, ((resolvedDay - 1) / length * n).floor())
+        : 0;
+    final todayPhase = usable
+        ? PhaseDial.phaseForDay(resolvedDay, length, widget.bleedDays)
+        : '';
     final target = usable ? ((todayIdx + 0.5) / n) * 2 * math.pi : 0.0;
 
     return Semantics(
       container: true,
       label: day == null
           ? '${widget.label}. No phase for today.'
-          : '${widget.label}, day $day${length == 0 ? '' : ' of $length'}',
+          : '${widget.label}, day ${cycleCountPhrase(cycleDay: day, cycleLength: length)}',
       child: ExcludeSemantics(
         child: SizedBox(
           width: size,
@@ -196,7 +201,10 @@ class _PhaseDialState extends State<PhaseDial>
                     if (day != null) ...[
                       SizedBox(height: size * 0.02),
                       Text(
-                        length == 0 ? 'Day $day' : 'Day $day of $length',
+                        // Not "Day $day of $length": past the estimate the
+                        // denominator is the thing that ran out, and the hero
+                        // already says how late that left her.
+                        'Day ${cycleCountPhrase(cycleDay: day, cycleLength: length)}',
                         textAlign: TextAlign.center,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -271,8 +279,8 @@ class _TickWheelPainter extends CustomPainter {
       final op = isToday
           ? 1.0
           : elapsed
-              ? (inPhase ? 0.95 : 0.62)
-              : (inPhase ? 0.5 : 0.24);
+          ? (inPhase ? 0.95 : 0.62)
+          : (inPhase ? 0.5 : 0.24);
       canvas.drawLine(
         Offset(c + r * sx, c + r * sy),
         Offset(c + r2 * sx, c + r2 * sy),

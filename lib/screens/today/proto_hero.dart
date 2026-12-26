@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/partner_phases.dart';
+import '../../data/ways_copy.dart';
 import '../../models/elara_result.dart';
 import '../../theme/elara_motion.dart';
 import '../../theme/elara_theme.dart';
@@ -80,7 +81,18 @@ class ProtoHero extends StatelessWidget {
     );
     final note = historyNotes.isNotEmpty ? historyNotes.first.message : null;
     final pg = partnerPhaseFor(phaseKey);
-    final cycleDay = (fc.phase?.cycleDay ?? 1).clamp(1, fc.cycleLength);
+    // The italic line under the dial. `late` is a state and has no
+    // `PartnerPhase`, which used to mean the hero simply lost the line and came
+    // out shorter than every other day's - an empty gap where the reassurance
+    // belongs, on the one day she most needs it. Its own line lives with the
+    // rest of the late copy in ways_copy.
+    final akaLine = pg?.aka ?? waysAkaFor(phaseKeyForColour);
+    // Deliberately unclamped. The ring inside `PhaseDial` clamps its own tick
+    // position, because a 29-tick wheel cannot draw a thirtieth; this number is
+    // what she reads, and the engine never stopped counting. Clamping it here is
+    // what put "Day 29 of 29" twenty pixels under "PERIOD IS 1 day late" - the
+    // same card, disagreeing with itself.
+    final cycleDay = fc.phase?.cycleDay ?? 1;
 
     // The background must reach the rounded edge, so the *clip* lives on the
     // container and the padding lives on the content. Putting the padding on
@@ -191,9 +203,9 @@ class ProtoHero extends StatelessWidget {
                                 // lines twice — which is what "Ovulatory / Day
                                 // 10 of 29" appearing twice in every phase shot
                                 // was.
-                                if (pg != null) ...[
+                                if (akaLine != null) ...[
                                   const SizedBox(height: ElaraSpacing.sm),
-                                  _partnerLine(type, tokens, pg.aka),
+                                  _partnerLine(type, tokens, akaLine),
                                 ],
                               ],
                             ),
@@ -204,12 +216,12 @@ class ProtoHero extends StatelessWidget {
                       dial,
                       // The dial carries the phase name and day count; only the
                       // partner line belongs underneath it.
-                      if (pg != null) ...[
+                      if (akaLine != null) ...[
                         const SizedBox(height: ElaraSpacing.sm),
                         Center(
                           child: ConstrainedBox(
                             constraints: const BoxConstraints(maxWidth: 320),
-                            child: _partnerLine(type, tokens, pg.aka),
+                            child: _partnerLine(type, tokens, akaLine),
                           ),
                         ),
                       ],

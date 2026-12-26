@@ -23,6 +23,7 @@ class WaysCopy {
     required this.avoid,
     required this.source,
     this.foods = const [],
+    this.aka,
   });
 
   /// Three to five cards for the "Ways to help" row, in the order they render.
@@ -30,6 +31,12 @@ class WaysCopy {
 
   /// Two to four for "Ways to avoid".
   final List<WaysItem> avoid;
+
+  /// The italic line under the hero's dial. The four phases get theirs from
+  /// `PartnerPhase.aka`; a state with no `PartnerPhase` - which today means
+  /// `late` - would otherwise lose the line and render shorter than every other
+  /// day, leaving a gap exactly where the reassurance belongs.
+  final String? aka;
 
   /// The "From the kitchen" rows, for a state that has no entry in
   /// [partnerPhases]. The four phases leave this empty and keep using the phase
@@ -380,6 +387,13 @@ const Map<String, WaysCopy> _sets = {
   // fifth entry to that list would hand the partner guide a fifth tab.
   'late': WaysCopy(
     source: 'Mayo Clinic · CDC · NHS',
+    // The luteal phase is the fixed half of the cycle - ASRM puts it at 12-14
+    // days, range 11-17 - so when a period does not arrive the days that got
+    // added are almost always the early half: ovulation came late. That is the
+    // honest reassurance, and it is also why this state leads with contraception
+    // rather than with comfort: a late ovulation means the fertile window moved,
+    // it did not necessarily close.
+    aka: 'Usually this is a cycle that ovulated late, not one that stopped.',
     help: [
       WaysItem(
         title: 'Take the test with the first urine of the day',
@@ -797,6 +811,18 @@ const Set<String> _phaseKeys = {
 };
 
 bool _isPhaseKey(String key) => _phaseKeys.contains(_canonicalWaysKey(key));
+
+/// The hero's italic line for a state that has no `PartnerPhase`, or null.
+///
+/// Read only as a fallback after `partnerPhaseFor` comes back empty, so the four
+/// phases keep their existing lines untouched. `waysCopyFor` cannot be used
+/// directly here: its unknown-key behaviour falls back to the "rather not say"
+/// set, and inventing a hero line for a state nobody wrote copy for is worse than
+/// printing none.
+String? waysAkaFor(String key) => switch (_canonicalWaysKey(key)) {
+  'late' => _sets['late']!.aka,
+  _ => null,
+};
 
 /// The chip at the top of a help card. `late` is neither of the two things the
 /// app usually means: it is not a phase the engine classified, and it is not a
