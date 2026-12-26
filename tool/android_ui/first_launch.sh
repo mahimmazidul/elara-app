@@ -25,7 +25,13 @@ set -euo pipefail
 # published partner id, so a local run needs no extra arguments.
 ELARA_PACKAGE="${ELARA_PACKAGE:-com.mahimmazidul.elara}"
 PACKAGE="$ELARA_PACKAGE"
-ACTIVITY="com.mahimmazidul.elara/.MainActivity"
+# The launcher activity is declared `.MainActivity` in the manifest, which the
+# build resolves against the *namespace* - com.mahimmazidul.elara - not against
+# the installed package. The second release installs as
+# com.mahimmazidul.elara.herself, so `$PACKAGE/.MainActivity` expands to a class
+# that does not exist and `am start` silently launches nothing.
+ACTIVITY_CLASS="com.mahimmazidul.elara.MainActivity"
+ACTIVITY="$PACKAGE/$ACTIVITY_CLASS"
 EVIDENCE="${EVIDENCE_DIR:-evidence}"
 
 mkdir -p "$EVIDENCE"

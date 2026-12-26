@@ -35,7 +35,13 @@ set -euo pipefail
 # published partner id, so a local run needs no extra arguments.
 ELARA_PACKAGE="${ELARA_PACKAGE:-com.mahimmazidul.elara}"
 PACKAGE="$ELARA_PACKAGE"
-ACTIVITY="$PACKAGE/.MainActivity"
+# The launcher activity is declared `.MainActivity` in the manifest, which the
+# build resolves against the *namespace* - com.mahimmazidul.elara - not against
+# the installed package. The second release installs as
+# com.mahimmazidul.elara.herself, so `$PACKAGE/.MainActivity` expands to a class
+# that does not exist and `am start` silently launches nothing.
+ACTIVITY_CLASS="com.mahimmazidul.elara.MainActivity"
+ACTIVITY="$PACKAGE/$ACTIVITY_CLASS"
 EVIDENCE="${EVIDENCE_DIR:-evidence}"
 
 mkdir -p "$EVIDENCE"
@@ -114,7 +120,7 @@ if adb shell pm grant "$PACKAGE" android.permission.POST_NOTIFICATIONS 2>&1; the
 fi
 
 adb logcat -c
-adb shell am start -W -n "$PACKAGE/.MainActivity" >/dev/null 2>&1 || true
+adb shell am start -W -n "$ACTIVITY" >/dev/null 2>&1 || true
 sleep 8
 
 echo "== Consent gate =="
@@ -270,7 +276,7 @@ fi
 echo "== Backgrounding =="
 adb shell input keyevent KEYCODE_HOME
 sleep 2
-adb shell am start -W -n "$PACKAGE/.MainActivity" >/dev/null 2>&1 || true
+adb shell am start -W -n "$ACTIVITY" >/dev/null 2>&1 || true
 sleep 3
 shoot "38-after-resume"
 dump_ui || true

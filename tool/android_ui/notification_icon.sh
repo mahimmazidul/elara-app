@@ -37,6 +37,12 @@ set -euo pipefail
 # published partner id, so a local run needs no extra arguments.
 ELARA_PACKAGE="${ELARA_PACKAGE:-com.mahimmazidul.elara}"
 PACKAGE="$ELARA_PACKAGE"
+
+# The activity lives in the manifest namespace, not in the installed package:
+# the second release is com.mahimmazidul.elara.herself and still runs
+# com.mahimmazidul.elara.MainActivity.
+ACTIVITY_CLASS="com.mahimmazidul.elara.MainActivity"
+ACTIVITY="$PACKAGE/$ACTIVITY_CLASS"
 ICON="ic_stat_elara"
 EVIDENCE="${EVIDENCE_DIR:-evidence}"
 
@@ -63,7 +69,7 @@ echo "== Posting a notification with the app's own icon =="
 # intent is delivered to the running instance rather than starting a second
 # one - and the activity passes the request across the method channel into
 # Dart, where the app's own notification service posts it.
-post_output="$(adb shell am start -W -n "${PACKAGE}/.MainActivity" \
+post_output="$(adb shell am start -W -n "$ACTIVITY" \
   --es elara_verification showTestNotification 2>&1 || true)"
 
 echo "  the system said: ${post_output:-<nothing>}"

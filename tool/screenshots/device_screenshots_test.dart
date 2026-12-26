@@ -41,6 +41,7 @@ import 'package:elara_app/theme/elara_layout.dart';
 import 'package:elara_app/theme/elara_theme.dart';
 import 'package:elara_app/widgets/status_bar_scrim.dart';
 import 'package:elara_app/widgets/primitives.dart';
+import 'package:elara_app/utils/voice.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -1108,7 +1109,9 @@ void main() {
             'answer',
       );
       expect(
-        find.text('Has her period started?'),
+        // Asked of the voice rather than quoted: this harness renders both
+        // releases, and the only thing that differs is who is being asked.
+        find.text(Voice.current.periodStartedQuestion),
         answered ? findsNothing : findsWidgets,
         reason: 'a question answered today must not be asked again today',
       );

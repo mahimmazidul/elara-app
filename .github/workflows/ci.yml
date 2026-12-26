@@ -122,6 +122,8 @@ jobs:
             --dart-define="ELARA_AUDIENCE=herself"
           flutter test test/widgets/screens_test.dart \
             --dart-define="ELARA_AUDIENCE=herself"
+          flutter test test/screens/period_confirm_answer_test.dart \
+            --dart-define="ELARA_AUDIENCE=herself"
 
       - name: Check the emulator scripts
         run: python3 tool/android_ui/check_scripts.py

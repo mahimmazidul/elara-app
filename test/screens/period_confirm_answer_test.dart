@@ -10,6 +10,7 @@ import 'package:elara_app/services/prediction_service.dart';
 import 'package:elara_app/theme/elara_theme.dart';
 import 'package:elara_app/utils/date_format.dart';
 import 'package:elara_app/utils/phase_timeline.dart';
+import 'package:elara_app/utils/voice.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -107,7 +108,9 @@ void main() {
 
   /// Taps "Not yet" and gives the isolate time to finish the write.
   Future<Map<String, String>> sayNotYet(WidgetTester tester) async {
-    expect(find.text('Has her period started?'), findsOneWidget);
+    // The question is the voice's, not the test's: this suite has to pass in
+    // both releases, and it is the card's job to ask whoever holds the phone.
+    expect(find.text(Voice.current.periodStartedQuestion), findsOneWidget);
 
     // The caption names the estimate, not today. On the due day the two are the
     // same date, which is why printing `today` survived every test written before
