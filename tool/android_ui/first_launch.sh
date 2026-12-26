@@ -20,9 +20,11 @@
 
 set -euo pipefail
 
-# The two releases are separate packages, so the harness is told which
-# one the job installed instead of assuming the older single id.
-PACKAGE="${ELARA_PACKAGE:-com.mahimmazidul.elara}"
+# Which release this run installed: the two are separate packages that
+# can sit on one phone at once. The workflow sets it; the default is the
+# published partner id, so a local run needs no extra arguments.
+ELARA_PACKAGE="${ELARA_PACKAGE:-com.mahimmazidul.elara}"
+PACKAGE="$ELARA_PACKAGE"
 ACTIVITY="com.mahimmazidul.elara/.MainActivity"
 EVIDENCE="${EVIDENCE_DIR:-evidence}"
 

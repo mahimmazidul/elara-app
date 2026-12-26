@@ -16,10 +16,18 @@
 
 set -euo pipefail
 
+# Which of the two releases this job built. Once flavors existed the build
+# output was `app-debug.apk`; a flavored build is `app-<audience>-debug.apk`, and
+# the unflavoured name is kept as a fallback so a local build made before the
+# split (or made without --flavor by someone following an older note) still works.
+ELARA_AUDIENCE="${ELARA_AUDIENCE:-partner}"
+
 candidates=(
   # Downloaded from the `elara-debug-apk` artifact.
+  "artifact/app-${ELARA_AUDIENCE}-debug.apk"
   "artifact/app-debug.apk"
   # Built in place by this job.
+  "build/app/outputs/flutter-apk/app-${ELARA_AUDIENCE}-debug.apk"
   "build/app/outputs/flutter-apk/app-debug.apk"
 )
 
