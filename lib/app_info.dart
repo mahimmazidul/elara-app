@@ -30,7 +30,7 @@ class AppInfo {
   ///
   /// `partner` is the default so that a plain `flutter run`, and every release
   /// tagged before the split, behave exactly as they have always done.
-  static const String audience = const String.fromEnvironment(
+  static const String audience = String.fromEnvironment(
     'ELARA_AUDIENCE',
     defaultValue: 'partner',
   );
