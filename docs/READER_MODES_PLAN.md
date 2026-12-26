@@ -16,6 +16,47 @@ real voices, written by hand, both in the register the app already has.
 Nothing here changes the data model, the engine, the layout, or the navigation.
 It changes who is speaking, who is being spoken to, and one provenance rule.
 
+## How it ships: two releases, one tree
+
+Decided after the first draft of this document: the two voices are **two APKs
+built from this one repository**, not one app with a mode inside it. The partner
+build keeps the published application id (`com.mahimmazidul.elara`) so existing
+installs update in place; the second is `com.mahimmazidul.elara.herself`, a
+separate application with its own database, notifications and reminders. Same
+name on the home screen, same design, same code.
+
+That replaces the `reader` setting this document originally proposed, and it is
+the better mechanism for three reasons:
+
+* **Neither build can ever show the other's sentences.** The voice is fixed at
+  compile time, so there is no state to get wrong and no fallback path where a
+  missing self-variant leaks third-person copy onto her own phone.
+* **Her version does not have to carry the partner's furniture.** The consent
+  gate (*This is someone else's health information*, *She knows, and this is
+  fine*) and the partner guide exist because two people are involved. In a
+  separate release those are deleted rather than rewritten - which is most of
+  the 158 strings this document previously counted as translation work.
+* **Releases stop blocking each other.** A wording fix on his side is no longer
+  a build she has to sit through.
+
+What the split does **not** do is share data. There is no sync in this app - the
+only network calls are the update check and the air-quality lookup - so the two
+installs are independent records. That is already true today, and it is the
+honest model here: she keeps her own log, he keeps his, and the existing
+encrypted backup (`backup_service.dart`, passphrase-protected, restores via
+Settings → Restore) is the transfer if someone wants to move a history from one
+to the other. The backup carries cycle start dates and lengths only, not
+symptoms, notes or settings; widening it is a separate, small change.
+
+One trap comes with publishing two artifacts into one release feed, and it is
+now covered by `test/services/update_audience_test.dart`: the in-app update
+check picks an APK by matching a substring of its name. Two applications in the
+same release means a her build would otherwise offer him his own APK, and since
+they are different packages Android installs it *beside* hers instead of
+refusing. Artifacts therefore carry the audience token
+(`elara-herself-v3.5.25-arm64-v8a.apk`), the partner's keep the historical
+name, and `_apkFor` filters on the token before the ABI match.
+
 ## What it costs, measured
 
 Multi-word user-visible string literals in `lib/`: **1,518**.
@@ -91,21 +132,31 @@ it").
 
 ## The mechanism
 
-A single setting, then type-checked voice resolution. No string formatting at
-runtime, no lookup by key name from a map of literals.
+The release, not a setting, selects the voice; type-checked resolution does the
+rest. No string formatting at runtime, no lookup by key name from a map of
+literals.
 
 ```dart
-// settings_keys.dart, same pattern as periodAbsentOn
-static const String reader = 'reader';   // 'partner' (default) | 'self'
+// app_info.dart - mirrors the Gradle flavor, both derived from one CI variable
+static const List<String> audiences = ['partner', 'herself'];
+static const String audience = const String.fromEnvironment(
+  'ELARA_AUDIENCE',
+  defaultValue: 'partner',
+);
+static bool get isHerself => audience == 'herself';
+```
 
-enum Reader {
-  partner(hisVoice: true),
-  self(hisVoice: false);
+```kotlin
+// android/app/build.gradle.kts
+flavorDimensions += "audience"
+productFlavors {
+    create("partner")  { dimension = "audience" }
+    create("herself")  { dimension = "audience"; applicationIdSuffix = ".herself" }
 }
 ```
 
-**Chrome (the ~26 short labels): a `Voice` class, not ternaries.** One
-instance read from `SettingsProvider`, with a named getter per string, so a
+**Chrome (the ~26 short labels): a `Voice` class, not ternaries.** One instance
+per audience, chosen at compile time, with a named getter per string, so a
 missing self-variant is a compile error rather than a silent English sentence
 about a third party on a woman's own phone. Worked pairs:
 
@@ -133,11 +184,12 @@ voices automatically once it loops over the reader.
 
 ## Stages
 
-**Stage 0 - decide the three non-wording rules.** What she-consent says; whether
-the partner can still add notes while the reader is `self`; what the
-`from her / from you` counter becomes. Everything after depends on these.
+**Stage 0 - decide the three non-wording rules.** What the her build's first run
+says instead of the consent gate; whether he can still add notes in his build now
+that she keeps the primary record; what the `from her / from you` counter becomes
+when one of the two people is missing. Everything after depends on these.
 
-**Stage 1 - chrome only, no content written.** `reader` setting, `Voice` class,
+**Stage 1 - chrome only, no content written.** `Voice` class,
 the ~26 labels, the `CareBasis` collapse, onboarding asks once. Today, Calendar,
 Insights, Settings all read correctly to her, with the partner-voiced advice
 rows still underneath. Reversible, small, and the first thing worth seeing.
@@ -145,9 +197,11 @@ rows still underneath. Reversible, small, and the first thing worth seeing.
 **Stage 2 - the Today rows.** Self variants for the nine `waysKeys` sets: the
 four phases, contraception, pregnancy, loss, postpartum, unsure, and `late`.
 About 83 strings, each needing a source that speaks to her. This is where the
-work actually is. Until a set is written, self mode shows the partner set
-rather than an empty heading - the failure mode the `late` rows fix already
-established is a silent empty section.
+work actually is. Under the two-release plan there is no fallback, and there had
+better not be: a herself build that quietly rendered the partner's set would be
+the exact failure this document exists to prevent. A set that is not written yet
+means the herself release is not published yet - the APK stays as evidence in the
+CI run rather than going out.
 
 **Stage 3 - the guide.** `partner_topics.dart` (40) and `partner_phases.dart`
 (31) are the partner's handbook. Either she gets her own handbook (a third
@@ -165,10 +219,12 @@ content or a renamed, rewritten section.
   third person - a regex over the resolved strings. This is the cheap guard that
   keeps stage 2 honest as copy is added, and it is the test that catches a
   partner sentence left behind in her app.
-- The provenance rule: with `reader = self`, a card she logs arrives with
-  `CareBasis.herPreference`, not `yourObservation`.
-- Consent: the self gate must not contain the partner attestation, and the
-  partner gate must not be reachable without it. Both directions.
+- The provenance rule: in the herself build a logged card arrives as
+  `CareBasis.herPreference`, not `yourObservation` - it is her own account, and
+  the rule that ranks a partner's notes below hers has no meaning here.
+- First run: the herself build must not reach the partner attestation, and the
+  partner build must not be usable without it. Both directions, asserted on the
+  compiled flavor rather than on a setting.
 - Existing guarantees that must not move: the anti-nag rules in
   `period_confirm_gate_test.dart`, `answeredOn` expiry tied to the estimate, and
   the derived late bound. None of them read the voice; if any of them start
@@ -177,8 +233,14 @@ content or a renamed, rewritten section.
 ## What is deliberately not proposed
 
 - Neutral copy ("Has a period started?"). That is the outcome of not deciding.
-- A second app, or a second build flavour: same data, same screens, so a couple
-  using both voices on one device is one setting change.
+- A second repository. Every fix would have to be applied twice by hand, and the
+  two trees would drift within a release or two.
+
+*(Reversed since the first draft: a second **release** is now the plan - two APKs
+out of this tree, `partner` and `herself`. What was rejected was a fork; what is
+chosen is a build flag. The argument that carried it is that her app should not
+carry the consent gate or the partner handbook at all, and a build deletes a
+screen more cleanly than a setting can hide one.)*
 - Detecting the reader from the user's name, pronoun answers, or anything else.
   The app already has a mode concept (`CycleMode`) that is explicit and hers to
   set; the reader setting should be the same kind of thing.

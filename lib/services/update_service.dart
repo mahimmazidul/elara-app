@@ -140,10 +140,36 @@ class ReleaseInfo {
       final name = asset.name.toLowerCase();
       if (!asset.isApk) continue;
       if (abi == 'arm' && name.contains('arm64')) continue;
+      // Without this the two releases would trade APKs: same repository, same
+      // release feed, same ABI, and Android would install the other one
+      // alongside rather than over, because it is a different package.
+      if (!apkAssetIsForAudience(name)) continue;
       if (name.contains(abi)) return asset;
     }
     return null;
   }
+}
+
+/// Whether a release artifact belongs to this build, judged from its file name.
+///
+/// Both applications are published from one repository into one release feed,
+/// and their APKs are indistinguishable by size or ABI, so the name is the only
+/// evidence available. `release.yml` writes every artifact as
+/// `elara-<audience>-<version>-<abi>.apk`, except that the partner's keeps the
+/// shape every tag before the split already used
+/// (`elara-v3.5.24-arm64-v8a.apk`) - so old installs and old releases keep
+/// working, and the second dash-field is the audience whenever it is one.
+///
+/// An unrecognized second field means the partner's. That makes a misspelled
+/// audience match nothing rather than match everything, which is the safe
+/// direction: a build that cannot find its own artifact reports "no update"
+/// instead of installing a different application over the top of the user's.
+bool apkAssetIsForAudience(String assetName, {String? audience}) {
+  final parts = assetName.toLowerCase().split('-');
+  final owner = parts.length > 1 && AppInfo.audiences.contains(parts[1])
+      ? parts[1]
+      : 'partner';
+  return owner == (audience ?? AppInfo.audience);
 }
 
 sealed class UpdateResult {

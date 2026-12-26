@@ -199,26 +199,51 @@ jobs:
             || { echo "::error::Release signing config is not referenced by the release build type."; exit 1; }
           echo "Release signing config is wired"
 
-      - name: Build app bundle (release)
-        env:
-          OPENAQ_API_KEY: ${{ secrets.OPENAQ_API_KEY }}
-        run: flutter build appbundle --release --dart-define="OPENAQ_API_KEY=$OPENAQ_API_KEY"
-
-      # One universal APK, which installs on any device, and one APK per CPU
-      # architecture, which is what most people should download: a split build
-      # carries only its own native libraries, so it is a fraction of the size.
-      - name: Build APKs (release)
+      # Two releases from one tree: `partner`, which keeps the application id
+      # and the artifact names every earlier tag used, and `herself`, the same
+      # app addressed to the woman who has the cycle. $audience below is the
+      # single source of truth for the Gradle flavor, the Dart audience and the
+      # artifact prefix, because all three have to agree: an APK whose package
+      # and whose compiled audience disagree is an app offering the wrong words
+      # as its own update.
+      - name: Build both releases
         env:
           OPENAQ_API_KEY: ${{ secrets.OPENAQ_API_KEY }}
         run: |
           set -euo pipefail
-          flutter build apk --release --dart-define="OPENAQ_API_KEY=$OPENAQ_API_KEY"
-          cp build/app/outputs/flutter-apk/app-release.apk build/universal.apk
-          flutter build apk --release --split-per-abi --dart-define="OPENAQ_API_KEY=$OPENAQ_API_KEY"
+          for audience in partner herself; do
+            echo "::group::$audience"
 
-      # Assets are named elara-<version>-<abi>.apk so a download is identifiable
-      # once it is sitting in someone's Downloads folder, rather than arriving as
-      # app-release.apk with no way to tell which build it is.
+            # The bundle: what the Play Store would take, and what split APKs
+            # are derived from. Kept per release even though nothing is shipped
+            # to Play, so an upload later needs no new build path.
+            flutter build appbundle --release --flavor "$audience" \
+              --dart-define="ELARA_AUDIENCE=$audience" \
+              --dart-define="OPENAQ_API_KEY=$OPENAQ_API_KEY"
+
+            # One universal APK, which installs on any device, and one APK per
+            # CPU architecture, which is what most people should download: a
+            # split build carries only its own native libraries, so it is a
+            # fraction of the size.
+            flutter build apk --release --flavor "$audience" \
+              --dart-define="ELARA_AUDIENCE=$audience" \
+              --dart-define="OPENAQ_API_KEY=$OPENAQ_API_KEY"
+            cp "build/app/outputs/flutter-apk/app-${audience}-release.apk" \
+               "build/universal-${audience}.apk"
+            flutter build apk --release --split-per-abi --flavor "$audience" \
+              --dart-define="ELARA_AUDIENCE=$audience" \
+              --dart-define="OPENAQ_API_KEY=$OPENAQ_API_KEY"
+
+            echo "::endgroup::"
+          done
+
+      # Assets are named so a download is identifiable once it is sitting in
+      # someone's Downloads folder, rather than arriving as app-release.apk with
+      # no way to tell which build it is. The partner release keeps the
+      # historical shape (elara-<version>-<abi>.apk) because the landing page,
+      # the README and the updater all resolve those names; the herself release
+      # carries its audience as a token (elara-herself-<version>-<abi>.apk),
+      # which is what update_service.dart filters on.
       - name: Name the artifacts
         env:
           VERSION: ${{ needs.version.outputs.version }}
@@ -227,19 +252,38 @@ jobs:
           mkdir -p dist
           flutter_dir=build/app/outputs/flutter-apk
 
-          cp build/universal.apk "dist/elara-${VERSION}-universal.apk"
-
-          for abi in arm64-v8a armeabi-v7a x86_64; do
-            src="${flutter_dir}/app-${abi}-release.apk"
-            if [ ! -f "$src" ]; then
-              echo "::error::Expected split APK is missing: $src"
-              ls -l "$flutter_dir"
+          # The build output path is derived from the variant name by AGP, and
+          # the exact spelling is a toolchain detail rather than something this
+          # workflow should trust. So glob it, and fail loudly if the match is
+          # not exactly one file - a silently missing split is how an unsigned
+          # or half-published release gets out.
+          pick() {
+            matches=( $1 )
+            if [ "${#matches[@]}" -ne 1 ] || [ ! -s "${matches[0]}" ]; then
+              echo "::error::Expected exactly one file matching: $1 (found ${#matches[@]})"
+              ls -lR build/app/outputs || true
               exit 1
             fi
-            cp "$src" "dist/elara-${VERSION}-${abi}.apk"
-          done
+            printf '%s' "${matches[0]}"
+          }
 
-          cp build/app/outputs/bundle/release/app-release.aab "dist/elara-${VERSION}.aab"
+          for audience in partner herself; do
+            if [ "$audience" = partner ]; then
+              stem="elara-${VERSION}"
+            else
+              stem="elara-${audience}-${VERSION}"
+            fi
+
+            cp "$(pick "build/universal-${audience}.apk")" "dist/${stem}-universal.apk"
+
+            for abi in arm64-v8a armeabi-v7a x86_64; do
+              cp "$(pick "${flutter_dir}/app-${audience}-${abi}-release.apk")" \
+                 "dist/${stem}-${abi}.apk"
+            done
+
+            cp "$(pick "build/app/outputs/bundle/*Release/app-${audience}-release.aab")" \
+               "dist/${stem}.aab"
+          done
 
           ls -lh dist
 
@@ -308,7 +352,13 @@ jobs:
           base="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/download/${VERSION}"
           echo "apk_url=${base}/elara-${VERSION}-arm64-v8a.apk" >> "$GITHUB_OUTPUT"
           echo "universal_url=${base}/elara-${VERSION}-universal.apk" >> "$GITHUB_OUTPUT"
-          echo "Released ${VERSION} with per-CPU APKs and SHA256 checksums"
+          # Handed to the page as soon as it grows a chooser for the two
+          # releases. Not linked yet: the landing page must not advertise a
+          # download "for her" while that build still describes her in the third
+          # person, so the button waits for her copy.
+          echo "her_apk_url=${base}/elara-herself-${VERSION}-arm64-v8a.apk" >> "$GITHUB_OUTPUT"
+          echo "her_universal_url=${base}/elara-herself-${VERSION}-universal.apk" >> "$GITHUB_OUTPUT"
+          echo "Released ${VERSION} in two audiences with per-CPU APKs and SHA256 checksums"
 
   pages:
     name: Deploy the landing page

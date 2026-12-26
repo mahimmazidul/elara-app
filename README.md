@@ -189,7 +189,7 @@ stored history.
 flutter pub get
 flutter test
 flutter analyze
-flutter run
+flutter run --flavor partner
 ```
 
 | Path | Contents |

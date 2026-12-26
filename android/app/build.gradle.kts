@@ -75,6 +75,36 @@ android {
         versionName = flutter.versionName
     }
 
+    // Two releases out of this one tree, for two different readers. The
+    // partner build keeps the original application id, so every install from
+    // v3.5.x onward updates in place and nothing about it has to be migrated;
+    // the herself build is a separate application with its own data directory,
+    // its own notifications and its own reminder schedule. Same code, same
+    // design, same name on the home screen - what differs is the voice the copy
+    // is written in, which is decided at compile time rather than by a setting,
+    // so neither build can ever show the other one's sentences by accident.
+    //
+    // The flavor names are load-bearing in three places, and they have to stay
+    // identical: here, in ELARA_AUDIENCE passed to the Dart layer, and in the
+    // elara-<flavor>-<version>-<abi>.apk artifact names that the in-app
+    // updater filters on (see update_service.dart). release.yml and
+    // android-ci.yml both derive the three from a single variable.
+    flavorDimensions += "audience"
+    productFlavors {
+        create("partner") {
+            dimension = "audience"
+        }
+        create("herself") {
+            dimension = "audience"
+            // Deliberately a suffix: the namespace above stays
+            // com.mahimmazidul.elara, so MainActivity, the R class and every
+            // plugin authority keep resolving exactly as they do today. Only
+            // the installed package - the thing Android isolates data by -
+            // changes.
+            applicationIdSuffix = ".herself"
+        }
+    }
+
     signingConfigs {
         if (hasKeystore) {
             create("release") {

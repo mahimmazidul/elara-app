@@ -32,7 +32,9 @@
 
 set -euo pipefail
 
-PACKAGE="com.mahimmazidul.elara"
+# The two releases are separate packages, so the harness is told which
+# one the job installed instead of assuming the older single id.
+PACKAGE="${ELARA_PACKAGE:-com.mahimmazidul.elara}"
 ICON="ic_stat_elara"
 EVIDENCE="${EVIDENCE_DIR:-evidence}"
 

@@ -36,6 +36,15 @@ on:
       - main
   pull_request:
   workflow_dispatch:
+    inputs:
+      audience:
+        description: 'Which release to drive on the emulator'
+        required: false
+        default: 'partner'
+        type: choice
+        options:
+          - partner
+          - herself
 
 permissions:
   contents: write
@@ -47,6 +56,13 @@ concurrency:
 env:
   FLUTTER_VERSION: 3.47.9
   JAVA_VERSION: '21'
+  # Which of the two releases the device jobs photograph. A push is always the
+  # partner build, because the published gallery documents the app that ships to
+  # everyone. Asking for `herself` by hand is a visual check of the second
+  # release: it builds, installs, boots and draws the same screens, and the
+  # pictures land in the run's evidence artifact instead of the repository -
+  # that job's commit step is gated on this variable.
+  ELARA_AUDIENCE: ${{ github.event_name == 'workflow_dispatch' && inputs.audience || 'partner' }}
 
 jobs:
   # ---------------------------------------------------------------------------
@@ -318,7 +334,8 @@ jobs:
           set -uo pipefail
           for attempt in 1 2 3; do
             echo "::group::assembleDebug attempt ${attempt}"
-            if flutter build apk --debug \
+            if flutter build apk --debug --flavor "$ELARA_AUDIENCE" \
+                --dart-define="ELARA_AUDIENCE=$ELARA_AUDIENCE" \
                 --target-platform android-arm64,android-arm,android-x64; then
               echo "::endgroup::"
               exit 0
@@ -335,7 +352,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: elara-debug-apk
-          path: build/app/outputs/flutter-apk/app-debug.apk
+          path: build/app/outputs/flutter-apk/app-${{ env.ELARA_AUDIENCE }}-debug.apk
           retention-days: 14
           if-no-files-found: error
 
@@ -344,6 +361,12 @@ jobs:
     needs: device-apk
     runs-on: ubuntu-latest
     timeout-minutes: 50
+
+    # The capture harness talks to the installed app by package name, and the
+    # two releases are separate packages that can sit on one phone at once.
+    env:
+      ELARA_PACKAGE: >-
+        ${{ inputs.audience == 'herself' && 'com.mahimmazidul.elara.herself' || 'com.mahimmazidul.elara' }}
 
     steps:
       - name: Check out
@@ -451,6 +474,10 @@ jobs:
           ls -la docs/device-screenshots
 
       - name: Commit anything that changed
+        # Never commit a run of the other release over the published gallery:
+        # until her copy differs the pictures are identical, and after it does
+        # they belong to a different product. Evidence artifact only.
+        if: env.ELARA_AUDIENCE == 'partner'
         run: |
           set -euo pipefail
           if [ -z "$(git status --porcelain docs/device-screenshots)" ]; then

@@ -25,6 +25,15 @@ import 'widgets/calendar_day_ticker.dart';
 import 'widgets/shell_observer.dart';
 
 void main() {
+  // A release assembled with a misspelled ELARA_AUDIENCE is a third application
+  // that no release feed has artifacts for, so it could never update itself.
+  // Saying so at startup beats discovering it in the field; the updater already
+  // fails closed by offering nothing.
+  assert(
+    AppInfo.audiences.contains(AppInfo.audience),
+    'ELARA_AUDIENCE must be one of ${AppInfo.audiences}, got '
+    '"${AppInfo.audience}".',
+  );
   WidgetsFlutterBinding.ensureInitialized();
   _registerVerificationChannel();
   runApp(const ElaraApp());

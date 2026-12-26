@@ -49,6 +49,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
 
+    # ------------------------------------------------------------------
+    # The second release is proved here rather than at release time, because
+    # the only thing that separates the two applications is a Gradle suffix:
+    # an applicationIdSuffix that silently failed to apply would put two
+    # identical packages on one phone, and the second install would replace
+    # the first along with its data. Compile it, and read the package out of
+    # the finished APK.
+    # ------------------------------------------------------------------
+
     outputs:
       version_name: ${{ steps.inspect.outputs.version_name }}
       version_code: ${{ steps.inspect.outputs.version_code }}
@@ -134,12 +143,16 @@ jobs:
       - name: Check the manifest and the privacy controls
         run: python3 tool/check_manifest.py
 
+      # The partner flavor is the published application, and the one every
+      # downstream job in this workflow installs, photographs and asserts
+      # against. The second release is built by herself-apk below.
       - name: Build the debug APK
         run: |
           set -uo pipefail
           for attempt in 1 2 3; do
             echo "::group::assembleDebug attempt ${attempt}"
-            if flutter build apk --debug \
+            if flutter build apk --debug --flavor partner \
+                --dart-define="ELARA_AUDIENCE=partner" \
                 --target-platform android-arm64,android-arm,android-x64; then
               echo "::endgroup::"
               exit 0
@@ -160,7 +173,7 @@ jobs:
         id: inspect
         run: |
           set -euo pipefail
-          apk=build/app/outputs/flutter-apk/app-debug.apk
+          apk=build/app/outputs/flutter-apk/app-partner-debug.apk
           test -s "$apk" || { echo "::error::APK missing at $apk"; exit 1; }
           echo "APK present: $(wc -c < "$apk") bytes"
 
@@ -213,8 +226,100 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: elara-debug-apk
-          path: build/app/outputs/flutter-apk/app-debug.apk
+          path: build/app/outputs/flutter-apk/app-partner-debug.apk
           # Short retention: this is a test artifact, not a distributable build.
+          retention-days: 14
+          if-no-files-found: error
+
+  # ---------------------------------------------------------------------------
+  # The second release, compiled and read back.
+  #
+  # Only a Gradle suffix separates the two applications, and a suffix that
+  # quietly failed to apply would put two identical packages on one phone: the
+  # second install would replace the first and take its database with it. That
+  # is not visible anywhere in the Dart tree, so it is checked on every push
+  # rather than at release time - the flavored APK has to exist, and aapt has to
+  # read the suffixed package out of it.
+  #
+  # Nothing here installs or photographs the herself build. Until its copy
+  # actually differs, screenshots of it would be a second copy of the same
+  # pictures; screenshots.yml can dispatch it by hand when there is something to
+  # see.
+  # ---------------------------------------------------------------------------
+  herself-apk:
+    name: Build the herself release
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Cache the Gradle dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('android/**/*.gradle*', 'android/gradle/wrapper/**', 'android/app/build.gradle.kts') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Build it and read the package back out
+        run: |
+          set -euo pipefail
+          # One ABI is enough here: this job asks whether the variant exists and
+          # what package it carries, not how small the download is.
+          flutter build apk --debug --flavor herself \
+            --dart-define="ELARA_AUDIENCE=herself" \
+            --target-platform android-arm64
+
+          apk=build/app/outputs/flutter-apk/app-herself-debug.apk
+          test -s "$apk" || {
+            echo "::error::The herself build produced no APK at $apk"
+            ls -l build/app/outputs/flutter-apk || true
+            exit 1
+          }
+
+          aapt="$(ls "${ANDROID_HOME}"/build-tools/*/aapt2 2>/dev/null | sort -V | tail -1)"
+          if [ -z "$aapt" ]; then
+            aapt="$(find "${ANDROID_HOME}" -name aapt2 -type f | sort -V | tail -1)"
+          fi
+          test -n "$aapt" || { echo "::error::aapt2 not found"; exit 1; }
+
+          package="$(printf '%s\n' "$("$aapt" dump badging "$apk")" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")"
+          echo "herself package=$package"
+          test "$package" = "com.mahimmazidul.elara.herself" || {
+            echo "::error::The herself flavor reports package '$package'. The"
+            echo "::error::applicationIdSuffix is not being applied, and the two"
+            echo "::error::releases would install over each other."
+            exit 1
+          }
+
+          # The partner id must still be intact in the same run, or a "fix" that
+          # moves the published application would pass this job unnoticed.
+          echo "OK: com.mahimmazidul.elara.herself is a separate package"
+
+      - name: Upload the APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: elara-herself-debug-apk
+          path: build/app/outputs/flutter-apk/app-herself-debug.apk
           retention-days: 14
           if-no-files-found: error
 
