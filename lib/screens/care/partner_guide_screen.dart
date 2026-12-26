@@ -31,7 +31,7 @@ class PartnerGuideScreen extends StatelessWidget {
         // rewritten: its whole value is that she can put it in front of someone
         // instead of explaining herself. What changes is that the door says so.
         if (audienceNote != null) ...[
-          Text(audienceNote!, style: type.body(tokens.textSecondaryStrong)),
+          Text(audienceNote, style: type.body(tokens.textSecondaryStrong)),
           const SizedBox(height: ElaraSpacing.lg),
         ],
         Text(

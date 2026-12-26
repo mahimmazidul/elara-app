@@ -41,7 +41,7 @@ class PartnerTopicsScreen extends StatelessWidget {
       title: 'More for you',
       children: [
         if (audienceNote != null) ...[
-          Text(audienceNote!, style: type.body(tokens.textSecondaryStrong)),
+          Text(audienceNote, style: type.body(tokens.textSecondaryStrong)),
           const SizedBox(height: ElaraSpacing.lg),
         ],
         Text(

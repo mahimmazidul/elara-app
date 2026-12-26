@@ -264,12 +264,12 @@ class Voice {
     confirmedBadge,
     confirmedToggleLabel,
     suggestionNotForecastShort,
-    mentionedPrefix + 'cramps',
+    '${mentionedPrefix}cramps',
     pregnancyHistoryKept,
     postpartumHistoryKept,
     pausedHistoryKept,
     offlineWorksNote,
-    if (guideAudienceNote != null) guideAudienceNote!,
+    ?guideAudienceNote,
   ];
 
   /// The release that ships today: a record kept by someone who cares about her.
