@@ -259,6 +259,18 @@ reads *"Mid-cycle days estimated from her recorded history"* on one and
 line reads *"so let her set the rhythm"* against *"so you set the rhythm"*, with
 `package="com.mahimmazidul.elara.herself"` in the same dump.
 
+**Typography is part of the copy.** Twelve of the 154 lines arrived from drafting with
+a hyphen where the published line has an em dash, or a straight apostrophe where it has
+a curly one - invisible to every check until the two builds are put side by side, where
+they read as two different firms having set the two apps. The rule the guard enforces is
+per line rather than global, because the app's own copy is not uniform: the topic
+headings carry `Don't explain her body to her` with a straight quote while other lines
+carry `She’s` with a curly one, and a rewrite may also drop the mark entirely
+(“She’s asked to leave this alone” becomes “You asked to leave this alone”). So mixing a
+line's own marks is what fails, not absence - and since neither build can be tested for
+this by looking at one of them alone, `scratch/make_pairs.py` diffs the two CI renders
+row by row and crops the rows that differ into `scratch/compare/`.
+
 One caution when reading those pictures against each other: the hero's brown is not
 a per-release setting. `HeroBackground` seeds its grain with a fixed constant, but the
 dial is mid-animation whenever `pumpAndSettle` lets go, so two renders of the *same*
