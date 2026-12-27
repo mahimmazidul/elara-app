@@ -381,6 +381,35 @@ void main() {
     }
   });
 
+  test('the rewritten lines are typeset like the originals', () {
+    // Twelve lines drifted this way while they were being written: an em dash
+    // left as a hyphen, a curly apostrophe left as a straight one. Nothing breaks
+    // when that happens, which is the problem - the two builds simply look like
+    // they were set by different people.
+    //
+    // The rule is per line, not global, and it is only about *mixing*. The app's
+    // own copy is not uniform: the topic headings read "Don't explain her body to
+    // her" with a straight quote while other lines use "She’s" with a curly one,
+    // and that is the published typography this build has to match. A rewrite is
+    // also free to lose the mark entirely - "She’s asked to leave this alone"
+    // becomes "You asked to leave this alone" and needs no apostrophe at all.
+    bool dashes(String s) => s.contains('—');
+    bool hyphen(String s) => s.contains(' - ');
+    bool curly(String s) => s.contains('’');
+    bool straight(String s) => s.contains("'");
+    final mixed = <String>[];
+    for (final entry in herselfLines.entries) {
+      final k = entry.key, v = entry.value;
+      if ((dashes(k) && hyphen(v)) || (hyphen(k) && dashes(v))) {
+        mixed.add('dash: $v');
+      }
+      if ((curly(k) && straight(v) && !curly(v)) || (straight(k) && curly(v))) {
+        mixed.add('apostrophe: $v');
+      }
+    }
+    expect(mixed, isEmpty, reason: mixed.take(4).join('\n'));
+  });
+
   test('what the app renders is addressed to the reader it has', () {
     // A preference she stated and a day with nothing logged: the pair that makes
     // the recommender produce every kind of card it can from published content.
