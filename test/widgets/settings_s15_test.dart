@@ -1,3 +1,4 @@
+import 'package:elara_app/utils/voice.dart';
 import 'package:elara_app/data/database_helper.dart';
 import 'package:elara_app/data/models/cycle_mode.dart';
 import 'package:elara_app/providers/cycle_provider.dart';
@@ -92,7 +93,9 @@ void main() {
     // group label above them.
     expect(find.text('Estimate from recorded history'), findsOneWidget);
     expect(
-      find.text('She uses hormonal contraception'),
+      // The card names the mode as this release states it: her build is on it,
+      // the partner build's partner is.
+      find.text(Voice.current.contraceptionModeTitle),
       findsOneWidget,
     );
     expect(find.text('Pause the forecast'), findsOneWidget);

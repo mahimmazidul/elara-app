@@ -48,6 +48,17 @@ void main() {
   /// phone has a connection, the service on the other end does not work.
   http.Client serverError() => MockClient((_) async => http.Response('', 503));
 
+  const String downloadBase =
+      'https://github.com/mahimmazidul/elara-app/releases/download/v/';
+
+  /// `elara-herself-<abi>.apk` in a build made for her, and the plain
+  /// `elara-<abi>.apk` shape the partner build has always used: both applications
+  /// publish into one release feed, and the audience token in the name is what
+  /// tells their updates apart.
+  final String audienceApk = AppInfo.herself
+      ? 'elara-herself-arm64-v8a.apk'
+      : 'elara-arm64-v8a.apk';
+
   http.Client release(String tag) => MockClient(
     (_) async => http.Response(
       jsonEncode({
@@ -58,12 +69,11 @@ void main() {
         'prerelease': false,
         'published_at': '2026-11-01T00:00:00Z',
         'assets': [
-          {
-            'name': 'elara-arm64-v8a.apk',
-            'browser_download_url':
-                'https://github.com/mahimmazidul/elara-app/releases/download/v/elara-arm64-v8a.apk',
-            'size': 22000000,
-          },
+          // The artifact this build accepts. Both applications publish into one
+          // release feed and are told apart by the audience token in the file
+          // name, so a fake release has to carry this flavor's name - otherwise
+          // the updater is right to ignore it, and the sheet has no file to show.
+          {'name': audienceApk, 'browser_download_url': '$downloadBase$audienceApk', 'size': 22000000},
         ],
       }),
       200,
@@ -216,7 +226,7 @@ void main() {
 
     expect(find.text('Version 9.9.9 is available'), findsOneWidget);
     expect(find.text('Fixes for irregular cycles.'), findsOneWidget);
-    expect(find.textContaining('elara-arm64-v8a.apk'), findsOneWidget);
+    expect(find.textContaining(audienceApk), findsOneWidget);
     expect(find.textContaining('21.0 MB'), findsOneWidget);
     // It offers a link and says it will not install anything itself.
     expect(

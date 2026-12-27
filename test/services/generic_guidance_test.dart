@@ -1,3 +1,4 @@
+import 'package:elara_app/utils/voice.dart';
 import 'package:elara_app/data/generic_guidance.dart';
 import 'package:elara_app/services/care_recommender.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -47,8 +48,19 @@ void main() {
 
     test('the phase items come before the ones that hold in any phase', () {
       final luteal = GenericGuidanceTable.forPhase('luteal');
-      expect(luteal.first, GenericGuidanceTable.byPhase['luteal']!.first);
-      expect(luteal.last, GenericGuidanceTable.anyPhase.last);
+      // Compared by sentence rather than by object identity: in a build made for
+      // her, `forPhase` hands back the same guidance re-addressed, so the cards
+      // are equal in content and different instances.
+      expect(
+        luteal.map((g) => g.title).toList(),
+        [
+          for (final g in GenericGuidanceTable.byPhase['luteal']!)
+            Voice.say(g.title),
+          for (final g in GenericGuidanceTable.anyPhase) Voice.say(g.title),
+        ],
+      );
+      expect(luteal.first.title, Voice.say(GenericGuidanceTable.byPhase['luteal']!.first.title));
+      expect(luteal.last.body, Voice.say(GenericGuidanceTable.anyPhase.last.body));
     });
   });
 

@@ -1,3 +1,4 @@
+import 'package:elara_app/data/partner_phases.dart';
 import 'package:elara_app/screens/care/partner_guide_screen.dart';
 import 'package:elara_app/theme/elara_theme.dart';
 import 'package:elara_app/widgets/icons.dart';
@@ -33,8 +34,12 @@ void main() {
     await tester.pumpAndSettle();
 
     final marker = find.byIcon(ElaraIcons.confirmed).first;
+    // Measured against the first list item whatever the build calls it: her
+    // release renders the same advice addressed to her, and this test is about
+    // where the marker sits relative to the text beside it.
+    final first = partnerPhaseFor('menstrual')!.doThis.first;
     final item = find.textContaining(
-      'Take dinner, dishes, or the shopping off her list',
+      first.length > 40 ? first.substring(0, 40) : first,
     );
     final markerRect = tester.getRect(marker);
     final itemRect = tester.getRect(item);
