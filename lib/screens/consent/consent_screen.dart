@@ -6,6 +6,7 @@ import '../../data/models/consent_record.dart';
 import '../../providers/consent_provider.dart';
 import '../../services/notification_service.dart';
 import '../../theme/elara_theme.dart';
+import '../../utils/voice.dart';
 import '../../widgets/icons.dart';
 import '../../widgets/moon_glyph.dart';
 import '../../theme/elara_motion.dart';
@@ -149,8 +150,18 @@ class _ConsentScreenState extends State<ConsentScreen> {
                         ),
                         const SizedBox(height: ElaraSpacing.sm),
                         _Point(
-                          icon: ElaraIcons.shared,
-                          text: _isUpgrade
+                          icon: Voice.current.isHerself
+              ? ElaraIcons.hide
+              : ElaraIcons.shared,
+                          // Her own record: the bullet that would say someone
+                          // else agreed instead says what leaves the phone.
+                          text: Voice.current.isHerself
+                              ? 'This record is yours to decide about alone. '
+                                    'It lives in this app\u2019s own storage on '
+                                    'this phone, and the one thing that leaves '
+                                    'the phone is a district name, to look up '
+                                    'the weather.'
+                              : _isUpgrade
                               ? 'Someone else entered these dates, so Elara '
                                     'won\u2019t assume they were agreed to.'
                               : 'This is a shared decision. Elara works best '
@@ -225,18 +236,36 @@ class _ConsentScreenState extends State<ConsentScreen> {
     // sentence for this state, and the headline would say it twice. The
     // decision itself is the headline.
     if (_isRevoked) return 'Nothing is recorded until you decide again.';
+    if (Voice.current.isHerself) return 'This is your health information.';
     return 'This is someone else\u2019s health information.';
   }
 
   String get _intro {
+    // Hoisted above the voice split, because this sentence is true of the
+    // reader's own decision in either release and names nobody else.
+    if (_isRevoked) {
+      return 'Consent was withdrawn and the stored data was deleted. Elara '
+          'won\u2019t record anything until you decide again.';
+    }
+    if (Voice.current.isHerself) {
+      // The upgrade state survives into her build: dates already on the phone
+      // with no consent record behind them. It asks her to confirm the record is
+      // hers, which is a different claim from "she agreed". The revoked line is
+      // shared, because "consent was withdrawn" is true of her own decision and
+      // names nobody else.
+      if (_isUpgrade) {
+        return 'Elara now asks whose record this is. Period dates are already '
+            'on this phone, and they\u2019ve been kept. Nothing was assumed '
+            'from them.';
+      }
+      return 'Elara keeps a menstrual cycle record for the person who has the '
+          'cycle. That is your own health information, so it says what happens '
+          'to it before it starts.';
+    }
     if (_isUpgrade) {
       return 'Elara now asks who this data is about. Period dates are already '
           'recorded on this phone, and they\u2019ve been kept. Nothing was '
           'assumed from them.';
-    }
-    if (_isRevoked) {
-      return 'Consent was withdrawn and the stored data was deleted. Elara '
-          'won\u2019t record anything until you decide again.';
     }
     return 'Elara keeps a menstrual cycle record so a partner can care for '
         'her better. That\u2019s someone else\u2019s health information, so it '
@@ -244,12 +273,27 @@ class _ConsentScreenState extends State<ConsentScreen> {
   }
 
   String get _primaryLabel {
+    if (Voice.current.isHerself) {
+      // Never "I agree" - nothing is being agreed to on anyone's behalf - and
+      // never "She knows", because there is no her being spoken about.
+      return _isUpgrade ? 'Yes, this is my record' : 'Start my record';
+    }
     if (_isUpgrade) return 'We have talked about it';
     if (_isRevoked) return 'Start again';
     return 'She knows, and this is fine';
   }
 
   String get _footnote {
+    if (Voice.current.isHerself) {
+      // The partner build's footnote explains that her agreement cannot be
+      // verified. Here there is nothing to verify: this says what is stored.
+      return _isUpgrade
+          ? 'This stores that the record is yours, and the date you said so, '
+                'so the question is not asked again by accident.'
+          : 'Elara stores your answer and the date it was given. Nothing is '
+                'recorded before you choose, and nothing is sent if you '
+                'change your mind.';
+    }
     if (_isUpgrade) {
       return 'This records that you said you\u2019ve talked with her. Elara '
           'can\u2019t verify that, and doesn\u2019t treat it as her consent.';

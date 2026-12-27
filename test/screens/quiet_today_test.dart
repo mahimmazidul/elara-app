@@ -1,3 +1,4 @@
+import 'package:elara_app/utils/voice.dart';
 import 'package:elara_app/data/database_helper.dart';
 import 'package:elara_app/data/models/cycle_mode.dart';
 import 'package:elara_app/providers/climate_provider.dart';
@@ -109,9 +110,9 @@ void main() {
     await pumpQuiet(tester);
 
     expect(
-      find.text(
-        'The forecast is paused while she is on hormonal contraception',
-      ),
+      // The sentence is one of Voice's own: her build says the same thing about
+      // her contraception, addressed to her.
+      find.text(Voice.current.contraceptionPausedTitle),
       findsOneWidget,
     );
     // No cycle claim of any kind survives on the screen.

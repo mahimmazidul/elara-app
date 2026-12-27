@@ -17,6 +17,7 @@ import 'package:elara_app/screens/root_scaffold.dart';
 import 'package:elara_app/screens/settings/settings_screen.dart';
 import 'package:elara_app/widgets/primitives.dart';
 import 'package:elara_app/services/backup_service.dart';
+import 'package:elara_app/app_info.dart';
 import 'package:elara_app/services/climate_service.dart';
 import 'package:elara_app/services/notification_router.dart';
 import 'package:elara_app/services/notification_service.dart';
@@ -30,6 +31,19 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+
+/// The gate's own button, in the voice of the release under test: a build made
+/// for her is never asked to attest that somebody else knows about the record.
+final String consentButton = AppInfo.herself
+    ? 'Start my record'
+    : 'She knows, and this is fine';
+
+/// The same for the upgrade gate, which in her build confirms the record is hers
+/// rather than attesting that a conversation happened.
+final String upgradeButton = AppInfo.herself
+    ? 'Yes, this is my record'
+    : 'We have talked about it';
 
 /// Drives the consent gate as a user would, against the real database.
 void main() {
@@ -167,7 +181,7 @@ void main() {
       NotificationRouter.reset();
       addTearDown(NotificationRouter.reset);
       await pumpGate(tester);
-      await tester.tap(find.text('She knows, and this is fine'));
+      await tester.tap(find.text(consentButton));
       await pumpUntil(
         tester,
         () => find.byType(RootScaffold).evaluate().isNotEmpty,
@@ -197,14 +211,14 @@ void main() {
       expect(find.text('Before you start'), findsOneWidget);
       expect(find.byType(RootScaffold), findsNothing);
       expect(
-        find.text('She knows, and this is fine'),
+        find.text(consentButton),
         findsOneWidget,
       );
     });
 
     testWidgets('agreeing opens the app', (tester) async {
       await pumpGate(tester);
-      await tester.tap(find.text('She knows, and this is fine'));
+      await tester.tap(find.text(consentButton));
       await pumpUntil(tester, () => find.byType(RootScaffold).evaluate().isNotEmpty,
           reason: 'the app to open');
 
@@ -241,7 +255,7 @@ void main() {
     testWidgets('acknowledging keeps the history and opens the app',
         (tester) async {
       await pumpGate(tester);
-      await tester.tap(find.text('We have talked about it'));
+      await tester.tap(find.text(upgradeButton));
       await pumpUntil(tester, () => find.byType(RootScaffold).evaluate().isNotEmpty,
           reason: 'the app to open');
 

@@ -14,7 +14,9 @@
 ///    than clinical guidance, it says so and is not dressed up as medicine.
 library;
 
+import '../app_info.dart';
 import '../utils/phase_timeline.dart';
+import '../utils/voice.dart';
 import 'partner_phases.dart';
 
 class PartnerPoint {
@@ -62,7 +64,7 @@ const String partnerModesSource =
     'Not clinical guidance — one person\u2019s reading of what those women said.';
 
 /// The two rules that apply whatever kind of day it is.
-const List<PartnerPoint> partnerGroundRules = [
+const List<PartnerPoint> _partnerGroundRules = [
   PartnerPoint(
     'Never say "drink water"',
     'It came up more than any other answer in the survey: being told to drink '
@@ -79,7 +81,7 @@ const List<PartnerPoint> partnerGroundRules = [
 
 /// The four modes, in the order the survey describes reaching them: put the kit
 /// down, then watch which one she is.
-const List<PartnerPoint> partnerModes = [
+const List<PartnerPoint> _partnerModes = [
   PartnerPoint(
     'If she starts talking: hear me',
     'Listen. Do not ask many questions, and do not answer with logic. She is '
@@ -113,7 +115,7 @@ const List<PartnerPoint> partnerModes = [
   ),
 ];
 
-final List<PartnerTopic> partnerTopics = [
+final List<PartnerTopic> _partnerTopics = [
   PartnerTopic(
     key: 'contraception',
     tag: 'Contraception',
@@ -541,12 +543,13 @@ PartnerTopicSelection selectPartnerTopics({
     // reason the contraception card leads a late cycle is not the reason it leads
     // a luteal one.
     preferred = partnerLateTopicOrder;
-    reason = partnerLateTopicReason;
+    reason = Voice.say(partnerLateTopicReason);
   } else if (partnerPhaseTopicOrder.containsKey(phaseKey)) {
     preferred = partnerPhaseTopicOrder[phaseKey]!;
     // Only a phase-driven order earns a reason line. A card that moved because
     // there is a newborn does not need the cycle explained at it.
-    reason = partnerPhaseTopicReason[phaseKey];
+    final phaseReason = partnerPhaseTopicReason[phaseKey];
+    reason = phaseReason == null ? null : Voice.say(phaseReason);
   } else {
     preferred = const ['bath'];
   }
@@ -574,3 +577,41 @@ PartnerTopicSelection selectPartnerTopics({
     ],
   );
 }
+
+/// The published advice is written to a partner, because that is who the sources
+/// were gathered for and who the pages were commissioned for. In a build made
+/// with `ELARA_AUDIENCE=herself` the same cards are read out to the person the
+/// cycle belongs to: same claims, same citations, same number of lines, second
+/// person. Nothing is dropped on the way - a card that exists in one build exists
+/// in the other.
+///
+/// The rewrite happens at the read boundary rather than in the widgets so a
+/// screen cannot forget it, and the result is cached because the audience is
+/// settled when the APK is compiled, so one pass per set is all it ever needs.
+PartnerPoint _voicedPoint(PartnerPoint point) => PartnerPoint(
+  Voice.say(point.title),
+  Voice.say(point.body),
+);
+
+PartnerTopic _voicedTopic(PartnerTopic topic) => PartnerTopic(
+  key: topic.key,
+  tag: Voice.say(topic.tag),
+  title: Voice.say(topic.title),
+  summary: Voice.say(topic.summary),
+  doThis: [for (final point in topic.doThis) _voicedPoint(point)],
+  avoid: [for (final point in topic.avoid) _voicedPoint(point)],
+  source: Voice.say(topic.source),
+);
+
+/// The four kinds of day, and the two rules, in the voice of the build.
+final List<PartnerPoint> partnerGroundRules = AppInfo.herself
+    ? [for (final point in _partnerGroundRules) _voicedPoint(point)]
+    : _partnerGroundRules;
+
+final List<PartnerPoint> partnerModes = AppInfo.herself
+    ? [for (final point in _partnerModes) _voicedPoint(point)]
+    : _partnerModes;
+
+final List<PartnerTopic> partnerTopics = AppInfo.herself
+    ? [for (final topic in _partnerTopics) _voicedTopic(topic)]
+    : _partnerTopics;

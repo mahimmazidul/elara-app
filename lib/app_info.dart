@@ -38,4 +38,9 @@ class AppInfo {
   /// True in the build addressed to the person who has the cycle. The copy
   /// tables read this to choose their voice.
   static bool get isHerself => audience == 'herself';
+
+  /// The same fact as a constant, for where a function call cannot go: a const
+  /// string in an enum. Choosing there also keeps the other release's wording out
+  /// of this APK, which a lookup with a fallback cannot promise.
+  static const bool herself = audience == 'herself';
 }

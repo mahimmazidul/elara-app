@@ -1,3 +1,5 @@
+import '../../app_info.dart';
+
 enum PreferenceCategory {
   food('Food and drink'),
 
@@ -25,7 +27,10 @@ enum PreferenceCategory {
 enum PreferenceSource {
   partnerObservation('You noticed this'),
 
-  herAnswer('She told you');
+  // Compile time, like the other chips: in her build this column is her own
+  // answer and the other one is what she noticed, so the sentence about a third
+  // person is not a string her app carries.
+  herAnswer(AppInfo.herself ? 'You stated this' : 'She told you');
 
   const PreferenceSource(this.label);
   final String label;

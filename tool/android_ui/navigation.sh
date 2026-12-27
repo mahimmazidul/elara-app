@@ -125,7 +125,11 @@ sleep 8
 
 echo "== Consent gate =="
 dump_ui || echo "  could not dump the UI tree"
-if tap_label "She knows, and this is fine" 4; then
+# Both labels are written out so check_scripts.py can still prove each one is a
+# string the app renders. Only one of them exists in a given release: a build
+# made for her never shows an attestation, and a build made for a partner never
+# shows "Start my record", so trying both is the only order-proof tap.
+if tap_label "She knows, and this is fine" 4 || tap_label "Start my record" 4; then
   shoot "10-after-consent"
 else
   echo "  the consent button was not found"

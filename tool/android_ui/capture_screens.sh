@@ -628,7 +628,11 @@ echo "::group::Consent gate"
 # for text that is not there. Scroll down once to bring it into view.
 scroll_down
 dump_ui || true
-if tap_label "She knows, and this is fine" 4; then
+# Both labels are written out so check_scripts.py can still prove each one is a
+# string the app renders. Only one of them exists in a given release: a build
+# made for her never shows an attestation, and a build made for a partner never
+# shows "Start my record", so trying both is the only order-proof tap.
+if tap_label "She knows, and this is fine" 4 || tap_label "Start my record" 4; then
   echo "  the consent was granted"
 else
   echo "  the consent button was not found"

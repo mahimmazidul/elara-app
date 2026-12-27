@@ -1,4 +1,6 @@
+import '../app_info.dart';
 import '../services/care_recommender.dart';
+import '../utils/voice.dart';
 import '../data/partner_phases.dart';
 import 'models/cycle_mode.dart';
 
@@ -769,9 +771,46 @@ const Map<String, WaysCopy> _sets = {
 /// to the generic set.
 String _canonicalWaysKey(String key) => key == 'ovulation' ? 'ovulatory' : key;
 
+
+/// The published advice is written to a partner, because that is who the sources
+/// were gathered for and who the pages were commissioned for. In a build made
+/// with `ELARA_AUDIENCE=herself` the same cards are read out to the person the
+/// cycle belongs to: same claims, same citations, same number of lines, second
+/// person. Nothing is dropped on the way - a card that exists in one build exists
+/// in the other.
+///
+/// The rewrite happens at the read boundary rather than in the widgets so a
+/// screen cannot forget it, and the result is cached because the audience is
+/// settled when the APK is compiled, so one pass per set is all it ever needs.
+final Map<WaysCopy, WaysCopy> _voicedSets = {};
+
+WaysCopy _voiced(WaysCopy copy) {
+  if (!AppInfo.herself) return copy;
+  return _voicedSets.putIfAbsent(
+    copy,
+    () => WaysCopy(
+      help: [for (final item in copy.help) _voicedItem(item)],
+      avoid: [for (final item in copy.avoid) _voicedItem(item)],
+      source: Voice.say(copy.source),
+      aka: copy.aka == null ? null : Voice.say(copy.aka!),
+      foods: [
+        for (final food in copy.foods)
+          PartnerFood(Voice.say(food.name), Voice.say(food.why)),
+      ],
+    ),
+  );
+}
+
+WaysItem _voicedItem(WaysItem item) => WaysItem(
+  title: Voice.say(item.title),
+  body: Voice.say(item.body),
+  note: item.note == null ? null : Voice.say(item.note!),
+);
+
 /// Look up the set for a key, defaulting to "rather not say" - the honest
 /// answer when the app does not know her state.
-WaysCopy waysCopyFor(String key) => _sets[_canonicalWaysKey(key)] ?? _unsure;
+WaysCopy waysCopyFor(String key) =>
+    _voiced(_sets[_canonicalWaysKey(key)] ?? _unsure);
 
 /// The "Ways to help" cards as the row's own type, so the widget that renders
 /// them does not need to know whether the copy came from a phase or a mode.
@@ -820,7 +859,7 @@ bool _isPhaseKey(String key) => _phaseKeys.contains(_canonicalWaysKey(key));
 /// set, and inventing a hero line for a state nobody wrote copy for is worse than
 /// printing none.
 String? waysAkaFor(String key) => switch (_canonicalWaysKey(key)) {
-  'late' => _sets['late']!.aka,
+  'late' => waysCopyFor('late').aka,
   _ => null,
 };
 

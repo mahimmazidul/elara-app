@@ -164,6 +164,17 @@ jobs:
           except Exception:
               assets = {}
 
+          # The second release, built from the same tree for the person whose
+          # cycle it is. Same four ABIs, with the audience as a file-name token
+          # (elara-herself-v3.5.25-arm64-v8a.apk). Older releases never published
+          # these assets, so the list is dropped rather than shown with blanks.
+          her_wanted = [
+              ("arm64", "64-bit ARM", f"elara-herself-v{ver}-arm64-v8a.apk", "Almost every phone made since 2015"),
+              ("armv7", "32-bit ARM", f"elara-herself-v{ver}-armeabi-v7a.apk", "Older, 32-bit phones"),
+              ("x86", "x86_64", f"elara-herself-v{ver}-x86_64.apk", "Emulators on a PC"),
+              ("universal", "Universal", f"elara-herself-v{ver}-universal.apk", "Fits everything, and is the biggest"),
+          ]
+
           builds = []
           for id, label, file, note in wanted:
               size = assets.get(file)
@@ -179,11 +190,26 @@ jobs:
                   "note": note,
               })
 
+          her_builds = []
+          for id, label, file, note in her_wanted:
+              size = assets.get(file)
+              if size is None:
+                  continue
+              her_builds.append({
+                  "id": id,
+                  "label": label,
+                  "file": file,
+                  "size": f"{size / 1048576:.1f} MB",
+                  "note": note,
+              })
+
           config = {
               "version": ver,
               "minAndroid": "7.0",
               "builds": builds,
           }
+          if her_builds:
+              config["herselfBuilds"] = her_builds
 
           with open("web/src/data/release.json", "w") as f:
               json.dump(config, f, indent=2)

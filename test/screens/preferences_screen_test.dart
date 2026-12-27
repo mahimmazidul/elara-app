@@ -1,3 +1,4 @@
+import 'package:elara_app/utils/voice.dart';
 import 'package:elara_app/data/database_helper.dart';
 import 'package:elara_app/data/models/preference.dart';
 import 'package:elara_app/providers/preferences_provider.dart';
@@ -51,7 +52,7 @@ void main() {
     await pump(tester);
 
     expect(tester.takeException(), isNull);
-    expect(find.text('What she has said'), findsOneWidget);
+    expect(find.text(Voice.current.herListHeadline), findsOneWidget);
     expect(find.text('What you have noticed'), findsOneWidget);
     // The honest statement about same-device storage: the holder can read it.
     expect(
@@ -103,13 +104,12 @@ void main() {
     await pump(tester);
 
     expect(find.textContaining('Unconfirmed'), findsOneWidget);
-    expect(find.textContaining('they rank below anything she has said'),
-        findsOneWidget);
+    expect(find.text(Voice.current.observationsBody), findsOneWidget);
 
     // Confirming is a separate, explicit act.
     await tester.runAsync(() => prefs.confirm(prefs.observations.single));
     await tester.pump();
-    expect(find.textContaining('She confirmed'), findsWidgets);
+    expect(find.textContaining(Voice.current.confirmedBadge), findsWidgets);
   });
 
   testWidgets('editing changes the value and persists it', (tester) async {

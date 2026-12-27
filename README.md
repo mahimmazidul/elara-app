@@ -139,11 +139,22 @@ Android 7.0 or newer. Download the APK from
 [releases](https://github.com/mahimmazidul/elara-app/releases/latest) and open it.
 Android may ask you to confirm installation from outside the Play Store.
 
+### Two releases from one source
+
+The tree builds twice. `partner` is the record one person keeps about someone
+they care for, and the advice is addressed to that person. `herself` is a woman's
+own record, where the same pages and the same sources speak to her instead of
+about her. Neither is a stripped-down version of the other: the screens, the
+physiology and the citations are shared, and both install under the name Elara
+with separate databases, separate reminders, and no path between them.
+
 | File | Use |
 | --- | --- |
-| `elara-<version>-universal.apk` | The choice when you want one package for the device |
 | `elara-<version>-arm64-v8a.apk` | 64-bit phones, including most current devices |
 | `elara-<version>-armeabi-v7a.apk` | Older 32-bit phones |
+| `elara-<version>-universal.apk` | One package that fits everything |
+| `elara-herself-<version>-arm64-v8a.apk` | Her build, on a current phone |
+| `elara-herself-<version>-universal.apk` | Her build, one package for any device |
 
 ## Using Elara well
 

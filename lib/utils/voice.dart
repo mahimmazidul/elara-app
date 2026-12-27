@@ -1,4 +1,5 @@
 import '../app_info.dart';
+import '../data/her_voice.dart';
 
 /// The screen chrome in the voice of the release that is running.
 ///
@@ -487,4 +488,15 @@ class Voice {
         'the phone \u2014 it is the part of Elara that is hardest to explain out '
         'loud.',
   );
+
+  /// One line of published advice, in the voice of the build that is running.
+  ///
+  /// [herselfLines] holds the rewrites, keyed by the partner build's exact
+  /// rendered string, and the content classes route every line they hand a screen
+  /// through here. A line with no entry comes back unchanged: that is a
+  /// convenience while editing a sentence, never something that can ship, because
+  /// `test/content/voice_test.dart` renders every card in both flavors and fails
+  /// on any line that still says "her".
+  static String say(String text) =>
+      AppInfo.herself ? (herselfLines[text] ?? text) : text;
 }

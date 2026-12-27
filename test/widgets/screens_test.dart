@@ -393,8 +393,11 @@ void main() {
         reason: 'the chip may not claim a phase the page just refused to name',
       );
       // And the case-specific line is on the page, not behind a tap.
-      expect(find.text(partnerLateTopicReason), findsOneWidget);
-      expect(find.text(partnerPhaseTopicReason['luteal']!), findsNothing);
+      expect(find.text(Voice.say(partnerLateTopicReason)), findsOneWidget);
+      expect(
+        find.text(Voice.say(partnerPhaseTopicReason['luteal']!)),
+        findsNothing,
+      );
     });
 
     testWidgets('an answer about an old estimate does not speak for this one', (

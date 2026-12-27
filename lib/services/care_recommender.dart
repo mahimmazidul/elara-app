@@ -1,12 +1,19 @@
 import '../data/generic_guidance.dart';
 import '../data/models/climate_snapshot.dart';
 import '../data/models/preference.dart';
+import '../app_info.dart';
 import '../data/models/symptom.dart';
+import '../utils/voice.dart';
 
 enum CareBasis {
-  herPreference('She said this'),
+  // Chosen at compile time rather than looked up: these are const labels, and in
+  // a build made for her the record is hers, so there is no third person to
+  // credit. The partner build's wording is not merely unused here, it is absent.
+  herPreference(AppInfo.herself ? 'You said this' : 'She said this'),
 
-  reportedSymptom('She logged this recently'),
+  reportedSymptom(
+    AppInfo.herself ? 'You logged this recently' : 'She logged this recently',
+  ),
 
   yourObservation('From your notes'),
 
@@ -54,6 +61,16 @@ class CareSuggestion {
 
 class CareRecommender {
   const CareRecommender();
+
+  /// A sentence that carries a value inside it, said in the voice of the build.
+  ///
+  /// `{x}` is filled after the lookup rather than before it, so a line quoting a
+  /// preference or a temperature is rewritten as a whole sentence instead of being
+  /// patched word by word.
+  static String _line(String template, [String? x]) {
+    final said = Voice.say(template);
+    return x == null ? said : said.replaceAll('{x}', x);
+  }
 
   /// Her own cards only - a preference, what she logged, the weather.
   ///
@@ -151,7 +168,22 @@ class CareRecommender {
       }
     }
 
-    return unique.take(limit).toList();
+    final picked = unique.take(limit).toList();
+    if (!AppInfo.herself) return picked;
+    // One funnel for every card Today can show, so a new suggestion is written to
+    // a partner and rewritten for her in the same breath, without either file
+    // having to remember.
+    return [
+      for (final item in picked)
+        CareSuggestion(
+          title: Voice.say(item.title),
+          body: Voice.say(item.body),
+          basis: item.basis,
+          kind: item.kind,
+          detail: item.detail == null ? null : Voice.say(item.detail!),
+          source: item.source == null ? null : Voice.say(item.source!),
+        ),
+    ];
   }
 
   /// The whole phase table for [phaseKey], in order.
@@ -216,14 +248,22 @@ class CareRecommender {
       case PreferenceCategory.food:
         return CareSuggestion(
           title: asking
-              ? 'Offer ${_lower(preference.value)} without being asked'
-              : 'Something she likes: ${_lower(preference.value)}',
+              ? _line(
+                    'Offer {x} without being asked',
+                    _lower(preference.value),
+                  )
+              : _line(
+                    'Something she likes: {x}',
+                    _lower(preference.value),
+                  ),
           body: asking
               ? 'She\u2019s having a rough day, and this is something she\u2019s said '
                     'she likes. Just have it ready \u2014 whether she wants it '
                     'right now is her call.'
-              : 'Something you can pick up or make. Small, and it shows you '
+              : _line(
+                    'Something you can pick up or make. Small, and it shows you '
                     'were listening.',
+                  ),
           basis: preference.isHerOwn
               ? CareBasis.herPreference
               : CareBasis.yourObservation,
@@ -231,7 +271,7 @@ class CareRecommender {
         );
       case PreferenceCategory.comfort:
         return CareSuggestion(
-          title: 'Have ${_lower(preference.value)} ready',
+          title: _line('Have {x} ready', _lower(preference.value)),
           body:
               'Small comforts are easier to take than an offer of help. Set it '
               'where she\u2019ll find it rather than handing it over.',
@@ -256,8 +296,11 @@ class CareRecommender {
         return CareSuggestion(
           title: 'Plan something close to home',
           body:
-              'She likes ${_lower(preference.value)}. Keep it short \u2014 '
-              'something you can drop midway beats a big evening out.',
+              _line(
+                  'She likes {x}. Keep it short \u2014 something you can drop '
+                  'midway beats a big evening out.',
+                  _lower(preference.value),
+                ),
           basis: preference.isHerOwn
               ? CareBasis.herPreference
               : CareBasis.yourObservation,
@@ -265,7 +308,7 @@ class CareRecommender {
         );
       case PreferenceCategory.avoid:
         return CareSuggestion(
-          title: 'Give ${_lower(preference.value)} a miss today',
+          title: _line('Give {x} a miss today', _lower(preference.value)),
           body:
               'She\u2019s asked to leave this alone. Knowing what to skip can '
               'matter as much as what to offer.',
@@ -398,9 +441,12 @@ class CareRecommender {
       return CareSuggestion(
         title: 'Keep the day indoors and cool',
         body:
-            'It\u2019s ${climate.heatIndex.toStringAsFixed(0)}\u00b0C out. A day '
-            'at home is practical, not just cautious \u2014 and it spares her '
-            'having to say no to going out.',
+            _line(
+              'It\u2019s {x}\u00b0C out. A day at home is practical, not just '
+              'cautious \u2014 and it spares her having to say no to going '
+              'out.',
+              climate.heatIndex.toStringAsFixed(0),
+            ),
         basis: CareBasis.environment,
         kind: CareKind.activity,
       );
@@ -409,9 +455,11 @@ class CareRecommender {
       return CareSuggestion(
         title: 'Close the windows and stay in',
         body:
-            'Air quality is poor today (${climate.pm25.toStringAsFixed(0)} '
-            '\u00b5g/m\u00b3). A real reason to stay in that isn\u2019t about her '
-            'at all.',
+            _line(
+              'Air quality is poor today ({x} \u00b5g/m\u00b3). A real reason to '
+              'stay in that isn\u2019t about her at all.',
+              climate.pm25.toStringAsFixed(0),
+            ),
         basis: CareBasis.environment,
         kind: CareKind.activity,
       );

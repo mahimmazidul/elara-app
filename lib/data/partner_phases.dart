@@ -1,5 +1,8 @@
 library;
 
+import '../app_info.dart';
+import '../utils/voice.dart';
+
 PartnerPhase? partnerPhaseFor(String? phaseKey) {
   if (phaseKey == null) return null;
   for (final phase in partnerPhases) {
@@ -75,7 +78,39 @@ class PartnerAvoid {
   final String body;
 }
 
-const List<PartnerPhase> partnerPhases = [
+
+/// The published advice is written to a partner, because that is who the sources
+/// were gathered for and who the pages were commissioned for. In a build made
+/// with `ELARA_AUDIENCE=herself` the same cards are read out to the person the
+/// cycle belongs to: same claims, same citations, same number of lines, second
+/// person. Nothing is dropped on the way - a card that exists in one build exists
+/// in the other.
+///
+/// The rewrite happens at the read boundary rather than in the widgets so a
+/// screen cannot forget it, and the result is cached because the audience is
+/// settled when the APK is compiled, so one pass per set is all it ever needs.
+PartnerPhase _voiced(PartnerPhase phase) => PartnerPhase(
+  phaseKey: phase.phaseKey,
+  name: Voice.say(phase.name),
+  timing: Voice.say(phase.timing),
+  aka: Voice.say(phase.aka),
+  whatHappens: Voice.say(phase.whatHappens),
+  doThis: [for (final line in phase.doThis) Voice.say(line)],
+  skip: [for (final line in phase.skip) Voice.say(line)],
+  foods: [
+    for (final food in phase.foods)
+      PartnerFood(Voice.say(food.name), Voice.say(food.why)),
+  ],
+);
+
+/// The partner build reads the table exactly as it is written; her build reads
+/// the same table addressed to her. Built once, because the audience cannot
+/// change while the app is running.
+final List<PartnerPhase> partnerPhases = AppInfo.herself
+    ? [for (final phase in _partnerPhases) _voiced(phase)]
+    : _partnerPhases;
+
+const List<PartnerPhase> _partnerPhases = [
   PartnerPhase(
     phaseKey: 'menstrual',
     name: 'Menstrual',

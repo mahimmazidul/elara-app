@@ -8,16 +8,22 @@ import releaseConfig from "./release.json";
 export const REPO = "https://github.com/mahimmazidul/elara-app";
 export const AUTHOR = "https://github.com/mahimmazidul";
 
+export type Build = {
+  id: string;
+  label: string;
+  file: string;
+  size: string;
+  note: string;
+};
+
 export const RELEASE: {
   version: string;
   minAndroid: string;
-  builds: {
-    id: string;
-    label: string;
-    file: string;
-    size: string;
-    note: string;
-  }[];
+  builds: Build[];
+  /* The second release, built from the same source for the person whose cycle
+     it is. Written only once those assets exist, so the page can never offer a
+     build that was not published. */
+  herselfBuilds?: Build[];
 } = releaseConfig;
 
 export const downloadUrl = (file: string) =>

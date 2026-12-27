@@ -1,4 +1,5 @@
 import 'package:elara_app/data/partner_topics.dart';
+import 'package:elara_app/utils/voice.dart';
 import 'package:elara_app/utils/phase_timeline.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -106,7 +107,11 @@ void main() {
 
     // It leads the question a late period actually raises, and says why.
     expect(late.lead.key, 'contraception');
-    expect(late.reason, partnerLateTopicReason);
+    expect(
+      late.reason,
+      Voice.say(partnerLateTopicReason),
+      reason: 'the reason line arrives in the voice of the build',
+    );
     expect(late.onScreen.map((t) => t.key).toList(), ['contraception', 'bath']);
 
     // And it is not merely the luteal ordering under a new name: a luteal

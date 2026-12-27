@@ -1,5 +1,8 @@
 library;
 
+import '../app_info.dart';
+import '../utils/voice.dart';
+
 class GenericGuidance {
   const GenericGuidance({
     required this.title,
@@ -156,8 +159,27 @@ class GenericGuidanceTable {
     ],
   };
 
+  /// The cards for a phase, in the voice of the build. Cached, because the
+  /// audience is fixed when the APK is compiled and a build method has no reason
+  /// to be rewriting sentences on every frame.
   static List<GenericGuidance> forPhase(String? phaseKey) {
-    final phase = byPhase[phaseKey] ?? const <GenericGuidance>[];
-    return [...phase, ...anyPhase];
+    if (!AppInfo.herself) {
+      final phase = byPhase[phaseKey] ?? const <GenericGuidance>[];
+      return [...phase, ...anyPhase];
+    }
+    return _voicedByPhase.putIfAbsent(phaseKey ?? '', () {
+      final phase = byPhase[phaseKey] ?? const <GenericGuidance>[];
+      return [
+        for (final item in [...phase, ...anyPhase])
+          GenericGuidance(
+            title: Voice.say(item.title),
+            body: Voice.say(item.body),
+            source: Voice.say(item.source),
+            citation: Voice.say(item.citation),
+          ),
+      ];
+    });
   }
+
+  static final Map<String, List<GenericGuidance>> _voicedByPhase = {};
 }

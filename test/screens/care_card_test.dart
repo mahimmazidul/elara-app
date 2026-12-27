@@ -80,7 +80,9 @@ void main() {
       ),
     );
 
-    expect(find.text('She said this'), findsOneWidget);
+    // The chip is the basis's own label, which is compile-time voice: in her
+    // build the record is hers, so it credits her with saying it.
+    expect(find.text(CareBasis.herPreference.label), findsOneWidget);
     expect(find.text('From the phase estimate'), findsOneWidget);
   });
 }

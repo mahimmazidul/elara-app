@@ -210,6 +210,46 @@ self mode. **The standing rule is "do not hide content behind navigation"**, so
 "hide the tab" is not an acceptable answer; the plan should end with either new
 content or a renamed, rewritten section.
 
+## Where this stands
+
+All three content stages are done, and the mechanism turned out to be one
+lookup rather than three parallel sets of files.
+
+**How it works now.** `lib/data/her_voice.dart` holds one map: each sentence as
+the partner build renders it, and the same sentence addressed to her.
+`Voice.say()` reads it, and the content classes call it at their **read
+boundaries** - `waysCopyFor`, the `partnerPhases` list, `partnerTopics`,
+`GenericGuidanceTable.forPhase`, `CareRecommender.recommend`, and the enum chips
+(`CareBasis`, `PreferenceSource`), which are const and therefore choose between
+two literals on `AppInfo.herself` at compile time. Screens were not touched for
+this stage: a new card written to a partner is rewritten for her automatically,
+because it cannot reach a widget except through one of those doors.
+
+Two things this deliberately does not do. It does not make the rewrite
+*optional*: `test/content/voice_test.dart` scans the six content files, and a
+third-person sentence with no entry fails the build - the fallback for an unwritten
+line exists so a copy edit does not break a test, never so it can ship. And it does
+not delete content to fix a voice: the same nine `waysKeys`, the same
+40 topic points, and the same 31 phase lines are reachable in both releases, with
+identical counts, sources and citations.
+
+**Stage 0**, the three rules: her build's first run keeps a gate and drops the
+attestation (see the next section); his build's notes stay his; and the counter
+becomes `n stated / n noticed`, which describes the *kind* of claim rather than the
+person who made it.
+
+**Stage 3** resolved as "keep the handbook, say whose it is": her build renders
+`Voice.guideAudienceNote` at the door of both care screens. A rewritten handbook
+would have been a fourth writing job of comparable size, and hiding the tab
+breaks the standing rule about content behind navigation.
+
+**First run.** The consent gate in a `herself` build never asks her to attest that
+somebody knows: the headline, the shared-decision bullet, the button and the
+footnote are all selected on a compile-time constant, so the partner build's
+sentences are not merely unused in her APK, they are absent from it. The three
+promises stay - where the data lives, that it is hers to decide, and that it can be
+withdrawn - and `consent_gate_test` runs under both defines.
+
 ## Tests this needs
 
 - `test/widgets/ways_to_avoid_test.dart`: loop the reader alongside `waysKeys`,

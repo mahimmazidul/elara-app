@@ -111,19 +111,34 @@ jobs:
       # failure: an undefined $ACTIVITY ended the API 29 run at its last
       # step.
       # The second release is a voice chosen at compile time, which means the only
-      # way to check it is to compile the suite with it. `voice_test` is written to
-      # pass under both defines, and `screens_test` asks the compiled voice for the
-      # one string it touches - so these two runs are the proof that her APK boots
-      # and renders her own sentences, rather than a table someone read.
+      # way to check it is to compile the suite with it. `voice_test` is the guard:
+      # it walks every published card, phase, topic, mode and first-run sentence
+      # through the read boundary and fails on any line still addressed to a third
+      # person. The rest of this list is every file that asserts on a rendered
+      # sentence - the copies that say "What she has said" or "She said this" have to
+      # ask the compiled voice instead of hardcoding one, and this is where a failure
+      # to do that shows up.
       - name: Check the suite against the other release
         run: |
           set -euo pipefail
-          flutter test test/content/voice_test.dart \
-            --dart-define="ELARA_AUDIENCE=herself"
-          flutter test test/widgets/screens_test.dart \
-            --dart-define="ELARA_AUDIENCE=herself"
-          flutter test test/screens/period_confirm_answer_test.dart \
-            --dart-define="ELARA_AUDIENCE=herself"
+          for spec in \
+            test/content/voice_test.dart \
+            test/content/claims_test.dart \
+            test/content/partner_guide_test.dart \
+            test/data/partner_topics_test.dart \
+            test/services/care_recommender_test.dart \
+            test/widgets/screens_test.dart \
+            test/widgets/consent_gate_test.dart \
+            test/widgets/ways_to_avoid_test.dart \
+            test/screens/period_confirm_answer_test.dart \
+            test/screens/preferences_screen_test.dart \
+            test/screens/quiet_today_test.dart \
+            test/screens/care_card_test.dart
+          do
+            echo "::group::$spec built for herself"
+            flutter test "$spec" --dart-define="ELARA_AUDIENCE=herself"
+            echo "::endgroup::"
+          done
 
       - name: Check the emulator scripts
         run: python3 tool/android_ui/check_scripts.py
