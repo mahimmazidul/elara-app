@@ -250,6 +250,23 @@ sentences are not merely unused in her APK, they are absent from it. The three
 promises stay - where the data lives, that it is hers to decide, and that it can be
 withdrawn - and `consent_gate_test` runs under both defines.
 
+**Proved by picture, on the device.** The pair the README gallery is built from
+comes from two installs of the same source at the same commit: the partner build
+through the push pathway into `docs/screenshots/`, and the herself build through a
+`workflow_dispatch` into the artifact `rendered-shots-herself`. Today's hero line
+reads *"Mid-cycle days estimated from her recorded history"* on one and
+*"…from your recorded history"* on the other; on the emulator the menstrual phase
+line reads *"so let her set the rhythm"* against *"so you set the rhythm"*, with
+`package="com.mahimmazidul.elara.herself"` in the same dump.
+
+One caution when reading those pictures against each other: the hero's brown is not
+a per-release setting. `HeroBackground` seeds its grain with a fixed constant, but the
+dial is mid-animation whenever `pumpAndSettle` lets go, so two renders of the *same*
+build differ in tint and in overlapping "Day 10" ghosts - measured at mean RGB
+(143,100,40) against (172,139,94) across two partner renders. Compare the words, not
+the colour, and prefer a pair rendered on the same day, since the forecast date in
+the picture tracks the render date.
+
 ## Tests this needs
 
 - `test/widgets/ways_to_avoid_test.dart`: loop the reader alongside `waysKeys`,
